@@ -8,6 +8,15 @@
 
 A collection of end-to-end projects spanning large language models, computer vision, and generative AI: model optimization, NL2SQL pipelines, embedding-based systems, LangChain agents, RAG, evaluation frameworks, parameter-efficient fine-tuning, diffusion model adaptation, and image segmentation.
 
+
+## Portfolio overview
+
+This repository collects nine smaller projects across language models, generative AI and computer vision. They were built to explore different parts of the modern AI workflow—from model compression and natural-language-to-SQL systems to retrieval, fine-tuning, diffusion models and image segmentation.
+
+The projects do not all have the same level of experimental evidence, so this repository should be read as a collection rather than as one unified benchmark. Some folders contain measured experiments, while others are primarily implementation demonstrations or prototypes.
+
+For that reason, each project's result should stand on its own evidence. In particular, the absolute FinBERT accuracy has likely training-data overlap, the NL2SQL evaluation contains only a handful of demonstration queries, and several later projects still need stronger held-out evaluation. The technical sections below retain those results for provenance while the individual audits are completed.
+
 ## Scientific status at a glance
 
 > **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
