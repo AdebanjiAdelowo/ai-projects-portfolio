@@ -49,7 +49,7 @@ class TestAPI:
         resp = client.post(
             "/segment",
             files={"file": ("test.jpg", jpeg, "image/jpeg")},
-            data={"model": "birefnet"},
+            data={"model": "birefnet", "refine": "false"},
         )
         assert resp.status_code == 200
         assert resp.headers["content-type"] == "image/png"
