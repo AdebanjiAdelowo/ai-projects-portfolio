@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import time
+import uuid
 from pathlib import Path
 from typing import Optional
 
@@ -94,14 +95,16 @@ async def segment(
     if file.content_type not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(status_code=415, detail="Unsupported image type.")
 
-    raw = await file.read()
+    raw = await file.read(10 * 1024 * 1024 + 1)
+    if len(raw) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
     try:
         pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
         image = np.array(pil_img, dtype=np.uint8)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode image: {exc}")
 
-    stem = "upload_" + __import__("uuid").uuid4().hex
+    stem = "upload_" + uuid.uuid4().hex
     pipeline = get_pipeline(model, threshold, refine)
 
     t0 = time.perf_counter()
@@ -131,7 +134,7 @@ async def segment(
 async def segment_json(
     file: UploadFile = File(...),
     model: str = Form(default="birefnet"),
-    threshold: float = Form(default=0.5),
+    threshold: float = Form(default=0.5, ge=0.0, le=1.0),
     refine: bool = Form(default=True),
 ):
     """Same as /segment but returns JSON with URL paths instead of the file directly.
@@ -143,13 +146,19 @@ async def segment_json(
         raise HTTPException(status_code=415, detail="Unsupported image type.")
 
     raw = await file.read()
-    pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
-    image = np.array(pil_img, dtype=np.uint8)
+    try:
+        pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
+        image = np.array(pil_img, dtype=np.uint8)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Could not decode image.") from exc
     stem = "upload_" + __import__("uuid").uuid4().hex
 
     pipeline = get_pipeline(model, threshold, refine)
     t0 = time.perf_counter()
-    result = pipeline.run(image, save_outputs=True, stem=stem)
+    try:
+        result = pipeline.run(image, save_outputs=True, stem=stem)
+    except NotImplementedError as exc:
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
     elapsed_ms = (time.perf_counter() - t0) * 1000
 
     return JSONResponse({
@@ -157,6 +166,6 @@ async def segment_json(
         "width": result.image.shape[1],
         "height": result.image.shape[0],
         "processing_ms": round(elapsed_ms, 1),
-        "rgba_url": f"/outputs/composites/{stem}_{model.lower()}.png",
-        "mask_url": f"/outputs/masks/{stem}_{model.lower()}_mask.png",
+        "rgba_url": f"/outputs/composites/{stem}_{result.model_name.lower()}.png",
+        "mask_url": f"/outputs/masks/{stem}_{result.model_name.lower()}_mask.png",
     })
