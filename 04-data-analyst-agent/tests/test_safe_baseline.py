@@ -35,3 +35,49 @@ def test_heldout_task_evaluation(data):
     result = module.evaluate_tasks(data, tasks)
     assert result["count"] == 2
     assert result["accuracy"] == 0.5
+
+
+def test_cli_end_to_end(data, tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    csv_path = tmp_path / "input.csv"
+    tasks_path = tmp_path / "tasks.json"
+    output_path = tmp_path / "results.json"
+    data.to_csv(csv_path, index=False)
+    tasks_path.write_text(json.dumps([
+        {"id": "rows", "operation": "row_count", "expected": 3},
+        {"id": "rain", "operation": "sum", "column": "rain", "expected": 6}
+    ]), encoding="utf-8")
+    completed = subprocess.run(
+        [sys.executable, str(root / "run_safe_baseline.py"),
+         "--csv", str(csv_path), "--tasks", str(tasks_path),
+         "--output", str(output_path)],
+        capture_output=True, text=True, check=True,
+    )
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result["count"] == 2
+    assert result["accuracy"] == 1.0
+    assert json.loads(completed.stdout)["count"] == 2
+
+
+def test_cli_rejects_input_overwrite(data, tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    csv_path = tmp_path / "input.csv"
+    tasks_path = tmp_path / "tasks.json"
+    data.to_csv(csv_path, index=False)
+    tasks_path.write_text("[]", encoding="utf-8")
+    completed = subprocess.run(
+        [sys.executable, str(root / "run_safe_baseline.py"),
+         "--csv", str(csv_path), "--tasks", str(tasks_path),
+         "--output", str(csv_path)],
+        capture_output=True, text=True,
+    )
+    assert completed.returncode != 0
+    assert "must not overwrite" in completed.stderr
