@@ -34,3 +34,54 @@ def test_leakage_rejected():
                   "validation": [{"product_id": "sku1"}], "test": []}
     with pytest.raises(ValueError, match="leakage"):
         mod.validate_no_product_overlap(partitions)
+
+
+def test_split_cli_preserves_caption_and_product_groups(tmp_path):
+    import csv
+    import json
+    import subprocess
+    import sys
+
+    project = Path(__file__).resolve().parents[1]
+    metadata = tmp_path / "metadata.csv"
+    data = [{**row, "caption": f"Photo of {row['product_id']}"}
+            for row in rows()]
+    with metadata.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["product_id", "image_path", "caption"])
+        writer.writeheader()
+        writer.writerows(data)
+    output = tmp_path / "splits"
+    subprocess.run([sys.executable, str(project / "scripts/split_products.py"),
+                    "--metadata", str(metadata), "--output-dir", str(output),
+                    "--seed", "42"], check=True, capture_output=True, text=True)
+    partitions = {}
+    for name in ("train", "validation", "test"):
+        with (output / f"{name}.csv").open(newline="", encoding="utf-8") as handle:
+            partitions[name] = list(csv.DictReader(handle))
+        assert partitions[name]
+        assert all(item["caption"].startswith("Photo of ") for item in partitions[name])
+    assert mod.validate_no_product_overlap(partitions)
+    manifest = json.loads((output / "split_manifest.json").read_text())
+    assert manifest["seed"] == 42
+    assert sum(item["images"] for item in manifest["partitions"].values()) == len(data)
+
+
+def test_split_cli_rejects_invalid_schema(tmp_path):
+    import csv
+    import subprocess
+    import sys
+
+    project = Path(__file__).resolve().parents[1]
+    metadata = tmp_path / "metadata.csv"
+    with metadata.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["file_path", "caption"])
+        writer.writeheader()
+        writer.writerow({"file_path": "one.png", "caption": "Product"})
+    output = tmp_path / "splits"
+    result = subprocess.run(
+        [sys.executable, str(project / "scripts/split_products.py"),
+         "--metadata", str(metadata), "--output-dir", str(output)],
+        capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "product_id and image_path" in result.stderr
+    assert not output.exists()
