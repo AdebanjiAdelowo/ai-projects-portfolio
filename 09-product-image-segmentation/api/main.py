@@ -147,13 +147,15 @@ async def segment_json(
     if file.content_type not in ("image/jpeg", "image/png", "image/webp"):
         raise HTTPException(status_code=415, detail="Unsupported image type.")
 
-    raw = await file.read()
+    raw = await file.read(10 * 1024 * 1024 + 1)
+    if len(raw) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
     try:
         pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
         image = np.array(pil_img, dtype=np.uint8)
     except (OSError, ValueError) as exc:
         raise HTTPException(status_code=400, detail="Could not decode image.") from exc
-    stem = "upload_" + __import__("uuid").uuid4().hex
+    stem = "upload_" + uuid.uuid4().hex
 
     t0 = time.perf_counter()
     try:
