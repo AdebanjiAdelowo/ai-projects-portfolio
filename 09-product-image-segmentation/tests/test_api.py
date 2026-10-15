@@ -23,7 +23,9 @@ def make_jpeg_bytes(w: int = 64, h: int = 64) -> bytes:
 
 @pytest.fixture
 def client():
-    with patch("api.main.BiRefNetModel") as MockModel:
+    import importlib
+    module = importlib.import_module("api.main")
+    with patch.object(module, "BiRefNetModel") as MockModel:
         instance = MagicMock()
         instance.name = "BiRefNetModel"
         # predict returns a float32 64x64 mask
@@ -31,7 +33,7 @@ def client():
         instance.load.return_value = None
         MockModel.return_value = instance
 
-        from api.main import app, _pipelines
+        app, _pipelines = module.app, module._pipelines
         _pipelines.clear()  # reset between test runs
 
         with TestClient(app) as c:
