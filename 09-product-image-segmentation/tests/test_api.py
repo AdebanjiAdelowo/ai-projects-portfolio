@@ -68,3 +68,15 @@ class TestAPI:
     def test_json_upload_limit(self, client):
         response = client.post('/segment/json', files={'file': ('large.png', b'x' * (10 * 1024 * 1024 + 1), 'image/png')})
         assert response.status_code == 413
+
+    def test_json_output_files(self, client):
+        response = client.post('/segment/json', files={'file': ('test.jpg', make_jpeg_bytes(), 'image/jpeg')}, data={'model': 'birefnet', 'refine': 'false'})
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload['width'] == 64 and payload['height'] == 64
+        assert client.get(payload['rgba_url']).status_code == 200
+        assert client.get(payload['mask_url']).status_code == 200
+
+    def test_u2net_unimplemented(self, client):
+        response = client.post('/segment', files={'file': ('test.jpg', make_jpeg_bytes(), 'image/jpeg')}, data={'model': 'u2net'})
+        assert response.status_code == 501
