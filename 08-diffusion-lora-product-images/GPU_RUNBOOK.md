@@ -44,3 +44,13 @@ Record checkpoint hash, seed, guidance scale, scheduler, steps, resolution, runt
 ## Evidence policy
 
 Do not publish claims of improved image quality, runtime, or CLIP scores until generated artifacts and held-out measurements exist. The split tests are CPU-only; model training and generation belong on a hosted GPU.
+
+## CPU metadata bridge (implemented; no training performed)
+
+From the project directory, curate a CSV with `product_id,image_path,caption` (image paths must resolve on the remote worker). Run:
+
+```bash
+python scripts/split_products.py --metadata data/curated_products.csv --output-dir data/splits --training-metadata data/metadata.csv --seed 42
+```
+
+`data/splits/test.csv` stays **held out**. The exported `data/metadata.csv` contains only `train` and `val` rows and the `file_path,caption,split` columns required by `scripts/dataset_loader.py`. The conversion does not verify actual image readability, trainer dependencies, GPU memory, or model correctness. Keep the test partition outside training and prompt tuning. The default YAML metadata path already points to `data/metadata.csv`; remote smoke testing is still required.
