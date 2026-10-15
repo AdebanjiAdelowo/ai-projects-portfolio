@@ -32,6 +32,7 @@ jobs:
             02-enterprise-nl2sql/tests/test_read_only_eval.py \
             03-bank-customer-risk-engine/tests/test_raw_feature_baseline.py \
             04-data-analyst-agent/tests/test_safe_baseline.py \
+            04-data-analyst-agent/tests/test_notebook_safety.py \
             05-medical-rag-assistant/tests/test_retrieval_baseline.py \
             06-llm-evaluation-langsmith/tests/test_offline_eval.py \
             07-lora-qlora-finetuning/tests/test_heldout_eval.py \
