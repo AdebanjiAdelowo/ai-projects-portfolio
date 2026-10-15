@@ -94,8 +94,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("outputs/offline_metrics.json"))
+    parser.add_argument("--tuning-input", type=Path, help="Optional tuning JSONL to check article overlap")
     args = parser.parse_args()
-    rows = [json.loads(line) for line in args.input.read_text().splitlines() if line.strip()]
+    inputs = {args.input.resolve()}
+    if args.tuning_input:
+        inputs.add(args.tuning_input.resolve())
+    if args.output.resolve() in inputs:
+        parser.error("Output must not overwrite input data")
+    rows = [json.loads(line) for line in args.input.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if args.tuning_input:
+        tuning = [json.loads(line) for line in args.tuning_input.read_text(encoding="utf-8").splitlines() if line.strip()]
+        def fingerprints(examples):
+            return {hashlib.sha256(" ".join(tokens(x["article"])).encode()).hexdigest() for x in examples}
+        if fingerprints(rows) & fingerprints(tuning):
+            raise ValueError("Article leakage between tuning and held-out evaluation")
     result = evaluate(rows)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
