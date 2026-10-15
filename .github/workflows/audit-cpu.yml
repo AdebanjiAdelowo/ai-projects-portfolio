@@ -1,0 +1,36 @@
+name: Nine-project audit CPU regression
+
+on:
+  push:
+    branches:
+      - audit/nine-projects-2026-10
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: .github/workflows/audit-cpu-requirements.txt
+      - name: Install lightweight test dependencies
+        run: python -m pip install -r .github/workflows/audit-cpu-requirements.txt
+      - name: Run audit regression tests (no model downloads)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -m pytest -q \
+            02-enterprise-nl2sql/tests/test_read_only_eval.py \
+            03-bank-customer-risk-engine/tests/test_raw_feature_baseline.py \
+            04-data-analyst-agent/tests/test_safe_baseline.py \
+            05-medical-rag-assistant/tests/test_retrieval_baseline.py \
+            06-llm-evaluation-langsmith/tests/test_offline_eval.py \
+            07-lora-qlora-finetuning/tests/test_heldout_eval.py \
+            08-diffusion-lora-product-images/tests/test_split_products.py \
+            09-product-image-segmentation/tests/test_data_io.py \
+            09-product-image-segmentation/tests/test_baselines.py
