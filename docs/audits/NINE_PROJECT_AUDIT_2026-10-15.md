@@ -66,5 +66,24 @@ P2: project 07/08 hosted training, and model benchmarks for 09.
 
 A project is AUDITED only when its code and claims have been inspected individually. It is FIXED only when changes are committed and tests pass. It is VALIDATED only when frozen held-out metrics and provenance are recorded. It is GPU-READY only when a hosted smoke run succeeds; a launcher alone is PREPARED, not GPU-READY.
 
-## Status as of 2026-10-15
-All nine: DOCUMENTARY TRIAGE ONLY. No project code modified or tests executed in this audit branch yet. The next step is to inspect each subproject's actual source files and implement the P0 fixes, then add baselines and hosted launchers.
+## Status update — 2026-10-15 (implementation audit)
+
+**Branch:** `audit/nine-projects-2026-10`. All nine have received code-level audit remediation. The lightweight CPU audit workflow passed at commit `9a14e634` (run 38797696670). This is **not** an end-to-end validation of all projects. No GPU runs or independent real-data held-out scores were produced in this audit.
+
+| Project | Implemented and checked by lightweight CI | Still required for VALIDATED status |
+|---|---|---|
+| 01 Financial sentiment | External held-out comparison/scoring and regression tests | Truly independent financial data, overlap audit, matched models and confidence intervals |
+| 02 NL2SQL | Read-only SQLite evaluation harness and query-safety tests | Frozen real SQL question set, execution accuracy and unsafe-query evaluation |
+| 03 Customer risk | Customer-disjoint raw-feature baselines and leakage checks | Non-rule-derived evaluation, calibration and external validity |
+| 04 Data analyst agent | Non-executing baseline CLI, tests, and notebook explicit opt-in gate with static syntax regression | Isolate legacy arbitrary-code agent; benchmark realistic held-out tasks and injection defenses |
+| 05 Medical RAG | BM25 retrieval baseline, recall/nDCG evaluation CLI and tests | Source-disjoint clinical QA evaluation, grounding and safety assessment |
+| 06 LLM evaluation | Lead-3 baseline, ROUGE metrics, JSONL evaluation and tests | Larger frozen article-disjoint sample and actual model predictions |
+| 07 LoRA/QLoRA | Group-disjoint held-out split/scoring CLI, tests, hosted GPU runbook | Implement/verify remote training jobs, run matched-base experiments, collect results |
+| 08 Diffusion LoRA | Product-disjoint CSV splitter, manifest and CLI regression tests | Resolve training metadata contract, real licensed images, cloud smoke and quality evaluation |
+| 09 Segmentation | I/O and API repairs, simple masks/baselines, mocked API tests added | Run full API suite in dependency-equipped CI; complete missing model wrappers and real-image benchmark |
+
+**Scope caveat:** Project 09's `tests/test_api.py` is **not included** in the lightweight audit CI and is not independently verified by its green result. Likewise, GPU training scripts have not passed a cloud smoke run. The original experimental claims remain preliminary, not independently reproduced.
+
+**GPU handoff:** `docs/audits/GPU_JOBS_FOR_CLAUDE_CODE.md` and `docs/audits/gpu_jobs.json` inventory jobs, blockers and suggested remote execution. PREPARED does not mean runnable or GPU-READY.
+
+**Release gate:** Do not merge solely because CPU CI is green. Run Project 09 API tests with full dependencies, resolve Project 08 training-input mismatch, perform a manual security review of Project 04, and record dataset provenance plus real held-out results. Preserve unverified claims as such.
