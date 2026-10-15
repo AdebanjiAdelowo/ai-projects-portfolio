@@ -39,3 +39,34 @@ OPENAI_API_KEY=your-key-here
 - Identify correlations and patterns
 - Generate charts (line graphs, bar charts) on demand
 - Select and run forecasting models (e.g. ARIMA) for future predictions
+
+## Reproducible CPU-only baseline and held-out tasks
+
+The notebook's LangChain pandas agent can execute generated Python. **Do not run
+that agent on untrusted data or prompts in a privileged environment.** The
+`safe_baseline.py` module provides a separate, deterministic evaluation path
+that never evaluates generated code. It is not a security sandbox for the
+notebook agent.
+
+Run a small CPU-only baseline without an API key:
+
+```bash
+cd 04-data-analyst-agent
+python run_safe_baseline.py --csv path/to/data.csv --tasks path/to/heldout_tasks.json --output baseline_results.json
+```
+
+The tasks file is a JSON list of frozen, independently checked tasks. Example:
+
+```json
+[
+  {"id": "count", "operation": "row_count", "expected": 100},
+  {"id": "avg", "operation": "mean", "column": "temperature", "expected": 18.5}
+]
+```
+
+Supported operations are `row_count`, `mean`, `sum`, `min`, `max`,
+and `correlation` (requires `other_column`). The output includes
+per-task correctness and aggregate accuracy. Freeze the task file **before**
+examining test outputs, use a genuinely held-out dataset, and report the
+dataset origin and task-generation procedure. No held-out performance is
+claimed until a real dataset and frozen tasks have been evaluated.
