@@ -60,3 +60,11 @@ class TestAPI:
             files={"file": ("test.txt", b"not an image", "text/plain")},
         )
         assert resp.status_code == 415
+
+    def test_json_bad_image(self, client):
+        response = client.post('/segment/json', files={'file': ('bad.png', b'bad', 'image/png')})
+        assert response.status_code == 400
+
+    def test_json_upload_limit(self, client):
+        response = client.post('/segment/json', files={'file': ('large.png', b'x' * (10 * 1024 * 1024 + 1), 'image/png')})
+        assert response.status_code == 413
