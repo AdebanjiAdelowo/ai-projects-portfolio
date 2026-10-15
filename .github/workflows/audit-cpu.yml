@@ -18,6 +18,8 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: .github/workflows/audit-cpu-requirements.txt
+      - name: Verify audit dependency manifest
+        run: test -s .github/workflows/audit-cpu-requirements.txt
       - name: Install lightweight test dependencies
         run: python -m pip install -r .github/workflows/audit-cpu-requirements.txt
       - name: Run audit regression tests (no model downloads)
