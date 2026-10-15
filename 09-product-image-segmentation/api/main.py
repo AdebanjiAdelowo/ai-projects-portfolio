@@ -15,6 +15,7 @@ Swagger docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import io
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -53,6 +54,7 @@ app.mount("/outputs", StaticFiles(directory=str(OUTPUTS)), name="outputs")
 # ---------------------------------------------------------------------------
 
 _pipelines: dict[str, SegmentationPipeline] = {}
+_pipeline_lock = threading.RLock()  # serializes lazy loading and mutable pipeline settings
 
 
 def get_pipeline(model_name: str, threshold: float, refine: bool) -> SegmentationPipeline:
@@ -105,11 +107,11 @@ async def segment(
         raise HTTPException(status_code=400, detail=f"Could not decode image: {exc}")
 
     stem = "upload_" + uuid.uuid4().hex
-    pipeline = get_pipeline(model, threshold, refine)
-
     t0 = time.perf_counter()
     try:
-        result: PipelineResult = pipeline.run(image, save_outputs=True, stem=stem)
+        with _pipeline_lock:
+            pipeline = get_pipeline(model, threshold, refine)
+            result: PipelineResult = pipeline.run(image, save_outputs=True, stem=stem)
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc))
     elapsed_ms = (time.perf_counter() - t0) * 1000
@@ -153,10 +155,11 @@ async def segment_json(
         raise HTTPException(status_code=400, detail="Could not decode image.") from exc
     stem = "upload_" + __import__("uuid").uuid4().hex
 
-    pipeline = get_pipeline(model, threshold, refine)
     t0 = time.perf_counter()
     try:
-        result = pipeline.run(image, save_outputs=True, stem=stem)
+        with _pipeline_lock:
+            pipeline = get_pipeline(model, threshold, refine)
+            result = pipeline.run(image, save_outputs=True, stem=stem)
     except NotImplementedError as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
     elapsed_ms = (time.perf_counter() - t0) * 1000
