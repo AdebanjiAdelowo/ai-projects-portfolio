@@ -39,7 +39,7 @@ def split_rows(rows, seed=42, val_fraction=0.1, test_fraction=0.2):
                   for i, product in enumerate(order)}
     partitions = {"train": [], "validation": [], "test": []}
     for row in rows:
-        partitions[assignment[row["product_id"]]].append(row)
+        partitions[assignment[str(row["product_id"]).strip()]].append(row)
     return partitions
 
 
@@ -57,6 +57,8 @@ def main():
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("data/splits"))
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--training-metadata", type=Path, default=None,
+                        help="Optional train/val-only CSV with file_path, caption, split for the trainer")
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--test-fraction", type=float, default=0.2)
     args = parser.parse_args()
@@ -76,6 +78,21 @@ def main():
             writer.writeheader()
             writer.writerows(part)
         summary[name] = {"images": len(part), "products": len({r["product_id"] for r in part})}
+    if args.training_metadata is not None:
+        if "caption" not in fields:
+            raise ValueError("Training metadata requires caption column")
+        training_rows = []
+        for split_name, label in (("train", "train"), ("validation", "val")):
+            for row in partitions[split_name]:
+                if not row["caption"].strip():
+                    raise ValueError("Empty training caption")
+                training_rows.append({"file_path": row["image_path"],
+                                      "caption": row["caption"], "split": label})
+        args.training_metadata.parent.mkdir(parents=True, exist_ok=True)
+        with args.training_metadata.open("w", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=["file_path", "caption", "split"])
+            writer.writeheader()
+            writer.writerows(training_rows)
     (args.output_dir / "split_manifest.json").write_text(
         json.dumps({"seed": args.seed, "partitions": summary}, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
