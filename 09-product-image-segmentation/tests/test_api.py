@@ -31,11 +31,22 @@ def client():
         instance.load.return_value = None
         MockModel.return_value = instance
 
-        from api.main import app, _pipelines
+        from api.main import app, _pipelines, OUTPUTS
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
         _pipelines.clear()  # reset between test runs
 
-        with TestClient(app) as c:
-            yield c
+        with TemporaryDirectory() as tmp:
+            import api.main as api_module
+            old_outputs = api_module.OUTPUTS
+            api_module.OUTPUTS = Path(tmp)
+            (api_module.OUTPUTS / "masks").mkdir()
+            (api_module.OUTPUTS / "composites").mkdir()
+            try:
+                with TestClient(app) as c:
+                    yield c
+            finally:
+                api_module.OUTPUTS = old_outputs
 
 
 class TestAPI:
