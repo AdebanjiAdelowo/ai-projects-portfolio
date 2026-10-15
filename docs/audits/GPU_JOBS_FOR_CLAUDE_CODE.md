@@ -1,0 +1,78 @@
+# GPU jobs and Claude Code execution handoff
+
+**Status: PREPARED / NOT RUN.** No cloud jobs, GPU training, GPU inference, checkpoints, or held-out scores have been produced by this document. Work from `audit/nine-projects-2026-10`, not `main`. Do not run heavy training on the local Mac.
+
+## GPU workload inventory (all nine projects)
+
+| Project | GPU need | Job | Existing entry point | Readiness |
+|---|---|---|---|---|
+| 01 Financial sentiment distillation | Training recommended | FIN-01: FinBERT teacher/student distillation; compare pruned-only student and teacher | `notebooks/02_Model_Pruning.ipynb`, `notebooks/03_Knowledge_Distillation.ipynb` | Notebook exists; **not** verified as unattended cloud job |
+| 02 Enterprise NL2SQL | Not required | CPU/remote API held-out execution evaluation | `read_only_eval.py` | No GPU job |
+| 03 Bank customer risk | Not required | CPU baseline and leakage evaluation | `raw_feature_baseline.py` | No GPU job |
+| 04 Data analyst agent | Not required | CPU/API evaluation; sandbox untrusted agent code before use | `run_safe_baseline.py` | No GPU job |
+| 05 Medical RAG | Optional | MED-05: dense embedding/index construction and frozen retrieval/generation comparison | `retrieval_baseline.py` for CPU BM25 | **GPU implementation missing**; prepare only after dataset/provenance review |
+| 06 LangSmith summarization | Optional | SUM-06: T5 base and fine-tuned T5 generation on held-out articles | `notebooks/llm_evaluation_langsmith_updated.ipynb`; `offline_eval.py` for scoring | Notebook exists; **not** verified as unattended cloud job |
+| 07 LoRA/QLoRA | **Required** | PEFT-07A: LoRA 1B; PEFT-07B: QLoRA 8B; PEFT-07C: matched-base comparison | `notebooks/lora_finetuning.ipynb`, `notebooks/qlora_finetuning.ipynb`; `heldout_eval.py` | Notebook runs **not verified**; matched-base comparison requires implementation |
+| 08 Diffusion LoRA | **Required** | DIFF-08: SDXL LoRA product training, base-vs-adapter generation | `scripts/train.py`, `scripts/infer.py` | **BLOCKED:** real licensed product images absent; trainer requires validation/fixes |
+| 09 Product segmentation | GPU for model inference; training optional | SEG-09A: pretrained model held-out inference; SEG-09B: optional fine-tuning if suitable labeled masks | `scripts/evaluate.py`, `scripts/run_inference.py` | No training job implemented; model support/weights require verification |
+
+## Required procedure for Claude Code
+
+1. Checkout audit branch and record commit SHA; inspect each job's code, config, dependencies and model/data licenses. Never copy tokens into source files or logs.
+2. Start with CPU-only smoke tests and dataset integrity checks. **Do not start GPU jobs on the local machine.** Choose Kaggle, Google Colab or Lightning AI based on actual quota and GPU memory; no provider availability is assumed.
+3. Implement missing standalone hosted job entry points as needed. For each job, provide `--help`, `--dry-run` or preflight, pinned environment/lockfile, seed, input schema, dataset hash, model revision, train/validation/test separation, checkpoint output, resumability, and metrics JSON. Do not claim a job is executable until smoke-tested.
+4. Upload/attach datasets only when usage rights permit. Keep the test split sealed until all training and checkpoint selection are complete. Verify no exact/near duplicates cross splits.
+5. First execute a **short remote GPU smoke run**, confirm checkpoints, logs and artifact retrieval, then explicitly request approval before long/full training if there are fees or material resource use.
+6. Save a run manifest containing host, accelerator model, start/end times, revision SHA, seed, model IDs, dataset hash and split counts, environment versions, config hash, training duration, peak VRAM, checkpoint path and failures. Mark every unexecuted metric `NOT_RUN`.
+7. Run matched held-out evaluations; include base/teacher baselines, sample count, per-example predictions, uncertainty where appropriate, and qualitative failure cases. No fabricated improvements or hardware estimates.
+8. Commit only code/config/docs/results metadata, not weights, private datasets, credentials or large generated images. Link actual remote run artifacts and update the audit status only after verified evidence.
+
+## Per-job acceptance criteria and commands
+
+### FIN-01 — Distillation (GPU training)
+
+Project: `01-financial-sentiment-distillation`. Install its `requirements.txt` on a hosted GPU; inspect `02_Model_Pruning.ipynb` and `03_Knowledge_Distillation.ipynb` before execution. The notebooks are **interactive entry points**, not proven headless launchers. Claude Code must extract/repair a deterministic train/eval script or cloud notebook and test it on a tiny subset first. Compare unchanged FinBERT teacher, pruning-only student, and distilled student. Use a **genuinely independent** financial-sentiment test set; the existing 453-example split is insufficient to establish external generalization. Score external predictions with `external_holdout_eval.py` only after reviewing its input contract.
+
+### MED-05 — Dense retrieval (optional GPU)
+
+Project: `05-medical-rag-assistant`. First establish lawful, provenance-tracked MedQuAD documents and source-disjoint relevance labels. Implement an embedding/indexing job, record embedding model/version and indexing parameters, and compare to the CPU BM25 baseline using `run_retrieval_baseline.py`. Generation and clinical-safety assessments are separate tasks. Do not infer medical validity from retrieval metrics.
+
+### SUM-06 — T5 inference (optional GPU)
+
+Project: `06-llm-evaluation-langsmith`. Freeze article-disjoint CNN/DailyMail test records, then produce predictions from both T5 variants with identical decoding settings. Export `id`, `article`, `reference`, `predictions` to JSONL. Score with `python offline_eval.py --input heldout_predictions.jsonl --output heldout_rouge.json`. The current three-example notebook is not a benchmark. GPU is for generation, **not** for `offline_eval.py`.
+
+### PEFT-07A/B/C — LoRA and QLoRA (GPU training)
+
+Project: `07-lora-qlora-finetuning`. See `GPU_RUNBOOK.md`. CPU split:
+```bash
+python heldout_eval.py split --input data/prompts.jsonl --output-dir data/splits --seed 42
+```
+Hosted jobs: inspect/run `notebooks/lora_finetuning.ipynb` (1B LoRA) and `notebooks/qlora_finetuning.ipynb` (8B QLoRA), **only after** verifying model access, library compatibility, GPU VRAM and training-data splits. The 1B vs 8B comparison is **not controlled**; create a matched-base LoRA/QLoRA job before causal claims. Export frozen base/adapter generations and score:
+```bash
+python heldout_eval.py score --input outputs/heldout_predictions.jsonl --output outputs/heldout_metrics.json
+```
+Use secrets manager for gated Hugging Face access. Quantized CUDA dependencies may not work on Apple MPS.
+
+### DIFF-08 — SDXL product LoRA (GPU training)
+
+Project: `08-diffusion-lora-product-images`. See `GPU_RUNBOOK.md`. **Do not run until real licensed images and product IDs are supplied.** Verify metadata column names: splitter expects `image_path` and `product_id`; current YAML uses `file_path` and `caption` — align the contracts before running. Inspect and repair `scripts/train.py`, `scripts/dataset_loader.py`, validation/checkpoint code and dependency versions. Prepare split:
+```bash
+python scripts/split_products.py --metadata data/metadata.csv --output-dir data/splits --seed 42
+```
+Use **train products only** in the training config. Hosted entry point, **not yet validated**:
+```bash
+accelerate launch scripts/train.py --config configs/lora_config.yaml
+```
+The config currently specifies `torch_dtype: float32` and `mixed_precision: no` for MPS; set a tested CUDA configuration for the actual hosted GPU. Do not silently swap SDXL for SD 1.5: the trainer is SDXL-specific. Compare frozen SDXL base and LoRA with matched seeds/prompts on unseen products; record CLIP, blind human preference, product fidelity and memorization checks.
+
+### SEG-09 — Segmentation inference and optional training
+
+Project: `09-product-image-segmentation`. First validate actual pretrained weights and wrapper implementations. Run `scripts/evaluate.py` on product-disjoint labeled masks and compare deterministic baselines to implemented models. Record IoU, Dice, boundary/alpha metrics and throughput. **Do not claim U²-Net or MODNet training is supported** unless a real trainable pipeline, loss, optimizer, checkpoint resume and labeled-mask dataset are implemented and smoke-tested. Segmentation inference on GPU is not itself GPU training.
+
+## Completion statuses
+
+- Job inventory and Claude Code handoff: **DOCUMENTED**.
+- Hosted executable launchers for all jobs: **NOT VERIFIED**.
+- Remote smoke tests: **NOT RUN**.
+- Full GPU training: **NOT RUN**.
+- Held-out GPU model results: **NOT RUN**.
