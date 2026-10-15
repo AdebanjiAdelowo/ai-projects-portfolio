@@ -26,6 +26,7 @@ jobs:
           PYTHONPATH: 09-product-image-segmentation
         run: |
           python -m pytest -q \
+            01-financial-sentiment-distillation/tests/test_external_holdout_eval.py \
             02-enterprise-nl2sql/tests/test_read_only_eval.py \
             03-bank-customer-risk-engine/tests/test_raw_feature_baseline.py \
             04-data-analyst-agent/tests/test_safe_baseline.py \
