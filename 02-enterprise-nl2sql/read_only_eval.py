@@ -25,7 +25,11 @@ def execute_readonly(db_path, sql, params=(), max_rows=1000):
         connection.set_authorizer(lambda action, arg1, arg2, db, trigger:
                                   sqlite3.SQLITE_OK if action in allowed
                                   else sqlite3.SQLITE_DENY)
-        connection.set_progress_handler(lambda: 1, 100000)
+        steps = [0]
+        def limit_steps():
+            steps[0] += 1000
+            return int(steps[0] > 1_000_000)
+        connection.set_progress_handler(limit_steps, 1000)
         cursor = connection.execute(statement, tuple(params))
         return cursor.fetchmany(max_rows + 1)[:max_rows]
     finally:
