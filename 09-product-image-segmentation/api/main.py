@@ -101,7 +101,7 @@ async def segment(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode image: {exc}")
 
-    stem = Path(file.filename or "upload").stem
+    stem = "upload_" + __import__("uuid").uuid4().hex
     pipeline = get_pipeline(model, threshold, refine)
 
     t0 = time.perf_counter()
@@ -111,8 +111,8 @@ async def segment(
         raise HTTPException(status_code=501, detail=str(exc))
     elapsed_ms = (time.perf_counter() - t0) * 1000
 
-    rgba_path = OUTPUTS / "composites" / f"{stem}_{model.lower()}.png"
-    mask_path = OUTPUTS / "masks" / f"{stem}_{model.lower()}_mask.png"
+    rgba_path = OUTPUTS / "composites" / f"{stem}_{result.model_name.lower()}.png"
+    mask_path = OUTPUTS / "masks" / f"{stem}_{result.model_name.lower()}_mask.png"
 
     return FileResponse(
         path=str(rgba_path),
@@ -145,7 +145,7 @@ async def segment_json(
     raw = await file.read()
     pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
     image = np.array(pil_img, dtype=np.uint8)
-    stem = Path(file.filename or "upload").stem
+    stem = "upload_" + __import__("uuid").uuid4().hex
 
     pipeline = get_pipeline(model, threshold, refine)
     t0 = time.perf_counter()
