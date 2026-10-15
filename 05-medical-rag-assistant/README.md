@@ -50,3 +50,30 @@ LangChain ReAct Agent
          ▼
   Conversation Memory (context-aware follow-ups)
 ```
+
+## CPU-only held-out retrieval benchmark
+
+Use the separate BM25 baseline to evaluate document retrieval without running
+the medical LLM or downloading model weights:
+
+```bash
+cd 05-medical-rag-assistant
+python run_retrieval_baseline.py \
+  --documents path/to/documents.json \
+  --questions path/to/heldout_questions.json \
+  --tuning-questions path/to/tuning_questions.json \
+  --k 5 --output results/bm25_heldout.json
+```
+
+`--tuning-questions` is optional, but recommended to enforce source-disjoint
+tuning and held-out question groups. Documents are JSON objects with `id`,
+`text`, and `source_id`. Questions have `id`, `question`,
+`relevant_ids` (a nonempty list of document IDs), and `source_id`.
+Use independently established relevance labels, not labels inferred from BM25
+outputs. The script checks that every relevant ID exists in the corpus and
+writes Recall@k, nDCG@k, and per-query rankings.
+
+**Limitations:** This measures retrieval only, not answer correctness,
+medical safety, clinical validity, or abstention quality. No real held-out
+benchmark score is claimed until the dataset and labels are supplied and
+evaluated. This research prototype is not a medical device.
