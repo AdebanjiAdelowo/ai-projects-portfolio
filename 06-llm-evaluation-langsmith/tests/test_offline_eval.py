@@ -92,3 +92,30 @@ def test_cli_heldout_report(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["n_articles"] == 1
     assert report["results"]["candidate"]["mean_rouge1_f1"] == 1.0
+
+
+def test_cli_offline_jsonl(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    input_path = tmp_path / "frozen.jsonl"
+    output_path = tmp_path / "scores.json"
+    records = [
+        {"id": "one", "article": "Alpha. Beta. Gamma. Delta.",
+         "reference": "Alpha. Beta.", "predictions": {"model_x": "Alpha. Beta."}},
+        {"id": "two", "article": "Rain falls today. Wind blows tomorrow.",
+         "reference": "Rain falls today.", "predictions": {"model_x": "Rain falls today."}},
+    ]
+    input_path.write_text("".join(json.dumps(row) + "\n" for row in records),
+                          encoding="utf-8")
+    subprocess.run(
+        [sys.executable, str(root / "offline_eval.py"), "--input", str(input_path),
+         "--output", str(output_path)],
+        check=True, capture_output=True, text=True,
+    )
+    result = json.loads(output_path.read_text(encoding="utf-8"))
+    assert result["n_articles"] == 2
+    assert result["results"]["model_x"]["mean_rouge1_f1"] == 1
+    assert len(result["per_article"]["lead3"]) == 2
