@@ -53,7 +53,7 @@ def test_split_cli_preserves_caption_and_product_groups(tmp_path):
     output = tmp_path / "splits"
     subprocess.run([sys.executable, str(project / "scripts/split_products.py"),
                     "--metadata", str(metadata), "--output-dir", str(output),
-                    "--seed", "42"], check=True, capture_output=True, text=True)
+                    "--seed", "42", "--training-metadata", str(tmp_path / "trainer.csv")], check=True, capture_output=True, text=True)
     partitions = {}
     for name in ("train", "validation", "test"):
         with (output / f"{name}.csv").open(newline="", encoding="utf-8") as handle:
@@ -61,6 +61,12 @@ def test_split_cli_preserves_caption_and_product_groups(tmp_path):
         assert partitions[name]
         assert all(item["caption"].startswith("Photo of ") for item in partitions[name])
     assert mod.validate_no_product_overlap(partitions)
+    with (tmp_path / "trainer.csv").open(newline="", encoding="utf-8") as handle:
+        training = list(csv.DictReader(handle))
+    assert {r["split"] for r in training} == {"train", "val"}
+    assert {r["file_path"] for r in training}.isdisjoint(
+        {r["image_path"] for r in partitions["test"]})
+    assert len(training) == len(partitions["train"]) + len(partitions["validation"])
     manifest = json.loads((output / "split_manifest.json").read_text())
     assert manifest["seed"] == 42
     assert sum(item["images"] for item in manifest["partitions"].values()) == len(data)
