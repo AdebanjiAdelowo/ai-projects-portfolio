@@ -41,3 +41,66 @@ def test_scores_complete_predictions():
     result = mod.evaluate(rows, ["base", "lora"])
     assert result["scores"]["lora"] == 1
     assert result["scores"]["base"] == 0
+
+
+def test_split_and_score_cli(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    source = tmp_path / "examples.jsonl"
+    output_dir = tmp_path / "splits"
+    examples = [
+        {"id": "a", "prompt": "Explain LoRA", "reference": "Adapters"},
+        {"id": "b", "prompt": "explain lora", "reference": "Adapters"},
+        {"id": "c", "prompt": "Define QLoRA", "reference": "Quantized adapters"},
+        {"id": "d", "prompt": "Explain NF4", "reference": "Quantization"},
+        {"id": "e", "prompt": "Define PEFT", "reference": "Efficient tuning"},
+    ]
+    source.write_text("".join(json.dumps(row) + "\n" for row in examples),
+                      encoding="utf-8")
+    command = [sys.executable, str(root / "heldout_eval.py")]
+    subprocess.run(command + ["split", "--input", str(source),
+                              "--output-dir", str(output_dir)],
+                   check=True, capture_output=True, text=True)
+    train = mod.read_jsonl(output_dir / "train.jsonl")
+    test = mod.read_jsonl(output_dir / "test.jsonl")
+    assert train and test
+    assert not ({mod.normalize(x["prompt"]) for x in train} &
+                {mod.normalize(x["prompt"]) for x in test})
+    assert len(train) + len(test) == len(examples)
+
+    for row in test:
+        row["predictions"] = {"base": "unrelated", "lora": row["reference"],
+                              "qlora": row["reference"]}
+    predictions = tmp_path / "predictions.jsonl"
+    mod.write_jsonl(predictions, test)
+    scores_path = tmp_path / "scores.json"
+    subprocess.run(command + ["score", "--input", str(predictions),
+                              "--output", str(scores_path)],
+                   check=True, capture_output=True, text=True)
+    scores = json.loads(scores_path.read_text(encoding="utf-8"))
+    assert scores["n_examples"] == len(test)
+    assert scores["scores"]["lora"] == 1.0
+    assert scores["scores"]["qlora"] == 1.0
+
+
+def test_score_cli_rejects_missing_model(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    source = tmp_path / "predictions.jsonl"
+    source.write_text(json.dumps({"id": "a", "reference": "adapter",
+                                  "predictions": {"base": "adapter"}}) + "\n",
+                      encoding="utf-8")
+    output = tmp_path / "scores.json"
+    completed = subprocess.run(
+        [sys.executable, str(root / "heldout_eval.py"), "score",
+         "--input", str(source), "--output", str(output)],
+        capture_output=True, text=True)
+    assert completed.returncode != 0
+    assert "Missing text prediction" in completed.stderr
+    assert not output.exists()
