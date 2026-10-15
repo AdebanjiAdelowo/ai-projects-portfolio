@@ -23,6 +23,7 @@ jobs:
       - name: Run audit regression tests (no model downloads)
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: 09-product-image-segmentation
         run: |
           python -m pytest -q \
             02-enterprise-nl2sql/tests/test_read_only_eval.py \
