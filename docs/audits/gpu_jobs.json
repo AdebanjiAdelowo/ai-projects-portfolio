@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "branch": "audit/nine-projects-2026-10",
+  "policy": "Never execute heavy GPU jobs locally; do not claim remote jobs exist until created and smoke-tested.",
+  "jobs": [
+    {
+      "id": "FIN-01",
+      "project": "01-financial-sentiment-distillation",
+      "workload": "training",
+      "priority": "required_for_distillation",
+      "entrypoint": "notebooks/03_Knowledge_Distillation.ipynb",
+      "status": "not_verified",
+      "evaluation": "independent_external_sentiment_holdout",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "MED-05",
+      "project": "05-medical-rag-assistant",
+      "workload": "embedding_and_inference",
+      "priority": "optional",
+      "entrypoint": "not_implemented",
+      "status": "blocked_missing_gpu_launcher",
+      "evaluation": "source_disjoint_medquad",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "SUM-06",
+      "project": "06-llm-evaluation-langsmith",
+      "workload": "inference",
+      "priority": "optional",
+      "entrypoint": "notebooks/llm_evaluation_langsmith_updated.ipynb",
+      "status": "not_verified",
+      "evaluation": "article_disjoint_test",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "PEFT-07A",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "training",
+      "priority": "required",
+      "entrypoint": "notebooks/lora_finetuning.ipynb",
+      "status": "not_verified",
+      "evaluation": "prompt_disjoint_test",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "PEFT-07B",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "training",
+      "priority": "required",
+      "entrypoint": "notebooks/qlora_finetuning.ipynb",
+      "status": "not_verified",
+      "evaluation": "prompt_disjoint_test",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "PEFT-07C",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "matched_base_training",
+      "priority": "required_for_fair_comparison",
+      "entrypoint": "not_implemented",
+      "status": "blocked_missing_launcher",
+      "evaluation": "prompt_disjoint_test",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "DIFF-08",
+      "project": "08-diffusion-lora-product-images",
+      "workload": "training",
+      "priority": "required",
+      "entrypoint": "scripts/train.py",
+      "status": "blocked_missing_real_data_and_trainer_validation",
+      "evaluation": "product_disjoint_test",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "SEG-09A",
+      "project": "09-product-image-segmentation",
+      "workload": "inference",
+      "priority": "required_for_model_benchmark",
+      "entrypoint": "scripts/evaluate.py",
+      "status": "not_verified",
+      "evaluation": "product_disjoint_masks",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    },
+    {
+      "id": "SEG-09B",
+      "project": "09-product-image-segmentation",
+      "workload": "optional_training",
+      "priority": "optional",
+      "entrypoint": "not_implemented",
+      "status": "blocked_missing_training_pipeline",
+      "evaluation": "product_disjoint_masks",
+      "providers": [
+        "kaggle",
+        "colab",
+        "lightning_ai"
+      ],
+      "execution": "remote_only",
+      "gpu_run_completed": false
+    }
+  ]
+}
