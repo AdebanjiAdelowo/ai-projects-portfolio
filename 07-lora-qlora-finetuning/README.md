@@ -48,3 +48,37 @@ Only `A` and `B` are trained, typically <1% of total parameters.
 
 ### QLoRA
 Extends LoRA by first quantizing `W` to 4-bit NF4 format, reducing GPU memory by ~4×, then applying LoRA adapters in full precision. Enables fine-tuning 7B+ models on a single 16GB GPU.
+
+## CPU-only held-out evaluation workflow
+
+Before GPU training, create a reproducible prompt-group split from JSONL
+records containing `id`, `prompt`, and `reference`:
+
+```bash
+cd 07-lora-qlora-finetuning
+python heldout_eval.py split --input data/prompts.jsonl \
+  --output-dir data/splits --seed 42
+```
+
+Identical normalized prompts remain in the same split. Freeze the test file
+before selecting hyperparameters or adapters. Train only with the train split,
+and use a separate validation set for tuning where feasible.
+
+On Kaggle, Colab, or Lightning AI, generate predictions for **all** held-out
+examples from the base model and both adapters. Use JSONL records with
+`predictions` mapping `base`, `lora`, and `qlora` to generated text. Then score
+those frozen predictions locally without loading model weights:
+
+```bash
+python heldout_eval.py score --input outputs/heldout_predictions.jsonl \
+  --output outputs/heldout_metrics.json
+```
+
+This score is **reference token F1**, a lexical diagnostic, not instruction
+following success, truthfulness, or model quality. The LoRA and QLoRA notebooks
+currently use different base model sizes, so their raw scores cannot isolate
+the effect of quantization. Compare identical base checkpoints and evaluation
+conditions before attributing differences to the fine-tuning method.
+
+No held-out model scores, training success, or GPU resource usage are claimed
+until remote experiments actually finish. See [GPU_RUNBOOK.md](GPU_RUNBOOK.md).
