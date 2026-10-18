@@ -23,31 +23,33 @@ def make_jpeg_bytes(w: int = 64, h: int = 64) -> bytes:
     return buf.getvalue()
 
 
-@pytest.fixture
-def client():
+@pytest.fixture(scope="module")
+def api_module():
+    """Import once with lightweight stand-ins; no torch or model weights."""
     import importlib
-    # Stub model modules before importing the API so this CPU smoke test
-    # never imports torch/transformers or downloads weights.
-    with patch.dict(sys.modules, {
+    modules = {
         "src.models.birefnet": types.ModuleType("src.models.birefnet"),
         "src.models.u2net": types.ModuleType("src.models.u2net"),
-    }):
-        sys.modules["src.models.birefnet"].BiRefNetModel = MagicMock()
-        sys.modules["src.models.u2net"].U2NetModel = MagicMock(side_effect=NotImplementedError("U2Net unavailable"))
-        module = importlib.import_module("api.main")
-    with patch.object(module, "BiRefNetModel") as MockModel:
+    }
+    modules["src.models.birefnet"].BiRefNetModel = MagicMock()
+    modules["src.models.u2net"].U2NetModel = MagicMock(
+        side_effect=NotImplementedError("U2Net unavailable")
+    )
+    with patch.dict(sys.modules, modules):
+        yield importlib.import_module("api.main")
+
+
+@pytest.fixture
+def client(api_module):
+    with patch.object(api_module, "BiRefNetModel") as MockModel:
         instance = MagicMock()
         instance.name = "BiRefNetModel"
-        # predict returns a float32 64x64 mask
-        instance.predict.return_value = np.ones((64, 64), dtype=np.float32) * 0.9
-        instance.load.return_value = None
+        instance.predict.return_value = np.full((64, 64), 0.9, dtype=np.float32)
         MockModel.return_value = instance
-
-        app, _pipelines = module.app, module._pipelines
-        _pipelines.clear()  # reset between test runs
-
-        with TestClient(app) as c:
+        api_module._pipelines.clear()
+        with TestClient(api_module.app) as c:
             yield c
+        api_module._pipelines.clear()
 
 
 class TestAPI:
