@@ -6,6 +6,8 @@ These tests mock the model to avoid requiring actual weights.
 from __future__ import annotations
 
 import io
+import sys
+import types
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -24,7 +26,15 @@ def make_jpeg_bytes(w: int = 64, h: int = 64) -> bytes:
 @pytest.fixture
 def client():
     import importlib
-    module = importlib.import_module("api.main")
+    # Stub model modules before importing the API so this CPU smoke test
+    # never imports torch/transformers or downloads weights.
+    with patch.dict(sys.modules, {
+        "src.models.birefnet": types.ModuleType("src.models.birefnet"),
+        "src.models.u2net": types.ModuleType("src.models.u2net"),
+    }):
+        sys.modules["src.models.birefnet"].BiRefNetModel = MagicMock()
+        sys.modules["src.models.u2net"].U2NetModel = MagicMock(side_effect=NotImplementedError("U2Net unavailable"))
+        module = importlib.import_module("api.main")
     with patch.object(module, "BiRefNetModel") as MockModel:
         instance = MagicMock()
         instance.name = "BiRefNetModel"
