@@ -176,3 +176,42 @@ def test_cli_reads_jsonl_with_unicode_line_separators(tmp_path):
     subprocess.run([sys.executable, str(root / "offline_eval.py"), "--input", str(heldout),
                     "--output", str(out)], check=True, capture_output=True)
     assert json.loads(out.read_text())["n_articles"] == 1
+
+
+def _script(name):
+    path = Path(__file__).resolve().parents[1] / "scripts" / f"{name}.py"
+    script_spec = importlib.util.spec_from_file_location(name, path)
+    loaded = importlib.util.module_from_spec(script_spec)
+    script_spec.loader.exec_module(loaded)
+    return loaded
+
+
+def test_generation_sample_is_deterministic_and_deduplicated():
+    import pandas as pd
+    gen = _script("generate_summaries")
+    frame = pd.DataFrame({"id": [f"a{i}" for i in range(20)],
+                          "article": [f"Story {i}." for i in range(19)] + ["story 0"],
+                          "highlights": ["x"] * 20})
+    first = gen.select(frame, 10, seed=3)
+    assert first["id"].tolist() == gen.select(frame.sample(frac=1, random_state=1), 10, seed=3)["id"].tolist()
+    assert len(gen.select(frame, 50, seed=3)) == 19  # "story 0" duplicates "Story 0."
+    assert gen.parse_model("m=org/model@abc") == ("m", "org/model", "abc")
+    assert gen.parse_model("m=org/model") == ("m", "org/model", "main")
+    with pytest.raises(ValueError):
+        gen.parse_model("org/model")
+
+
+def test_reference_rouge_scoring_with_paired_lead3_difference():
+    scorer = _script("score_predictions")
+    rows = [{"id": str(i), "article": f"Alpha {i} rose. Beta fell. Gamma held. Delta {i} closed.",
+             "reference": f"Alpha {i} rose.\nBeta fell.",
+             "predictions": {"copy": f"Alpha {i} rose. Beta fell.", "bad": "Unrelated words here."}}
+            for i in range(12)]
+    report = scorer.score(rows, n_resamples=50)
+    models = report["models"]
+    assert models["copy"]["rouge1"]["mean"] == pytest.approx(1.0)
+    assert models["copy"]["minus_lead3"]["rougeLsum"]["ci95"][0] > 0
+    assert models["bad"]["minus_lead3"]["rouge1"]["ci95"][1] < 0
+    rows[0]["predictions"].pop("bad")
+    with pytest.raises(ValueError, match="missing predictions"):
+        scorer.score(rows, n_resamples=10)
