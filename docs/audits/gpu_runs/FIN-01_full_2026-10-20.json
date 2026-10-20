@@ -1,0 +1,482 @@
+{
+  "job": "FIN-01",
+  "mode": "full",
+  "status": "passed",
+  "date": "2026-10-20",
+  "approval": "owner-approved single full run, Kaggle Tesla T4, <= 30 GPU-minutes",
+  "kernel": {
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/fin01-full-2fbda19",
+    "version": 1,
+    "private": true
+  },
+  "source": {
+    "commit": "2fbda1961f4883feeca6ca08b53cacbb516eccfc",
+    "bundle_dataset": "adebanjiadelowo/ai-portfolio-src-2fbda19",
+    "bundle_sha256": "dae36da2ada3d73d5e679f0d4762eba1a928ad0e4cb2a20b8642a15da506dd5d"
+  },
+  "command": "MODE=full APPROVED=yes bash gpu_jobs/run_job.sh FIN-01",
+  "preflight": {
+    "started_utc": "2026-10-20T14:32:02Z",
+    "nvidia_smi": "0, Tesla T4, 15360 MiB, 0 MiB, 580.178.04, 7.5\n1, Tesla T4, 15360 MiB, 0 MiB, 580.178.04, 7.5",
+    "python": "3.13.15",
+    "disk_working_free_gb": 20.9,
+    "torch_preinstalled": "2.11.0+cu128",
+    "cuda_available": true,
+    "gpu0": {
+      "name": "Tesla T4",
+      "free_gb": 15.53,
+      "total_gb": 15.64,
+      "compute_capability": [
+        7,
+        5
+      ]
+    },
+    "bundle_sha256": "dae36da2ada3d73d5e679f0d4762eba1a928ad0e4cb2a20b8642a15da506dd5d"
+  },
+  "budget": {
+    "kaggle_quota_used_hours_before": 10.1,
+    "after": 10.17,
+    "consumed_hours": 0.07,
+    "kernel_seconds": 258.2,
+    "job_seconds": 245.5,
+    "limit_seconds": 1620,
+    "note": "quota granularity 0.01 h; smoke runs used 0.06 h under a separate approval"
+  },
+  "gpu": {
+    "peak_memory_used_mib_gpu0": 3177,
+    "model_resident_seconds": 126,
+    "busy_seconds_util_ge_20pct": 120,
+    "mean_util_pct_while_resident": 76.6,
+    "peak_util_pct": 97,
+    "gpu1_used": false
+  },
+  "protocol": {
+    "hyperparameters": {
+      "n_drop": 3,
+      "epochs": 3,
+      "batch_size": 16,
+      "lr": 2e-05,
+      "temperature": 3.0,
+      "alpha": 0.7,
+      "seed": 42
+    },
+    "dropped_layers": [
+      0,
+      1,
+      11
+    ],
+    "splits": {
+      "train": {
+        "n": 1629,
+        "sha256": "477ae5e98640c14083f4f79a1773137163b549203abbba45aad0d18879cdf623"
+      },
+      "validation": {
+        "n": 182,
+        "sha256": "f9bfbc647b59c698ae8228e4a7f3478c5f43f4eefad747d823bfcff0bd922519"
+      },
+      "test": {
+        "n": 453,
+        "sha256": "1305692c4fa0033c19824d8a1139d16eac25e67172376175f193ab9b887f7cc3"
+      }
+    },
+    "checkpoint_selection": "best validation macro-F1 (182 sentences); test and external scored once"
+  },
+  "training": {
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.2600698677055976,
+        "val_accuracy": 0.9560439560439561,
+        "val_macro_f1": 0.9363320332857986
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.07448206454807636,
+        "val_accuracy": 0.967032967032967,
+        "val_macro_f1": 0.9573696145124716
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.06345763026426236,
+        "val_accuracy": 0.967032967032967,
+        "val_macro_f1": 0.9522821131670689
+      }
+    ],
+    "best": {
+      "epoch": 2,
+      "val_macro_f1": 0.9573696145124716
+    },
+    "optimizer_steps_per_epoch": 102,
+    "optimizer_steps_total": 306
+  },
+  "results": {
+    "in_domain_phrasebank_test": {
+      "teacher": {
+        "accuracy": 0.9757174392935982,
+        "accuracy_ci95": [
+          0.9602649006622517,
+          0.9889624724061811
+        ],
+        "macro_f1": 0.9645535572920062,
+        "macro_f1_ci95": [
+          0.9405539993775287,
+          0.9842493795493836
+        ]
+      },
+      "layer_dropped_no_kd": {
+        "accuracy": 0.6181015452538632,
+        "accuracy_ci95": [
+          0.5739514348785872,
+          0.6622516556291391
+        ],
+        "macro_f1": 0.2709610736794659,
+        "macro_f1_ci95": [
+          0.2500512400081984,
+          0.2953035913713043
+        ]
+      },
+      "distilled_student": {
+        "accuracy": 0.9823399558498896,
+        "accuracy_ci95": [
+          0.9690949227373068,
+          0.9933774834437086
+        ],
+        "macro_f1": 0.9744617452648342,
+        "macro_f1_ci95": [
+          0.9538818136529521,
+          0.9906325218432345
+        ]
+      }
+    },
+    "external_twitter_valid": {
+      "teacher": {
+        "accuracy": 0.7252931323283082,
+        "accuracy_ci95": [
+          0.707286432160804,
+          0.742462311557789
+        ],
+        "macro_f1": 0.6681732301000801,
+        "macro_f1_ci95": [
+          0.6461798826575299,
+          0.6888379656158928
+        ]
+      },
+      "layer_dropped_no_kd": {
+        "accuracy": 0.657035175879397,
+        "accuracy_ci95": [
+          0.6386097152428811,
+          0.6762981574539364
+        ],
+        "macro_f1": 0.2752604314030115,
+        "macro_f1_ci95": [
+          0.2670603494756902,
+          0.2845123501380326
+        ]
+      },
+      "distilled_student": {
+        "accuracy": 0.7298994974874372,
+        "accuracy_ci95": [
+          0.711892797319933,
+          0.748324958123953
+        ],
+        "macro_f1": 0.6620596891779472,
+        "macro_f1_ci95": [
+          0.6400882049458567,
+          0.6838583284784264
+        ]
+      }
+    },
+    "paired": {
+      "in_domain": {
+        "distilled_student_minus_teacher": {
+          "accuracy_delta": 0.0066225165562914245,
+          "accuracy_delta_ci95": [
+            -0.008830022075055233,
+            0.02207505518763797
+          ],
+          "macro_f1_delta": 0.009908187972827998,
+          "macro_f1_delta_ci95": [
+            -0.011897007993081354,
+            0.03303114234454996
+          ],
+          "mcnemar": {
+            "only_teacher_correct": 5,
+            "only_distilled_student_correct": 8,
+            "exact_two_sided_p": 0.5810546875
+          },
+          "agreement": 0.9713024282560706
+        },
+        "distilled_student_minus_layer_dropped_no_kd": {
+          "accuracy_delta": 0.36423841059602646,
+          "accuracy_delta_ci95": [
+            0.3178807947019868,
+            0.4083885209713025
+          ],
+          "macro_f1_delta": 0.7035006715853682,
+          "macro_f1_delta_ci95": [
+            0.6722965755405637,
+            0.7312505284432356
+          ],
+          "mcnemar": {
+            "only_layer_dropped_no_kd_correct": 2,
+            "only_distilled_student_correct": 167,
+            "exact_two_sided_p": 3.8396937825184483e-47
+          },
+          "agreement": 0.6203090507726269
+        },
+        "layer_dropped_no_kd_minus_teacher": {
+          "accuracy_delta": -0.35761589403973504,
+          "accuracy_delta_ci95": [
+            -0.4039735099337748,
+            -0.3090507726269316
+          ],
+          "macro_f1_delta": -0.6935924836125402,
+          "macro_f1_delta_ci95": [
+            -0.723140496180408,
+            -0.6581841989908592
+          ],
+          "mcnemar": {
+            "only_teacher_correct": 169,
+            "only_layer_dropped_no_kd_correct": 7,
+            "exact_two_sided_p": 2.0025540679723027e-41
+          },
+          "agreement": 0.6048565121412803
+        }
+      },
+      "external": {
+        "distilled_student_minus_teacher": {
+          "accuracy_delta": 0.004606365159129044,
+          "accuracy_delta_ci95": [
+            -0.01005025125628145,
+            0.01968174204355111
+          ],
+          "macro_f1_delta": -0.0061135409221328985,
+          "macro_f1_delta_ci95": [
+            -0.02405505924855833,
+            0.012813214132041617
+          ],
+          "mcnemar": {
+            "only_teacher_correct": 178,
+            "only_distilled_student_correct": 189,
+            "exact_two_sided_p": 0.6017336584279651
+          },
+          "agreement": 0.8257956448911222
+        },
+        "distilled_student_minus_layer_dropped_no_kd": {
+          "accuracy_delta": 0.07286432160804024,
+          "accuracy_delta_ci95": [
+            0.04983249581239535,
+            0.09589614740368502
+          ],
+          "macro_f1_delta": 0.38679925777493573,
+          "macro_f1_delta_ci95": [
+            0.3631757168587681,
+            0.4105923305020201
+          ],
+          "mcnemar": {
+            "only_layer_dropped_no_kd_correct": 325,
+            "only_distilled_student_correct": 499,
+            "exact_two_sided_p": 1.460923069664113e-09
+          },
+          "agreement": 0.6277219430485762
+        },
+        "layer_dropped_no_kd_minus_teacher": {
+          "accuracy_delta": -0.0682579564489112,
+          "accuracy_delta_ci95": [
+            -0.09170854271356788,
+            -0.04313232830820779
+          ],
+          "macro_f1_delta": -0.39291279869706863,
+          "macro_f1_delta_ci95": [
+            -0.4162027495689179,
+            -0.36803393080586827
+          ],
+          "mcnemar": {
+            "only_teacher_correct": 546,
+            "only_layer_dropped_no_kd_correct": 383,
+            "exact_two_sided_p": 9.919938606677854e-08
+          },
+          "agreement": 0.5812395309882747
+        }
+      }
+    }
+  },
+  "efficiency": {
+    "teacher": {
+      "params_M": 109.48,
+      "layers": 12,
+      "weights_mb": 417.65,
+      "disk_mb_safetensors": 417.67,
+      "latency": {
+        "n_texts": 256,
+        "repeats": 5,
+        "batch_1": {
+          "median_ms_per_sample": 8.0744,
+          "runs_ms_per_sample": [
+            9.1268,
+            7.9388,
+            7.9986,
+            8.1303,
+            8.0744
+          ]
+        },
+        "batch_32": {
+          "median_ms_per_sample": 4.0269,
+          "runs_ms_per_sample": [
+            4.0269,
+            4.0814,
+            4.048,
+            4.0126,
+            4.0164
+          ]
+        }
+      }
+    },
+    "layer_dropped_no_kd": {
+      "params_M": 88.22,
+      "layers": 9,
+      "weights_mb": 336.54,
+      "disk_mb_safetensors": 336.55,
+      "latency": {
+        "n_texts": 256,
+        "repeats": 5,
+        "batch_1": {
+          "median_ms_per_sample": 6.3628,
+          "runs_ms_per_sample": [
+            6.4524,
+            6.3592,
+            6.3435,
+            6.3628,
+            6.5534
+          ]
+        },
+        "batch_32": {
+          "median_ms_per_sample": 2.8467,
+          "runs_ms_per_sample": [
+            2.836,
+            2.843,
+            2.8467,
+            2.8489,
+            2.8506
+          ]
+        }
+      }
+    },
+    "distilled_student": {
+      "params_M": 88.22,
+      "layers": 9,
+      "weights_mb": 336.54,
+      "disk_mb_safetensors": 336.55,
+      "latency": {
+        "n_texts": 256,
+        "repeats": 5,
+        "batch_1": {
+          "median_ms_per_sample": 6.3459,
+          "runs_ms_per_sample": [
+            6.4089,
+            6.2364,
+            6.1964,
+            6.3752,
+            6.3459
+          ]
+        },
+        "batch_32": {
+          "median_ms_per_sample": 2.7628,
+          "runs_ms_per_sample": [
+            2.6936,
+            2.7628,
+            2.7661,
+            2.7563,
+            2.775
+          ]
+        }
+      }
+    }
+  },
+  "data_integrity": {
+    "phrasebank_zip_sha256": "0e1a06c4900fdae46091d031068601e3773ba067c7cecb5b0da1dcba5ce989a6",
+    "external_sha256": "31ea8274c98b52212daa68f2fb962811bf1913c1efe51b99765c8e2311806de6",
+    "fetch_data_sha256_checks": "passed",
+    "external_exact_overlap_with_phrasebank": 0
+  },
+  "artifacts_on_kaggle": {
+    "full_meta/gpu_monitor.csv": {
+      "bytes": 10211,
+      "sha256": "0ff355a4ee1d859ac2ac7ff2d1e1ae94892222f52b2066aaa9d0eb18b5c7a85c"
+    },
+    "full_meta/job.log": {
+      "bytes": 8783,
+      "sha256": "c137956c90bd84834b1efb8fd11560edbf166250eecdf519c98c39f1642be75c"
+    },
+    "full_meta/preflight.json": {
+      "bytes": 502,
+      "sha256": "8459ea0a8f8978dfee9f79567c736c948b918f3d3cc1056aeb74cfd71cf06d7f"
+    },
+    "full_meta/requirements_fin01.txt": {
+      "bytes": 264,
+      "sha256": "8cd1a12baf0903c8321cce3b5458f203644879b15ffc4961a46ed0ef58ce2945"
+    },
+    "runs/FIN-01/2fbda19-full/analysis.json": {
+      "bytes": 13118,
+      "sha256": "2e430bbf4d02859fc11807a56a700bdbb2a0cabbb596d7ed97043971d45be922"
+    },
+    "runs/FIN-01/2fbda19-full/best_student/config.json": {
+      "bytes": 923,
+      "sha256": "a89ab8c0815020fd2249d02216ac59ed7c4c5eb5e7eb68927c977f8747294fa2"
+    },
+    "runs/FIN-01/2fbda19-full/best_student/model.safetensors": {
+      "bytes": 352901580,
+      "sha256": "780b9b1e5f3372d2fbf327d7f40ebe901d7478558b997c7139e393ac7ff1ef78"
+    },
+    "runs/FIN-01/2fbda19-full/best_student/tokenizer.json": {
+      "bytes": 711649,
+      "sha256": "2fc687b11de0bc1b3d8348f92e3b49ef1089a621506c7661fbf3248fcd54947e"
+    },
+    "runs/FIN-01/2fbda19-full/best_student/tokenizer_config.json": {
+      "bytes": 351,
+      "sha256": "e1c2a61a99bda00f6c55303a210b30e2f92dcf8b555e215812e2eb583e177ffd"
+    },
+    "runs/FIN-01/2fbda19-full/external_eval.json": {
+      "bytes": 1890,
+      "sha256": "8a1ef099f5768206215481cdbdec383ffba1252140ed3076cdd64c3bd4a297f6"
+    },
+    "runs/FIN-01/2fbda19-full/external_paired_predictions.csv": {
+      "bytes": 250841,
+      "sha256": "4fb0d1b2d5f9c75cb8c876b68ddbb1d08db3b4c4b7a49c666eee72c3dc6b1e41"
+    },
+    "runs/FIN-01/2fbda19-full/external_predictions.csv": {
+      "bytes": 255636,
+      "sha256": "929dd525963d942f0aa671e11fff5fd26daf0aef6524c088ec1af1ed49adc85d"
+    },
+    "runs/FIN-01/2fbda19-full/fin01_report.json": {
+      "bytes": 8259,
+      "sha256": "2921292762b224b135dddf3189c003df20ccd08129ac1d7ecc4fb583a0635366"
+    },
+    "runs/FIN-01/2fbda19-full/last_epoch.pt": {
+      "bytes": 1058854198,
+      "sha256": "5cd15d4303ee5190968c6432023e29e78fd070aa9c8302bcc9161635e4e91899"
+    },
+    "runs/FIN-01/2fbda19-full/phrasebank_allagree_sentences.txt": {
+      "bytes": 278467,
+      "sha256": "322f72d052c549be644b0a7ef5fb9a1aad19aaa83c42ff65f956c45537e11914"
+    },
+    "runs/FIN-01/2fbda19-full/pip_freeze.txt": {
+      "bytes": 18034,
+      "sha256": "0dc3a9a37ff3585612aaa40b49a44da6648677eed96d8d060dc4d73a2cf004b6"
+    },
+    "runs/FIN-01/2fbda19-full/run_env.json": {
+      "bytes": 222,
+      "sha256": "23a9eceebc12e24df759d68242db876969bb41d97092eb7906fc45d5a7fb1e94"
+    },
+    "runs/FIN-01/2fbda19-full/test_predictions.csv": {
+      "bytes": 64425,
+      "sha256": "8da27cbddeb4c776ce5cf46a4789805967707793c1e404e9a6558098b9b0ea6f"
+    }
+  },
+  "artifact_integrity": "15 downloaded small files match the in-kernel SHA-256 manifest; gpu_monitor.csv gained idle samples after hashing (manifest version is an exact prefix)",
+  "warnings": [
+    "unauthenticated Hugging Face Hub requests (rate limits only)",
+    "torch deterministic algorithms not enabled in distill.py: exact numbers may vary slightly on rerun"
+  ],
+  "detailed_results": "01-financial-sentiment-distillation/results/fin01_full_2fbda19/"
+}

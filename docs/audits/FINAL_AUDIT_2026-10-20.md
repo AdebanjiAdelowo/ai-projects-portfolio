@@ -15,14 +15,15 @@ and [`gpu_jobs.json`](gpu_jobs.json) (hosted GPU jobs).
   been run, with a baseline and uncertainty. Only the specific claim named is validated.
 - **Production-ready**: none of the nine projects is. They are research prototypes.
 
-No GPU job has been run. Every number below marked *measured* was produced on CPU during this
-audit and is reproducible from the committed scripts; everything else is *pending*.
+One GPU job has run: FIN-01 (smoke, then one approved full run on a Kaggle T4; see
+[FIN01_RESULTS_2026-10-20.md](FIN01_RESULTS_2026-10-20.md)). Every other number marked *measured*
+was produced on CPU and is reproducible from the committed scripts; everything else is *pending*.
 
 ## Per-project status
 
 | # | Project | Implemented | Tested | Scientifically validated | Production-ready |
 |---|---|---|---|---|---|
-| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); KD job CPU-smoke-tested | **partly**: teacher on an independent test set; student not run | no |
+| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **yes, for one run**: student vs teacher in-domain and on independent tweets (single seed; KD-vs-fine-tuning ablation pending) | no |
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set | yes (CI) | **no**: no model predictions scored (needs API) | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
 | 04 | Data analyst agent | yes: non-executing baseline; unsafe agent gated | yes (CI) | **no**: no frozen task set; agent not evaluated | no |
@@ -37,6 +38,7 @@ audit and is reproducible from the committed scripts; everything else is *pendin
 | Project | Evaluation | Result (95% CI) | Reference point | File |
 |---|---|---|---|---|
 | 01 | `ProsusAI/finbert` on 2,388 independent finance tweets (no exact overlap with training text) | accuracy 0.725 [0.707, 0.742]; macro-F1 0.668 [0.646, 0.689] | README in-domain 97.57% (likely overlapping); always-neutral 0.656 / 0.264 | `01-.../results/results_external_twitter_finbert_v1.json` |
+| 01 | Full KD run, Kaggle T4, student vs teacher (paired) | in-domain 0.982 vs 0.976 (p = 0.58); external 0.730 vs 0.725 accuracy, macro-F1 0.662 vs 0.668 (diff −0.006 [−0.024, +0.013], p = 0.60) | 19.4% smaller, 1.46× faster (batch 32) | `01-.../results/fin01_full_2fbda19/` |
 | 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook) | `03-.../results/raw_baseline_grouped_cv_v1.json` |
 | 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired) | `05-.../results/liveqa_*_v1_conflict_{max,min}.json` |
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
@@ -47,7 +49,7 @@ audit and is reproducible from the committed scripts; everything else is *pendin
 
 | Project | What | Why not run | How |
 |---|---|---|---|
-| 01 | Distilled student vs teacher, in-domain and external, paired | needs GPU training (approval) | `gpu_jobs/run_job.sh FIN-01` |
+| 01 | Seed variance; KD vs cross-entropy-only ablation of the 9-layer student | needs approval | `distill.py --alpha 0` with several `--seed` values |
 | 02 | Execution accuracy of the two-stage pipeline on `chinook_heldout_v1` | needs OpenAI API calls | generate predictions JSONL, then `execution_eval.py score` |
 | 04 | Agent vs safe baseline on frozen tasks | no frozen task set; dataset licence unverified; API | see ISSUES B3 |
 | 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |

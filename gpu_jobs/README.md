@@ -1,6 +1,6 @@
 # Hosted GPU jobs
 
-**Status:** FIN-01 passed a hosted smoke run on a Kaggle T4 on 2026-10-20 and is GPU_READY (smoke only; no full run). No other job has run on a GPU. "CPU-smoke-tested" means the
+**Status:** FIN-01 passed a hosted smoke run and one approved full run on a Kaggle T4 on 2026-10-20 (258 s, 0.07 GPU-h, peak 3.1 GiB; results in `docs/audits/FIN01_RESULTS_2026-10-20.md`). No other job has run on a GPU. "CPU-smoke-tested" means the
 job's code path ran end to end on CPU with a tiny model or a handful of examples, not that it
 works on a given GPU host. A job becomes GPU-READY only after a hosted smoke run succeeds.
 
@@ -55,7 +55,7 @@ smoke run's `peak_vram_gb`, runtimes and disk use.
 
 | Job | What it runs | CPU-smoke-tested | Estimated GPU / time (full) | Main blocker |
 |---|---|---|---|---|
-| FIN-01 | FinBERT layer-drop + KD; test once; external tweets paired with the teacher | yes; **GPU smoke passed** (Kaggle T4: 98.5 s, peak 3.0 GiB) | T4 16 GB; ~5-15 min | approval for full run |
+| FIN-01 | FinBERT layer-drop + KD; test once; external tweets paired with the teacher | yes; GPU smoke and **full run passed** (Kaggle T4: 258 s kernel, peak 3.1 GiB) | measured: 0.07 GPU-h | further runs need approval |
 | PEFT-07A | LoRA on `meta-llama/Llama-3.2-1B-Instruct`, held-out NLL | yes (tiny random Llama) | T4/L4; fp32 base on T4 (~5 GB weights); ~20-40 min for 300 steps | gated model access; approval |
 | PEFT-07B | QLoRA (4-bit NF4) on the same base | code path only (bitsandbytes needs CUDA) | T4/L4; ~20-40 min | bitsandbytes on host; approval |
 | PEFT-07C | 07A and 07B with identical data, steps, seed | as above | sum of the two | as above |

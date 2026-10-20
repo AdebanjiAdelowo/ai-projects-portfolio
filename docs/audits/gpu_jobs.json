@@ -42,12 +42,12 @@
       ],
       "evaluation": "PhraseBank test once (overlap caveat) + external tweets, paired teacher vs student (McNemar, bootstrap)",
       "estimated_resources": {
-        "gpu": "T4 16 GB (smoke peak 3.0 GiB)",
-        "runtime": "full run estimated 5-15 min on T4 (smoke: 98.5 s job incl. downloads)",
-        "status": "estimate informed by smoke run"
+        "gpu": "T4 16 GB (peak 3.1 GiB)",
+        "runtime": "measured: 258 s kernel, 0.07 GPU-h",
+        "status": "measured"
       },
       "blockers": [
-        "owner approval for MODE=full"
+        "further runs (seeds, CE-only ablation) need owner approval"
       ],
       "smoke_run": {
         "date": "2026-10-20",
@@ -56,6 +56,18 @@
         "record": "docs/audits/gpu_runs/FIN-01_smoke_2026-10-20.json",
         "job_seconds": 98.5,
         "peak_gpu_memory_mib": 3043
+      },
+      "full_run": {
+        "date": "2026-10-20",
+        "status": "passed",
+        "platform": "kaggle T4",
+        "kernel": "adebanjiadelowo/fin01-full-2fbda19 v1",
+        "commit": "2fbda1961f4883feeca6ca08b53cacbb516eccfc",
+        "record": "docs/audits/gpu_runs/FIN-01_full_2026-10-20.json",
+        "report": "docs/audits/FIN01_RESULTS_2026-10-20.md",
+        "kernel_seconds": 258.2,
+        "gpu_quota_hours": 0.07,
+        "peak_gpu_memory_mib": 3177
       }
     },
     {

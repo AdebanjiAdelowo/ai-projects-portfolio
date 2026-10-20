@@ -58,7 +58,32 @@ Measured on the `financial_phrasebank` test split (453 sentences), from the save
 
 **Likely test-set overlap.** `ProsusAI/finbert` was fine-tuned on the Financial PhraseBank, and the 453-sentence test split here is a random 20% of that dataset's `sentences_allagree` subset, so most test sentences were probably seen during the baseline's fine-tuning (the model's exact training split is not reproduced here). If so, the pruned and distilled models inherit that exposure through the baseline weights and the distillation targets. The absolute accuracies are therefore optimistic and are not an independent test; the finding is the relative effect of the compression steps (layer dropping 97.57% to 61.81%, distillation back to 96.91%) on the same split. An independent evaluation would need a baseline fine-tuned only on this project's training split, or test data outside the Financial PhraseBank.
 
-**External held-out check of the baseline (measured 2026-10-20, CPU).** `ProsusAI/finbert`
+**Full distillation run (Kaggle T4, 2026-10-20).** `scripts/distill.py` was run once with the
+frozen protocol: 3 epochs, the epoch chosen on a 182-sentence validation split, and test and
+external tweets each scored once. Details are in
+[`docs/audits/FIN01_RESULTS_2026-10-20.md`](../docs/audits/FIN01_RESULTS_2026-10-20.md).
+95% bootstrap CIs:
+
+| Model | In-domain test accuracy (n = 453) | External tweets accuracy (n = 2,388) | External macro-F1 | Params | Disk | T4 ms/sample (batch 32) |
+|---|---|---|---|---|---|---|
+| FinBERT teacher | 0.976 [0.960, 0.989] | 0.725 [0.707, 0.743] | 0.668 [0.646, 0.689] | 109.48M | 417.67 MB | 4.03 |
+| Layer-dropped, not retrained | 0.618 | 0.657 | 0.275 | 88.22M | 336.55 MB | 2.85 |
+| Distilled student | 0.982 [0.969, 0.993] | 0.730 [0.712, 0.748] | 0.662 [0.640, 0.684] | 88.22M | 336.55 MB | 2.76 |
+
+- **Teacher vs student:** the student is not distinguishable from the teacher.
+  - Externally: accuracy difference +0.005 [−0.010, +0.020], macro-F1 −0.006 [−0.024, +0.013],
+    McNemar p = 0.60.
+  - In-domain: McNemar p = 0.58.
+- **Reproduces the table above:** the teacher (97.57%) and the layer-dropped model (61.81%)
+  match exactly. This run's student differs from the README's 96.91% only within that interval.
+- **Generalisation:** both models lose about 25 points on independent tweets, so the in-domain
+  figures should not be read as generalisation.
+- **Size and speed:** the student is 19.4% smaller and 1.46× faster at batch 32 (1.27× at
+  batch 1) on a T4.
+- **Not established:** this is a single seed. The no-KD comparator was not retrained, so it is
+  not yet shown that KD beats plain fine-tuning of the same 9-layer model.
+
+ `ProsusAI/finbert`
 (revision `4556d13`) was scored on the 2,388-tweet validation file of
 [`zeroshot/twitter-financial-news-sentiment`](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment)
 (MIT, revision `ccbe24d`), finance tweets from a different source and period than the PhraseBank.
@@ -70,7 +95,7 @@ direction, which is close to but not the same as negative/positive/neutral senti
 |---|---|---|
 | Always "neutral" | 0.656 | 0.264 |
 | Baseline FinBERT | 0.725 [0.707, 0.742] | 0.668 [0.646, 0.689] |
-| Distilled student | not run (checkpoint not available; needs the GPU job) | not run |
+| Distilled student (full run, 2026-10-20) | 0.730 [0.712, 0.748] | 0.662 [0.640, 0.684] |
 
 95% bootstrap intervals over tweets (2,000 resamples). Per-class F1: positive 0.60, negative 0.60,
 neutral 0.80. Against the 97.57% in-domain figure, this is the size of the gap the overlap caveat
