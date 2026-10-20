@@ -9,10 +9,20 @@ import argparse
 import csv
 import hashlib
 import json
+import math
+import random
 import re
 from pathlib import Path
 
 LABELS = (0, 1, 2)
+
+
+def normalize_text(text):
+    return " ".join(re.findall(r"\w+", str(text).casefold()))
+
+
+def fingerprint(text):
+    return hashlib.sha256(normalize_text(text).encode()).hexdigest()
 
 
 def _metrics(y, predictions):
@@ -33,7 +43,8 @@ def _metrics(y, predictions):
             "per_class": per_class}
 
 
-def evaluate(rows):
+def paired_labels(rows):
+    """Validate rows and return parallel (truth, baseline, student) label lists."""
     rows = list(rows)
     if not rows:
         raise ValueError("Empty test set")
@@ -41,14 +52,13 @@ def evaluate(rows):
     y, base, student = [], [], []
     for row in rows:
         identifier = str(row["id"])
-        normalized = " ".join(re.findall(r"\w+", str(row["text"]).casefold()))
-        if not normalized or identifier in ids:
+        if not normalize_text(row["text"]) or identifier in ids:
             raise ValueError("Missing text or duplicate example ID")
-        fingerprint = hashlib.sha256(normalized.encode()).hexdigest()
-        if fingerprint in fingerprints:
+        digest = fingerprint(row["text"])
+        if digest in fingerprints:
             raise ValueError("Duplicate test text")
         ids.add(identifier)
-        fingerprints.add(fingerprint)
+        fingerprints.add(digest)
         labels = [int(row[key]) for key in ("label", "baseline_pred", "student_pred")]
         if any(value not in LABELS for value in labels):
             raise ValueError("Expected class IDs 0, 1 or 2")
@@ -56,20 +66,109 @@ def evaluate(rows):
         y.append(truth)
         base.append(b)
         student.append(s)
+    return y, base, student
+
+
+def evaluate(rows):
+    y, base, student = paired_labels(rows)
+    base_metrics, student_metrics = _metrics(y, base), _metrics(y, student)
+    only_base = sum(b == t != s for t, b, s in zip(y, base, student))
+    only_student = sum(s == t != b for t, b, s in zip(y, base, student))
     return {"status": "measured", "n": len(y),
-            "baseline": _metrics(y, base), "student": _metrics(y, student),
+            "baseline": base_metrics, "student": student_metrics,
             "accuracy_delta_student_minus_baseline":
-                _metrics(y, student)["accuracy"] - _metrics(y, base)["accuracy"],
-            "paired_disagreements": sum(a != b for a, b in zip(base, student))}
+                student_metrics["accuracy"] - base_metrics["accuracy"],
+            "macro_f1_delta_student_minus_baseline":
+                student_metrics["macro_f1"] - base_metrics["macro_f1"],
+            "paired_disagreements": sum(a != b for a, b in zip(base, student)),
+            "mcnemar": {"only_baseline_correct": only_base,
+                        "only_student_correct": only_student,
+                        "exact_two_sided_p": mcnemar_exact_p(only_base, only_student)}}
+
+
+def mcnemar_exact_p(b, c):
+    """Exact two-sided McNemar p-value from the discordant pair counts."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
+def paired_bootstrap(y, base, student, n_resamples=2000, seed=0, alpha=0.05):
+    """Percentile CIs for student-minus-baseline deltas, resampling examples jointly."""
+    rng = random.Random(seed)
+    n = len(y)
+    deltas = {"accuracy": [], "macro_f1": []}
+    for _ in range(n_resamples):
+        idx = [rng.randrange(n) for _ in range(n)]
+        yt = [y[i] for i in idx]
+        bm, sm = _metrics(yt, [base[i] for i in idx]), _metrics(yt, [student[i] for i in idx])
+        for key in deltas:
+            deltas[key].append(sm[key] - bm[key])
+
+    def interval(values):
+        values = sorted(values)
+        lo = values[int(math.floor(alpha / 2 * (len(values) - 1)))]
+        hi = values[int(math.ceil((1 - alpha / 2) * (len(values) - 1)))]
+        return [lo, hi]
+
+    return {"method": "paired_percentile_bootstrap", "n_resamples": n_resamples,
+            "seed": seed, "confidence": 1 - alpha,
+            "accuracy_delta_ci": interval(deltas["accuracy"]),
+            "macro_f1_delta_ci": interval(deltas["macro_f1"])}
+
+
+def check_training_overlap(rows, training_texts):
+    """Reject held-out examples whose normalized text appears in training data.
+
+    Exact-after-normalization only: paraphrases and near-duplicates still need
+    a separate similarity audit before claiming the test set is uncontaminated.
+    """
+    training = {fingerprint(text) for text in training_texts if normalize_text(text)}
+    overlap = [str(row["id"]) for row in rows if fingerprint(row["text"]) in training]
+    if overlap:
+        raise ValueError(f"{len(overlap)} held-out texts also occur in training data: "
+                         f"{overlap[:10]}")
+    return {"training_texts_checked": len(training), "exact_overlap": 0}
+
+
+def read_training_texts(path):
+    """Plain text (one example per line) or CSV with a 'text' or 'sentence' column."""
+    path = Path(path)
+    if path.suffix.lower() == ".csv":
+        with path.open(newline="", encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            column = next((c for c in ("text", "sentence") if c in (reader.fieldnames or [])), None)
+            if column is None:
+                raise ValueError("Training CSV needs a 'text' or 'sentence' column")
+            return [row[column] for row in reader]
+    return path.read_text(encoding="utf-8").splitlines()
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("outputs/external_holdout.json"))
+    parser.add_argument("--training-texts", type=Path, action="append", default=[],
+                        help="Training corpus to check for overlap (repeatable); "
+                             ".txt one per line or .csv with a text/sentence column")
+    parser.add_argument("--bootstrap", type=int, default=2000,
+                        help="Paired bootstrap resamples for delta CIs (0 disables)")
+    parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
+    if args.output.resolve() in {args.csv.resolve(), *(p.resolve() for p in args.training_texts)}:
+        parser.error("Output must not overwrite an input file")
     with args.csv.open(newline="") as handle:
-        result = evaluate(csv.DictReader(handle))
+        rows = list(csv.DictReader(handle))
+    overlap = None
+    if args.training_texts:
+        overlap = check_training_overlap(
+            rows, [t for p in args.training_texts for t in read_training_texts(p)])
+    result = evaluate(rows)
+    if args.bootstrap:
+        result["bootstrap"] = paired_bootstrap(*paired_labels(rows), args.bootstrap, args.seed)
+    result["training_overlap_check"] = overlap or "not_run"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))

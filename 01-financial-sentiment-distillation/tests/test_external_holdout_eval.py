@@ -33,3 +33,62 @@ def test_duplicate_text_rejected():
 def test_invalid_label_rejected():
     with pytest.raises(ValueError, match="class IDs"):
         mod.evaluate([example("a", "Shares rose", 3, 0, 0)])
+
+
+def test_mcnemar_exact_matches_binomial():
+    # 1 vs 6 discordant pairs: 2 * P(X <= 1 | n=7, p=0.5) = 2 * 8/128
+    assert mod.mcnemar_exact_p(1, 6) == pytest.approx(16 / 128)
+    assert mod.mcnemar_exact_p(0, 0) == 1.0
+    assert mod.mcnemar_exact_p(3, 3) == 1.0
+
+
+def test_mcnemar_counts_in_report():
+    rows = [example("a", "Shares rose", 0, 0, 0),
+            example("b", "Losses widened", 1, 1, 0),
+            example("c", "Results unchanged", 2, 0, 2)]
+    result = mod.evaluate(rows)["mcnemar"]
+    assert result["only_baseline_correct"] == 1
+    assert result["only_student_correct"] == 1
+
+
+def test_paired_bootstrap_is_deterministic_and_brackets_estimate():
+    y = [i % 3 for i in range(60)]
+    base = list(y)
+    student = [t if i % 5 else (t + 1) % 3 for i, t in enumerate(y)]
+    first = mod.paired_bootstrap(y, base, student, n_resamples=300, seed=7)
+    assert first == mod.paired_bootstrap(y, base, student, n_resamples=300, seed=7)
+    low, high = first["accuracy_delta_ci"]
+    assert low <= -12 / 60 <= high <= 0
+
+
+def test_training_overlap_rejected_after_normalization():
+    rows = [example("a", "Shares rose 5%", 0, 0, 0), example("b", "New text", 2, 2, 2)]
+    with pytest.raises(ValueError, match="1 held-out texts"):
+        mod.check_training_overlap(rows, ["shares ROSE 5 %"])
+    assert mod.check_training_overlap(rows, ["unrelated"])["exact_overlap"] == 0
+
+
+def test_cli_reports_bootstrap_and_overlap(tmp_path):
+    import csv
+    import json
+    import subprocess
+    import sys
+
+    data = tmp_path / "heldout.csv"
+    train = tmp_path / "train.txt"
+    out = tmp_path / "out.json"
+    with data.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["id", "text", "label", "baseline_pred", "student_pred"])
+        writer.writeheader()
+        writer.writerows([example("a", "Shares rose", 0, 0, 0), example("b", "Losses widened", 1, 1, 0)])
+    train.write_text("Completely different sentence\n", encoding="utf-8")
+    script = Path(__file__).resolve().parents[1] / "external_holdout_eval.py"
+    subprocess.run([sys.executable, str(script), "--csv", str(data), "--training-texts", str(train),
+                    "--bootstrap", "50", "--output", str(out)], check=True, capture_output=True)
+    report = json.loads(out.read_text())
+    assert report["training_overlap_check"]["exact_overlap"] == 0
+    assert report["bootstrap"]["n_resamples"] == 50
+    train.write_text("shares rose\n", encoding="utf-8")
+    failed = subprocess.run([sys.executable, str(script), "--csv", str(data), "--training-texts",
+                             str(train), "--output", str(out)], capture_output=True, text=True)
+    assert failed.returncode != 0 and "also occur in training data" in failed.stderr
