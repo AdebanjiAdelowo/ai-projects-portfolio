@@ -30,4 +30,4 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           cd 09-product-image-segmentation
-          python -m pytest -q -p no:cacheprovider tests/test_api.py
+          python -m pytest -p no:cacheprovider --no-header -rfEs tests/test_api.py

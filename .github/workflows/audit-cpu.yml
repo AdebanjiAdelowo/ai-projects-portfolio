@@ -27,7 +27,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
           PYTHONPATH: 09-product-image-segmentation
         run: |
-          python -m pytest -q -p no:cacheprovider \
+          python -m pytest -p no:cacheprovider --no-header -rfEs \
             tests/test_notebook_integrity.py \
             01-financial-sentiment-distillation/tests \
             02-enterprise-nl2sql/tests \
