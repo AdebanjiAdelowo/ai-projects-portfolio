@@ -24,8 +24,8 @@
       "priority": "P1",
       "entrypoint": "01-financial-sentiment-distillation/scripts/distill.py",
       "launcher": "bash gpu_jobs/run_job.sh FIN-01",
-      "readiness": "PREPARED_CPU_SMOKE_TESTED",
-      "gpu_run_completed": false,
+      "readiness": "GPU_READY",
+      "gpu_run_completed": true,
       "data": [
         {
           "name": "Financial PhraseBank v1.0 (sentences_allagree)",
@@ -42,14 +42,21 @@
       ],
       "evaluation": "PhraseBank test once (overlap caveat) + external tweets, paired teacher vs student (McNemar, bootstrap)",
       "estimated_resources": {
-        "gpu": "T4 16 GB or better",
-        "runtime": "10-20 min",
-        "disk": "~3 GB",
-        "status": "estimate"
+        "gpu": "T4 16 GB (smoke peak 3.0 GiB)",
+        "runtime": "full run estimated 5-15 min on T4 (smoke: 98.5 s job incl. downloads)",
+        "status": "estimate informed by smoke run"
       },
       "blockers": [
-        "owner approval"
-      ]
+        "owner approval for MODE=full"
+      ],
+      "smoke_run": {
+        "date": "2026-10-20",
+        "platform": "kaggle T4",
+        "commit": "41abe5fb2f5613b7dfcd25df41549fb8eddcdbc3",
+        "record": "docs/audits/gpu_runs/FIN-01_smoke_2026-10-20.json",
+        "job_seconds": 98.5,
+        "peak_gpu_memory_mib": 3043
+      }
     },
     {
       "id": "PEFT-07A",

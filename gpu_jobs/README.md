@@ -1,6 +1,6 @@
 # Hosted GPU jobs
 
-**Status: PREPARED, NOT RUN.** No job below has run on a GPU. "CPU-smoke-tested" means the
+**Status:** FIN-01 passed a hosted smoke run on a Kaggle T4 on 2026-10-20 and is GPU_READY (smoke only; no full run). No other job has run on a GPU. "CPU-smoke-tested" means the
 job's code path ran end to end on CPU with a tiny model or a handful of examples, not that it
 works on a given GPU host. A job becomes GPU-READY only after a hosted smoke run succeeds.
 
@@ -9,6 +9,19 @@ and budget. `run_job.sh` refuses `MODE=full` unless `APPROVED=yes` is set. Do no
 on the owner's laptop.
 
 ## How to run
+
+**Private repository.** The GitHub repo is private, so a hosted runtime cannot `git clone` it
+anonymously. Without putting a GitHub token on the host, create a bundle locally and attach it as a
+*private* dataset (Kaggle) or upload it (Colab/Lightning):
+
+```bash
+git bundle create ai-projects-portfolio-<sha>.bundle audit/nine-projects-2026-10
+kaggle datasets create -p <dir with the bundle and dataset-metadata.json>   # private by default
+# on the host: git clone <bundle> repo && git -C repo checkout <sha>
+```
+
+The FIN-01 smoke run (2026-10-20) used this route; see `docs/audits/gpu_runs/`.
+
 
 1. Open `gpu_jobs/gpu_job_launcher.ipynb` on Kaggle, Colab or Lightning AI with a GPU runtime.
    On Kaggle, enable Internet; add `HF_TOKEN` to the platform's secret store for gated models.
@@ -42,7 +55,7 @@ smoke run's `peak_vram_gb`, runtimes and disk use.
 
 | Job | What it runs | CPU-smoke-tested | Estimated GPU / time (full) | Main blocker |
 |---|---|---|---|---|
-| FIN-01 | FinBERT layer-drop + KD; test once; external tweets paired with the teacher | yes (48 sentences) | T4 16 GB; ~10-20 min | none (approval) |
+| FIN-01 | FinBERT layer-drop + KD; test once; external tweets paired with the teacher | yes; **GPU smoke passed** (Kaggle T4: 98.5 s, peak 3.0 GiB) | T4 16 GB; ~5-15 min | approval for full run |
 | PEFT-07A | LoRA on `meta-llama/Llama-3.2-1B-Instruct`, held-out NLL | yes (tiny random Llama) | T4/L4; fp32 base on T4 (~5 GB weights); ~20-40 min for 300 steps | gated model access; approval |
 | PEFT-07B | QLoRA (4-bit NF4) on the same base | code path only (bitsandbytes needs CUDA) | T4/L4; ~20-40 min | bitsandbytes on host; approval |
 | PEFT-07C | 07A and 07B with identical data, steps, seed | as above | sum of the two | as above |

@@ -268,7 +268,8 @@ def load_model(args, for_training):
         kwargs = {"revision": args.model_revision}
         # T4/P100 (Colab free tier, Kaggle) lack native bf16: fall back to fp32 weights for
         # LoRA and fp16 compute for QLoRA there. Recorded in the run manifest's environment.
-        bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+        # is_bf16_supported() reports True on T4 (emulated); require compute capability >= 8.0.
+        bf16 = torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8
         if args.method == "qlora":
             from transformers import BitsAndBytesConfig
             kwargs["quantization_config"] = BitsAndBytesConfig(
