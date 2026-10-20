@@ -8,7 +8,6 @@ Used by train.py — import ProductImageDataset from here.
 """
 
 import csv
-from pathlib import Path
 from typing import Optional
 
 import torch
