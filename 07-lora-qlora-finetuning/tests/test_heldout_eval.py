@@ -104,3 +104,27 @@ def test_score_cli_rejects_missing_model(tmp_path):
     assert completed.returncode != 0
     assert "Missing text prediction" in completed.stderr
     assert not output.exists()
+
+
+def test_score_rejects_training_overlap(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    train = tmp_path / "train.jsonl"
+    test = tmp_path / "test.jsonl"
+    train.write_text(json.dumps({"id": "t", "prompt": "Act as a coach!", "reference": "x"}) + "\n")
+    test.write_text(json.dumps({"id": "h", "prompt": "act as a COACH", "reference": "y",
+                                "predictions": {"base": "y", "lora": "y", "qlora": "y"}}) + "\n")
+    run = subprocess.run([sys.executable, str(root / "heldout_eval.py"), "score", "--input", str(test),
+                          "--train", str(train), "--output", str(tmp_path / "o.json")],
+                         capture_output=True, text=True)
+    assert run.returncode != 0 and "also occur in training data" in run.stderr
+
+
+def test_jsonl_with_unicode_line_separator_roundtrips(tmp_path):
+    rows = [{"id": "a", "prompt": "line one line two", "reference": "r s"}]
+    path = tmp_path / "rows.jsonl"
+    mod.write_jsonl(path, rows)
+    assert mod.read_jsonl(path) == rows

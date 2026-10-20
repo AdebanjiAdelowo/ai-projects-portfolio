@@ -160,3 +160,19 @@ def test_cnndm_lead3_scores_without_reference_package(monkeypatch):
     assert scores["rouge_score_reference"].startswith("not_run")
     assert per_article["rouge1_f1"][0] == pytest.approx(module.rouge_n_f1("A b. C d. E f.", "A b. C d.", 1))
     assert lead.lead3_sentences("A. B. C. D.") == ["A.", "B.", "C."]
+
+
+def test_cli_reads_jsonl_with_unicode_line_separators(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    heldout = tmp_path / "heldout.jsonl"
+    heldout.write_text(json.dumps({"id": "u", "article": "Alpha. Beta. Gamma.",
+                                   "reference": "Alpha.", "predictions": {"m": "Alpha."}},
+                                  ensure_ascii=False) + "\n", encoding="utf-8")
+    out = tmp_path / "o.json"
+    subprocess.run([sys.executable, str(root / "offline_eval.py"), "--input", str(heldout),
+                    "--output", str(out)], check=True, capture_output=True)
+    assert json.loads(out.read_text())["n_articles"] == 1

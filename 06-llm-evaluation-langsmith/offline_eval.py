@@ -101,9 +101,9 @@ def main():
         inputs.add(args.tuning_input.resolve())
     if args.output.resolve() in inputs:
         parser.error("Output must not overwrite input data")
-    rows = [json.loads(line) for line in args.input.read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = [json.loads(line) for line in args.input.read_text(encoding="utf-8").split("\n") if line.strip()]
     if args.tuning_input:
-        tuning = [json.loads(line) for line in args.tuning_input.read_text(encoding="utf-8").splitlines() if line.strip()]
+        tuning = [json.loads(line) for line in args.tuning_input.read_text(encoding="utf-8").split("\n") if line.strip()]
         def fingerprints(examples):
             return {hashlib.sha256(" ".join(tokens(x["article"])).encode()).hexdigest() for x in examples}
         if fingerprints(rows) & fingerprints(tuning):

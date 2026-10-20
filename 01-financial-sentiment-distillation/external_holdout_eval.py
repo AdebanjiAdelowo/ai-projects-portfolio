@@ -143,7 +143,7 @@ def read_training_texts(path):
             if column is None:
                 raise ValueError("Training CSV needs a 'text' or 'sentence' column")
             return [row[column] for row in reader]
-    return path.read_text(encoding="utf-8").splitlines()
+    return path.read_text(encoding="utf-8").split("\n")
 
 
 def main():

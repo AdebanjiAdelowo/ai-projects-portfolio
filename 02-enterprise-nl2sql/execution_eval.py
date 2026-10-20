@@ -39,7 +39,7 @@ def sha256_file(path):
 
 
 def read_jsonl(path):
-    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").split("\n")
             if line.strip()]
     ids = [str(r["id"]) for r in rows]
     if len(ids) != len(set(ids)):

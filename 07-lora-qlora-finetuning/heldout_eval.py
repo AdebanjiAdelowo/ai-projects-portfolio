@@ -44,6 +44,15 @@ def split_examples(examples, test_fraction=0.2, seed=42):
     return train, test
 
 
+def assert_no_train_overlap(train, test):
+    """Reject held-out examples whose normalized prompt also appears in training data."""
+    seen = {hashlib.sha256(normalize(x["prompt"]).encode()).hexdigest() for x in train}
+    leaked = [str(x["id"]) for x in test
+              if hashlib.sha256(normalize(x["prompt"]).encode()).hexdigest() in seen]
+    if leaked:
+        raise ValueError(f"{len(leaked)} held-out prompts also occur in training data: {leaked[:10]}")
+
+
 def token_f1(prediction, reference):
     from collections import Counter
     a, b = Counter(normalize(prediction).split()), Counter(normalize(reference).split())
@@ -68,12 +77,13 @@ def evaluate(examples, model_names=("base", "lora", "qlora")):
 
 
 def read_jsonl(path):
-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def write_jsonl(path, rows):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+    Path(path).write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                          encoding="utf-8")
 
 
 def main():
@@ -87,6 +97,7 @@ def main():
     score.add_argument("--input", required=True)
     score.add_argument("--output", default="outputs/heldout_metrics.json")
     score.add_argument("--models", nargs="+", default=["base", "lora", "qlora"])
+    score.add_argument("--train", help="Training JSONL; held-out prompts found in it are rejected")
     args = parser.parse_args()
     if args.command == "split":
         train, test = split_examples(read_jsonl(args.input), seed=args.seed)
@@ -94,7 +105,10 @@ def main():
         write_jsonl(Path(args.output_dir) / "test.jsonl", test)
         print(json.dumps({"train": len(train), "test": len(test), "seed": args.seed}))
     else:
-        result = evaluate(read_jsonl(args.input), args.models)
+        examples = read_jsonl(args.input)
+        if args.train:
+            assert_no_train_overlap(read_jsonl(args.train), examples)
+        result = evaluate(examples, args.models)
         Path(args.output).parent.mkdir(parents=True, exist_ok=True)
         Path(args.output).write_text(json.dumps(result, indent=2) + "\n")
         print(json.dumps(result, indent=2))

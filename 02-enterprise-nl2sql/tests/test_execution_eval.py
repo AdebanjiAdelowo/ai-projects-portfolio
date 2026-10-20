@@ -133,3 +133,10 @@ def test_cli_score(tmp_path):
     report = json.loads(out.read_text())
     assert report["db_sha256"] == MANIFEST["database"]["sha256"]
     assert report["summary"]["execution_accuracy"]["n"] == 20
+
+
+def test_read_jsonl_keeps_unicode_line_separators(tmp_path):
+    path = tmp_path / "p.jsonl"
+    path.write_text(json.dumps({"id": "a", "sql": "SELECT ' '"}, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+    assert ev.read_jsonl(path) == [{"id": "a", "sql": "SELECT ' '"}]
