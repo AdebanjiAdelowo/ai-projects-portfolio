@@ -58,6 +58,17 @@ class TestPreprocessing:
         restored = undo_padding(resized[:, :, 0], meta)
         assert restored.shape == dummy_mask.shape
 
+    def test_single_channel_layout_preserved(self, dummy_mask):
+        out, _ = resize_with_padding(dummy_mask[:, :, np.newaxis], (64, 64))
+        assert out.shape == (64, 64, 1)
+
+    @pytest.mark.parametrize("shape", [(1, 5000, 3), (5000, 1, 3), (3, 7, 3)])
+    def test_extreme_aspect_ratio_roundtrip(self, shape):
+        image = np.full(shape, 128, dtype=np.uint8)
+        padded, meta = resize_with_padding(image, (64, 64))
+        assert padded.shape == (64, 64, 3)
+        assert undo_padding(padded[:, :, 0], meta).shape == shape[:2]
+
     def test_normalize_range(self, dummy_image):
         norm = normalize(dummy_image)
         assert norm.dtype == np.float32
