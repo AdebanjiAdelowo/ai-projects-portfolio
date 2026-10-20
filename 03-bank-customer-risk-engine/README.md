@@ -7,7 +7,7 @@
 
 ## Overview
 
-An embedding-based **customer risk assessment and product recommendation prototype** for retail banking, built on 500 synthetic customers. Instead of using the structured fields directly, each customer profile and loan request is written out as text and encoded with a sentence-transformer model, and the resulting vectors feed similarity search, clustering and downstream classifiers. Whether this representation adds anything over the underlying numeric fields is not tested here: there is no baseline model trained on the raw fields, and the approval labels are a simple rule applied to those same numbers.
+An embedding-based **customer risk assessment and product recommendation prototype** for retail banking, built on 500 synthetic customers. Instead of using the structured fields directly, each customer profile and loan request is written out as text and encoded with a sentence-transformer model, and the resulting vectors feed similarity search, clustering and downstream classifiers. On this data the representation does worse than the underlying numeric fields: raw-feature models evaluated under the same customer-grouped protocol score well above the embedding models (see *Raw-feature baseline* below). The approval labels are a simple rule applied to those same numbers, so none of these scores says anything about real credit risk.
 
 The final pipeline takes a plain-text customer description as input and outputs a complete risk decision: loan approval, default probability, and adjusted interest rate.
 
@@ -80,6 +80,42 @@ tuned, so it shows that XGBoost as configured here overfits to seen customers, n
 regression is generally the better model. With the notebook's original default settings (unscaled 768-dim embeddings,
 `C=1`), logistic regression predicted "Rejected" for every case: the embedding features vary by only
 about 0.016 each, so default regularisation kept every predicted probability below 0.5.
+
+### Raw-feature baseline (measured 2026-10-20, CPU)
+
+`scripts/make_synthetic_dataset.py` replays the seeded generators of notebooks 01 and 02 and the
+labelling rule of notebook 03 without the sentence-transformer, producing the same 500 labelled
+pairs (it checks the class balance, the first label rows and the 305 distinct customers against the
+committed notebook outputs; `data/synthetic_pairs_v1.csv`, SHA-256 `dbfb1a38…81be9b2`).
+`raw_feature_baseline.py --cv-repeats 10` then evaluates models on the original fields with the same
+protocol as above: customer-grouped stratified 5-fold cross-validation, fold seeds 0-9,
+out-of-fold predictions. Rule outputs (`default_prob`, `adj_rate`) and identifiers are excluded; the
+script refuses to run if they are left in. Mean ± standard deviation over the 10 fold assignments
+(`results/raw_baseline_grouped_cv_v1.json`):
+
+| Model (customer-grouped 5-fold × 10) | Balanced accuracy | ROC-AUC | Brier | ECE (10 bins) |
+|---|---|---|---|---|
+| Always "Rejected" | 0.500 ± 0.000 | n/a | 0.334 | 0.334 |
+| Embeddings + logistic regression (notebook 03, above) | 0.736 ± 0.019 | 0.813 ± 0.015 | not reported | not reported |
+| Embeddings + XGBoost (notebook 03, above) | 0.637 ± 0.023 | 0.770 ± 0.019 | not reported | not reported |
+| Raw fields + logistic regression | 0.846 ± 0.009 | 0.942 ± 0.003 | 0.091 ± 0.002 | 0.035 ± 0.010 |
+| Raw fields + depth-4 decision tree | 0.973 ± 0.013 | 0.973 ± 0.009 | 0.025 ± 0.008 | 0.022 ± 0.008 |
+| Raw fields + histogram gradient boosting | 0.981 ± 0.007 | 0.996 ± 0.002 | 0.016 ± 0.005 | 0.017 ± 0.005 |
+
+The labels are a deterministic threshold rule on these fields, so a shallow tree recovering them is
+expected and is not evidence of a useful risk model. What the comparison does show is that encoding
+the same fields as text and embedding them loses most of the information the rule depends on. The
+embedding rows are the notebook's reported values and were not re-run here (that needs the
+sentence-transformer); the raw-feature rows were.
+
+Reproduce (CPU, about 20 s):
+
+```bash
+python scripts/make_synthetic_dataset.py --output data/synthetic_pairs_v1.csv
+python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --target approved \
+    --group customer_id --exclude default_prob adj_rate client_idx txn_idx \
+    transaction_id product_id --cv-repeats 10 --output results/raw_baseline_grouped_cv_v1.json
+```
 
 ---
 
