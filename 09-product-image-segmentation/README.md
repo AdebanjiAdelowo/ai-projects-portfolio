@@ -17,7 +17,7 @@ The pipeline accepts a single product image and produces:
 - A transparent-background **RGBA composite** (PNG with alpha channel)
 - Quantitative evaluation metrics against ground-truth annotations
 
-**Status:** the pipeline, evaluation, and API code below is implemented, but as currently committed the FastAPI app fails to import (`api/main.py` imports `src.data.io`, a module that does not exist in this repository, so `uvicorn api.main:app` and the mocked API tests both fail with `ModuleNotFoundError`). Of the three model wrappers, only `BiRefNetModel.load()` has a working implementation; `U2NetModel.load()` and `MODNetModel.load()` are stubs that raise `NotImplementedError` pending the architecture import, and only BiRefNet and U²-Net are wired into the API's model selector (MODNet is not). Treat the FastAPI demo and multi-model comparison as not currently runnable rather than as a working service.
+**Status (2026-10-20 audit):** the API imports and runs: `src/data/io.py` now exists, and 15 mocked API tests (no weights, no GPU) pass in CI (`.github/workflows/segmentation-api-cpu.yml`), covering upload limits, decoding errors, per-request thresholds, model caching and that inference does not block the event loop. Of the model wrappers, only `BiRefNetModel.load()` is implemented; `U2NetModel`, `MODNetModel` and the SAM 2 wrapper are stubs whose `load()` raises `NotImplementedError` (the API returns 501 for `model=u2net`; MODNet and SAM 2 are not wired in). No real-image evaluation has been run, so the multi-model comparison below describes intended scope, not results.
 
 ---
 
@@ -162,7 +162,7 @@ Outputs a Markdown table you can paste directly into this README.
 
 ## FastAPI Demo
 
-**Currently broken:** `api/main.py` imports `src.data.io`, which does not exist in this repository, so the command below raises `ModuleNotFoundError` rather than starting the server. See the Status note above.
+The server starts; only `model=birefnet` performs inference (it downloads `zhengpeng7/BiRefNet` on first use). Outputs go to `outputs/` under the project, or `SEGMENTATION_OUTPUT_DIR`; `SEGMENTATION_MAX_CONCURRENCY` (default 1) bounds simultaneous inferences. Output files are not cleaned up automatically.
 
 ```bash
 uvicorn api.main:app --reload
@@ -227,7 +227,7 @@ ProductImageSegmentation/
 
 ## Limitations
 
-- **CPU inference is slow**: BiRefNet at 1024×1024 takes ~5–15s per image on CPU. Use a GPU or switch to U²-Netp for latency-sensitive use cases.
+- **CPU inference is slow**: BiRefNet runs at 1024×1024 (the ~5–15 s per image on CPU figure is an estimate, not a measurement recorded here). Use a GPU or switch to U²-Netp for latency-sensitive use cases.
 - **No fine-tuning**: all models are used zero-shot. A domain-specific eyewear dataset would close the gap on glasses reflections and transparent lenses.
 - **Transparent objects**: all methods struggle with glass lenses, clear packaging, and reflective surfaces where the foreground and background blend.
 - **No video support**: SAM2's video memory module is not wired up in this pipeline.
