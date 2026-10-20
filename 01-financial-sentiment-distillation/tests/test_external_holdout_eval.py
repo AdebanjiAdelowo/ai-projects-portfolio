@@ -130,3 +130,33 @@ def test_twitter_label_map_matches_project_convention():
     predict = _predict_module()
     # Bearish -> negative (1), Bullish -> positive (0), Neutral -> neutral (2)
     assert predict.LABEL_MAPS["twitter-fin"] == {0: 1, 1: 0, 2: 2}
+
+
+def _distill_module():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "distill.py"
+    distill_spec = importlib.util.spec_from_file_location("distill", script)
+    module = importlib.util.module_from_spec(distill_spec)
+    distill_spec.loader.exec_module(module)
+    return module
+
+
+def test_phrasebank_zip_parsing_and_reproducible_splits(tmp_path):
+    import math
+    import zipfile
+    distill = _distill_module()
+    lines = [f"Sentence number {i} with caf\xe9 , rose .@{['positive', 'negative', 'neutral'][i % 3]}"
+             for i in range(60)] + ["Contains @ inside text .@neutral"]
+    archive = tmp_path / "FinancialPhraseBank-v1.0.zip"
+    with zipfile.ZipFile(archive, "w") as handle:
+        handle.writestr("FinancialPhraseBank-v1.0/Sentences_AllAgree.txt",
+                        ("\n".join(lines) + "\n").encode("iso-8859-1"))
+    texts, labels = distill.load_phrasebank(archive)
+    assert len(texts) == 61 and texts[0].endswith("caf\xe9 , rose .")
+    assert texts[-1] == "Contains @ inside text ." and labels[-1] == 2
+    assert labels[:3] == [0, 1, 2]
+    splits = distill.make_splits(texts, labels)
+    assert splits == distill.make_splits(texts, labels)
+    assert len(splits["test"][0]) == math.ceil(0.2 * 61)  # sklearn rounds the test size up
+    train, val, test = (set(splits[k][0]) for k in ("train", "validation", "test"))
+    assert not (train & test or val & test or train & val)
+    assert set(splits["notebook_train"][0]) == train | val
