@@ -1,0 +1,143 @@
+# Nine-project audit: final report (2026-10-20)
+
+Branch `audit/nine-projects-2026-10`, Draft PR #1. Continues `NINE_PROJECT_AUDIT_2026-10-15.md`.
+Companion documents: [ISSUES_2026-10-20.md](ISSUES_2026-10-20.md) (prioritised defects with
+evidence), [DATASETS_AND_LEAKAGE.md](DATASETS_AND_LEAKAGE.md) (provenance, licences, leakage),
+[CPU_REPRODUCTION.md](CPU_REPRODUCTION.md) (commands), [`gpu_jobs/README.md`](../../gpu_jobs/README.md)
+and [`gpu_jobs.json`](gpu_jobs.json) (hosted GPU jobs).
+
+## Status vocabulary
+
+- **Implemented**: code exists for the claim.
+- **Tested**: deterministic CPU tests exercise it and pass in CI (or, where marked, in an opt-in
+  local smoke test that needs torch).
+- **Scientifically validated**: a frozen, held-out, provenance-recorded evaluation has actually
+  been run, with a baseline and uncertainty. Only the specific claim named is validated.
+- **Production-ready**: none of the nine projects is. They are research prototypes.
+
+No GPU job has been run. Every number below marked *measured* was produced on CPU during this
+audit and is reproducible from the committed scripts; everything else is *pending*.
+
+## Per-project status
+
+| # | Project | Implemented | Tested | Scientifically validated | Production-ready |
+|---|---|---|---|---|---|
+| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); KD job CPU-smoke-tested | **partly**: teacher on an independent test set; student not run | no |
+| 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set | yes (CI) | **no**: no model predictions scored (needs API) | no |
+| 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
+| 04 | Data analyst agent | yes: non-executing baseline; unsafe agent gated | yes (CI) | **no**: no frozen task set; agent not evaluated | no |
+| 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med | yes (CI) | **yes, for retrieval only** (external, graded judgments) | no; not a medical device |
+| 06 | LLM evaluation (summarization) | yes: Lead-3, reference ROUGE, generation job | yes (CI); generation CPU-smoke-tested | **partly**: Lead-3 on the full test split; models not run | no |
+| 07 | LoRA / QLoRA | yes: matched, resumable job with held-out NLL | yes (CI); job CPU-smoke-tested | **no**: needs GPU | no |
+| 08 | Diffusion LoRA product images | yes: trainer fixed, leakage and memorisation checks | yes (CI); trainer CPU-smoke-tested | **no**: needs licensed images and GPU | no |
+| 09 | Product image segmentation | yes: API hardened, I/O, baselines; BiRefNet only | yes (CI, mocked models) | **no**: no licensed labelled test set | no (stub models, no auth, outputs never cleaned) |
+
+## Verified results (measured on CPU, 2026-10-20)
+
+| Project | Evaluation | Result (95% CI) | Reference point | File |
+|---|---|---|---|---|
+| 01 | `ProsusAI/finbert` on 2,388 independent finance tweets (no exact overlap with training text) | accuracy 0.725 [0.707, 0.742]; macro-F1 0.668 [0.646, 0.689] | README in-domain 97.57% (likely overlapping); always-neutral 0.656 / 0.264 | `01-.../results/results_external_twitter_finbert_v1.json` |
+| 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook) | `03-.../results/raw_baseline_grouped_cv_v1.json` |
+| 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired) | `05-.../results/liveqa_*_v1_conflict_{max,min}.json` |
+| 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
+| 06 | Lead-3, CNN/DailyMail test (n=11,490), stemmed `rouge-score` | R-1 39.91 [39.69, 40.12], R-2 17.38, R-Lsum 36.20 | See et al. (2017): 40.34 / 17.70 / 36.57 | `06-.../results/cnndm_lead3_test_v1.json` |
+| 06 | Project ROUGE implementation vs `rouge-score` (no stemming) | mean per-article abs. difference 0.00004 | — | same |
+
+## Pending results (not run)
+
+| Project | What | Why not run | How |
+|---|---|---|---|
+| 01 | Distilled student vs teacher, in-domain and external, paired | needs GPU training (approval) | `gpu_jobs/run_job.sh FIN-01` |
+| 02 | Execution accuracy of the two-stage pipeline on `chinook_heldout_v1` | needs OpenAI API calls | generate predictions JSONL, then `execution_eval.py score` |
+| 04 | Agent vs safe baseline on frozen tasks | no frozen task set; dataset licence unverified; API | see ISSUES B3 |
+| 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |
+| 06 | T5 / FLAN-T5 / T5-CNN-DM vs Lead-3; train/test overlap | GPU (optional); 772 MB train download needs approval | `gpu_jobs/run_job.sh SUM-06` |
+| 07 | LoRA vs QLoRA vs base, held-out NLL | GPU; gated model | `gpu_jobs/run_job.sh PEFT-07C` |
+| 08 | SDXL LoRA vs base, CLIP, blind review, memorisation | licensed product images; GPU | `gpu_jobs/run_job.sh DIFF-08` |
+| 09 | BiRefNet vs baselines on product masks | no licensed labelled set | blocked |
+
+## Per-project findings
+
+**01 Financial sentiment distillation.** The 97.57% / 96.91% numbers are on PhraseBank
+sentences that FinBERT was most likely fine-tuned on; on independent tweets the teacher reaches
+72.5%, so the in-domain figures should not be read as generalisation. Notebook 03 evaluated the
+student on the test split after every epoch (test used as validation). The new `distill.py`
+reproduces the notebook split exactly (453 test sentences, identical order to the HF copy), the
+same dropped layers (0, 1, 11), uses a validation split for selection, scores test once, and
+pairs teacher and student on the external set with McNemar and bootstrap CIs.
+`pruning_results.json` stores the number of *dropped* layers under `n_layers_remaining` (notebook
+02 writes `N_DROP`); see ISSUES M10.
+
+**02 Enterprise NL2SQL.** The read-only guard holds (authoriser, read-only URI, step limit,
+single statement). There was no way to score generated SQL; `execution_eval.py` adds execution
+accuracy, decline accuracy for unsafe and unanswerable requests, Wilson intervals and table
+recall, against `data/chinook_heldout_v1` (20 answerable, 4 unsafe, 1 unanswerable; gold verified
+by execution; hashes frozen). The notebook named `01_Spider_Benchmark` uses
+`b-mc2/sql-create-context`, which has schemas but no databases, so it cannot measure execution
+accuracy.
+
+**03 Bank customer risk.** The data are synthetic and the label is a threshold rule on the
+same fields. The regenerated dataset matches the notebook outputs exactly. Under the notebook's
+own customer-grouped protocol, models on the raw fields beat the text-embedding models by a wide
+margin; the leakage guard previously let `adj_rate` (a rule output) and identifier columns
+through. This says nothing about real credit risk.
+
+**04 Data analyst agent.** The safe baseline executes no generated code and the notebook's
+`allow_dangerous_code=True` agent is behind an explicit opt-in; the notebook itself was invalid
+nbformat (fixed). No evaluation exists: the Kaggle climate dataset's licence is unverified and
+there is no frozen task set with known answers.
+
+**05 Medical RAG.** The notebook loads an HF re-upload with no licence and no source ids; the
+original MedQuAD (CC BY 4.0) and LiveQA-Med judgments support a real external retrieval test.
+Two integrity problems in that data were found and handled: qrels section ids that do not match
+the XML for four sources (81 answers remapped by text) and 168 doubly-judged pairs with
+conflicting labels (both policies reported). Dense retrieval clearly beats BM25 and hybrid is
+best. The notebook was missing imports for its retrieval chain. Answers, grounding and safety are
+unevaluated.
+
+**06 LLM evaluation.** Lead-3 on the full test split matches the literature within ~0.5
+ROUGE; the project's own ROUGE is correct but unstemmed and not `rougeLsum`, so it is not
+comparable to papers (now stated). The notebook's "base" model is FLAN-T5, instruction-tuned and
+likely exposed to CNN/DM; its `summarize()` moved outputs rather than inputs to the GPU.
+
+**07 LoRA / QLoRA.** The notebooks train on 50 rows of a continuously edited, prompts-only
+dataset (empty responses), evaluate on a training row, sample without a seed, and compare a 1B
+Instruct LoRA with an 8B base QLoRA. `peft_job.py` replaces this with a pinned, deduplicated,
+prompt-disjoint split, matched LoRA/QLoRA on one base, exact resume, and held-out NLL with a
+paired CI. Not run on GPU.
+
+**08 Diffusion LoRA.** Nine trainer and inference defects were found by running the real
+scripts on a tiny random SDXL on CPU, including two that would have invalidated any result: the
+crop discarded the product, and `infer.py` loaded none of the trained LoRA weights. All fixed and
+verified (bit-exact resume; inference reproduces the trained adapter exactly). Image-level leakage
+and memorisation screens added. Needs licensed images.
+
+**09 Product segmentation.** Inference ran inside async endpoints and blocked the event loop
+(`/health` hung during inference); per-request settings mutated a shared pipeline; decompression
+bombs returned 500; `return_mask` was ignored. Fixed with seven regression tests that fail on the
+old code. A failing pipeline test and an OpenCV crash on extreme aspect ratios had gone unnoticed
+because the project's nested CI workflow never runs. Only BiRefNet is implemented.
+
+## Test evidence
+
+- CI suite (`.github/workflows/audit-cpu.yml`): 247 passed, 1 skipped locally at `c15579a` (the
+  skip is the opt-in SDXL smoke test, which needs torch); see the PR for run URLs.
+- Segmentation API suite (`segmentation-api-cpu.yml`): 15 passed.
+- Opt-in, run locally with torch 2.14.1 / diffusers 0.41.0 / peft 0.21.2: `08/tests/` 13 passed
+  including the train → resume → infer smoke test; PEFT and FIN-01 CPU smoke runs passed.
+- Lint gate: `ruff --select E9,F63,F7,F82` (syntax errors, undefined names) over code and
+  notebooks: clean.
+
+## PR #1 readiness checklist
+
+- [x] Branch compared against `main`; all changes reviewed file by file
+- [x] All CPU test suites run in CI against a pinned lockfile; summaries visible in logs
+- [x] Security review of project 04 execution gate and project 09 upload handling
+- [x] Project 09 API suite runs in CI on pull requests
+- [x] Dataset provenance, licences and hashes recorded for every dataset used
+- [x] Measured results separated from pending ones in READMEs and this report
+- [x] GPU jobs prepared with launcher, pinned data, approval gate and recovery instructions
+- [ ] At least one hosted GPU smoke run (FIN-01 recommended) to move a job to GPU_READY
+- [ ] Owner decision on licensed image data for projects 08 and 09
+- [ ] Owner decision on API-based evaluations (02, 04, 05 generation)
+- [ ] Owner review of README wording changes, then approval to merge (not to be merged without it)

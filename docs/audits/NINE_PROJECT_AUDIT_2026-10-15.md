@@ -1,4 +1,6 @@
 # Nine-project scientific audit and remediation tracker
+
+> **Superseded for status by [FINAL_AUDIT_2026-10-20.md](FINAL_AUDIT_2026-10-20.md)** (measured results, issue list, dataset provenance, GPU jobs). Kept as the original audit plan.
 Date: 2026-10-15
 Branch: audit/nine-projects-2026-10
 

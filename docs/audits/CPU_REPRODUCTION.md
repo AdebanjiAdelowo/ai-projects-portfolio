@@ -1,0 +1,38 @@
+# Reproducing the CPU results
+
+All commands run from the repository root unless a `cd` is shown. No GPU, no model training.
+
+## Test suites (no network)
+
+```bash
+uv venv --python 3.11 .venv && uv pip install --python .venv/bin/python \
+  -r .github/workflows/audit-cpu-requirements.lock.txt
+export PATH="$PWD/.venv/bin:$PATH"
+ruff check --isolated --select E9,F63,F7,F82 .
+PYTHONPATH=09-product-image-segmentation python -m pytest -rfEs \
+  tests 0[1-8]-*/tests \
+  09-product-image-segmentation/tests/test_data_io.py 09-product-image-segmentation/tests/test_baselines.py \
+  09-product-image-segmentation/tests/test_metrics.py 09-product-image-segmentation/tests/test_pipeline.py
+(cd 09-product-image-segmentation && PYTHONPATH=. python -m pytest -rfEs tests/test_api.py)
+```
+
+Opt-in smoke tests that need the training stack (`torch`, `transformers`, `peft`, `diffusers`,
+`accelerate`, `torchvision`) and a local CLIP tokenizer directory:
+
+```bash
+TINY_SDXL_TOKENIZER_DIR=<dir with vocab.json, merges.txt> ACCELERATE_USE_CPU=true \
+  python -m pytest 08-diffusion-lora-product-images/tests/test_train_smoke.py
+```
+
+## Measured results
+
+| Result | Command | Inputs |
+|---|---|---|
+| 01 external FinBERT | `cd 01-financial-sentiment-distillation && python scripts/predict_sentiment.py --csv sent_valid.csv --label-map twitter-fin --model ProsusAI/finbert --model-revision 4556d13015211d73dccd3fdd39d39232506f3e43 --output outputs/tw.csv && python external_holdout_eval.py --csv outputs/tw.csv --training-texts <phrasebank sentences> --output outputs/tw_eval.json` | `bash gpu_jobs/fetch_data.sh FIN-01 data` (Linux; use `shasum -a 256` on macOS) |
+| 02 gold set integrity | `cd 02-enterprise-nl2sql && python execution_eval.py verify-gold --db notebooks/chinook.db --questions data/chinook_heldout_v1.jsonl --output outputs/gold.json` | committed |
+| 03 raw baselines | `cd 03-bank-customer-risk-engine && python scripts/make_synthetic_dataset.py && python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --exclude default_prob adj_rate client_idx txn_idx transaction_id product_id --cv-repeats 10 --output results/raw_baseline_grouped_cv_v1.json` | committed |
+| 05 BM25 | `cd 05-medical-rag-assistant && python scripts/run_liveqa_eval.py --medquad D/MedQuAD --liveqa D/LiveQA_MedicalTask_TREC2017 --qrels-dir D/liveqa_qrels --conflict-policy max --output results/liveqa_bm25_v1_conflict_max.json` | `fetch_data.sh MED-05 D` |
+| 05 dense / hybrid | `python scripts/dense_liveqa_eval.py` with the same data arguments (≈3 min CPU) | as above + `all-MiniLM-L6-v2@1110a24` |
+| 06 Lead-3 | `cd 06-llm-evaluation-langsmith && python scripts/cnndm_lead3_baseline.py --test test.parquet --validation validation.parquet --output results/cnndm_lead3_test_v1.json` (≈75 s) | CNN/DM 3.0.0 test/validation parquet at `96df5e6` |
+
+Repeat the 05 commands with `--conflict-policy min` for the strict-label variant.
