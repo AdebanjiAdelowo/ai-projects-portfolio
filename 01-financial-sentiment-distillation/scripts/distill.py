@@ -34,7 +34,9 @@ import json
 import math
 import random
 import shutil
+import statistics
 import sys
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -134,6 +136,48 @@ def predict(model, tokenizer, texts, device, batch_size=32):
         torch.cuda.synchronize()
     elapsed = time.perf_counter() - started
     return out, torch.cat(logits), 1000 * elapsed / max(1, len(texts))
+
+
+def benchmark_latency(model, tokenizer, texts, device, batch_sizes=(1, 32), repeats=5):
+    """Matched latency: same texts, warm-up first, median ms/sample over repeats.
+
+    The per-split ``ms_per_sample`` from ``predict`` includes first-call warm-up, which
+    penalises whichever model runs first; use these numbers for speed comparisons.
+    """
+    import torch
+    model.eval()
+    predict(model, tokenizer, texts[:64], device)  # warm-up (CUDA kernels, allocator)
+    result = {"n_texts": len(texts), "repeats": repeats}
+    for batch_size in batch_sizes:
+        runs = []
+        for _ in range(repeats):
+            if device.startswith("cuda"):
+                torch.cuda.synchronize()
+            started = time.perf_counter()
+            predict(model, tokenizer, texts, device, batch_size=batch_size)
+            runs.append(1000 * (time.perf_counter() - started) / len(texts))
+        result[f"batch_{batch_size}"] = {"median_ms_per_sample": round(statistics.median(runs), 4),
+                                         "runs_ms_per_sample": [round(r, 4) for r in runs]}
+    return result
+
+
+def disk_size_mb(model, directory=None):
+    """Size of the safetensors checkpoint as written by save_pretrained."""
+    if directory is None:
+        with tempfile.TemporaryDirectory() as tmp:
+            model.save_pretrained(tmp)
+            return disk_size_mb(model, tmp)
+    return round(sum(f.stat().st_size for f in Path(directory).glob("*.safetensors")) / 2 ** 20, 2)
+
+
+def write_predictions(path, texts, labels, predictions_by_model, prefix):
+    names = list(predictions_by_model)
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["id", "text", "label", *names])
+        writer.writeheader()
+        for i, (text, label) in enumerate(zip(texts, labels)):
+            writer.writerow({"id": f"{prefix}{i:05d}", "text": text, "label": label,
+                             **{n: predictions_by_model[n][i] for n in names}})
 
 
 def model_stats(model):
@@ -294,15 +338,24 @@ def main(argv=None):
               "test_overlap_caveat": "PhraseBank test sentences were likely in ProsusAI/finbert's own "
                                      "fine-tuning data; use the external results for generalisation.",
               "models": {}}
+    test_predictions = {}
     for name, model in models.items():
         preds, _, ms = predict(model, tokenizer, list(test_t), device)
-        report["models"][name] = {"test": score(list(test_y), preds), "ms_per_sample": round(ms, 3),
-                                  **model_stats(model)}
+        test_predictions[name] = preds
+        report["models"][name] = {"test": score(list(test_y), preds),
+                                  "ms_per_sample_first_pass_unwarmed": round(ms, 3), **model_stats(model)}
+    write_predictions(out / "test_predictions.csv", list(test_t), list(test_y), test_predictions, "test")
+    latency_texts = list(test_t)[:256]
+    for name, model in models.items():
+        report["models"][name]["latency"] = benchmark_latency(model, tokenizer, latency_texts, device)
+        report["models"][name]["disk_mb_safetensors"] = disk_size_mb(
+            model, out / "best_student" if name == "distilled_student" else None)
     if args.external_csv:
         ext_t, ext_y = load_external(args.external_csv, args.external_label_map)
         paired = {name: predict(model, tokenizer, ext_t, device)[0] for name, model in models.items()}
         for name, preds in paired.items():
             report["models"][name]["external"] = score(ext_y, preds)
+        write_predictions(out / "external_predictions.csv", ext_t, ext_y, paired, "ext")
         with (out / "external_paired_predictions.csv").open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=["id", "text", "label", "baseline_pred", "student_pred"])
             writer.writeheader()

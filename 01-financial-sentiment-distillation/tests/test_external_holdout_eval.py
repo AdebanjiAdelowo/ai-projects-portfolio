@@ -160,3 +160,40 @@ def test_phrasebank_zip_parsing_and_reproducible_splits(tmp_path):
     train, val, test = (set(splits[k][0]) for k in ("train", "validation", "test"))
     assert not (train & test or val & test or train & val)
     assert set(splits["notebook_train"][0]) == train | val
+
+
+def _analysis_module():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "analyze_fin01.py"
+    analysis_spec = importlib.util.spec_from_file_location("analyze_fin01", script)
+    module = importlib.util.module_from_spec(analysis_spec)
+    analysis_spec.loader.exec_module(module)
+    return module
+
+
+def test_fin01_analysis_confusion_paired_stats_and_cli(tmp_path):
+    import csv
+    import json
+    analysis = _analysis_module()
+    labels = [i % 3 for i in range(90)]
+    teacher = list(labels)
+    student = [t if i % 6 else (t + 1) % 3 for i, t in enumerate(labels)]   # 15 errors
+    dropped = [2] * 90
+    for name in ("test_predictions.csv", "external_predictions.csv"):
+        with (tmp_path / name).open("w", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["id", "text", "label", "teacher", "layer_dropped_no_kd", "distilled_student"])
+            for i in range(90):
+                writer.writerow([f"r{i}", f"text {i}", labels[i], teacher[i], dropped[i], student[i]])
+    assert analysis.main(["--run-dir", str(tmp_path), "--bootstrap", "200",
+                          "--output", str(tmp_path / "analysis.json")]) == 0
+    report = json.loads((tmp_path / "analysis.json").read_text())["external_twitter_valid"]
+    assert report["models"]["teacher"]["confusion_matrix_true_rows_pred_cols"] == [[30, 0, 0], [0, 30, 0], [0, 0, 30]]
+    s = report["models"]["distilled_student"]
+    assert sum(map(sum, s["confusion_matrix_true_rows_pred_cols"])) == 90
+    assert s["accuracy"] == pytest.approx(75 / 90)
+    pair = report["paired"]["distilled_student_minus_teacher"]
+    assert pair["accuracy_delta"] == pytest.approx(-15 / 90)
+    assert pair["accuracy_delta_ci95"][1] < 0
+    assert pair["mcnemar"] == {"only_teacher_correct": 15, "only_distilled_student_correct": 0,
+                               "exact_two_sided_p": pytest.approx(2 * 0.5 ** 15)}
+    assert report["models"]["layer_dropped_no_kd"]["per_class"]["neutral"]["recall"] == 1.0

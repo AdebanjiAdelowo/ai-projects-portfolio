@@ -54,7 +54,8 @@ case "$JOB" in
     python scripts/distill.py --phrasebank-zip "$DATA/FinancialPhraseBank-v1.0.zip" \
       --external-csv "$DATA/sent_valid.csv" --output-dir "$RUN_DIR" "${extra[@]}"
     python external_holdout_eval.py --csv "$RUN_DIR/external_paired_predictions.csv" \
-      --training-texts "$RUN_DIR/phrasebank_allagree_sentences.txt" --output "$RUN_DIR/external_eval.json" ;;
+      --training-texts "$RUN_DIR/phrasebank_allagree_sentences.txt" --output "$RUN_DIR/external_eval.json"
+    python scripts/analyze_fin01.py --run-dir "$RUN_DIR" --output "$RUN_DIR/analysis.json" ;;
   PEFT-07A|PEFT-07B|PEFT-07C)
     req peft07
     cd "$REPO/07-lora-qlora-finetuning"
