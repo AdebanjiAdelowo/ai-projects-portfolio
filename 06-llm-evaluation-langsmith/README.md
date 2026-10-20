@@ -70,5 +70,59 @@ Scores are lexical-overlap indicators, not a substitute for human assessment
 of factuality, faithfulness, or harmful hallucinations.
 
 The existing three-example LangSmith notebook is exploratory and does not
-establish a reliable model ranking. No held-out model results are claimed
-until a sufficiently sized frozen dataset is actually evaluated.
+establish a reliable model ranking. No held-out *model* results are claimed
+until model predictions on a frozen dataset are actually scored.
+
+**ROUGE implementation.** `offline_eval.py` tokenizes on `\w+` without
+stemming, and its ROUGE-L is plain LCS over the whole summary, not the
+sentence-level `rougeLsum` that CNN/DailyMail papers report. On the full test
+split it agrees with Google's `rouge-score` 0.1.2 (`use_stemmer=False`) to a
+mean absolute per-article difference of 0.00004 (ROUGE-1/2/L), so it is
+correct for what it computes, but its numbers are not comparable to published
+results. Use the stemmed `rouge-score` figures below for that.
+
+## Measured baseline: Lead-3 on the CNN/DailyMail test split (2026-10-20, CPU)
+
+`scripts/cnndm_lead3_baseline.py` scores Lead-3 on all 11,490 test articles of
+`abisee/cnn_dailymail` 3.0.0 (pinned revision `96df5e6`, parquet SHA-256
+recorded in `results/cnndm_lead3_test_v1.json`). No model is run.
+
+| Lead-3, CNN/DM test (n = 11,490) | ROUGE-1 | ROUGE-2 | ROUGE-L | ROUGE-Lsum |
+|---|---|---|---|---|
+| `rouge-score` 0.1.2, stemmed (literature convention) | 39.91 [39.69, 40.12] | 17.38 [17.18, 17.57] | 24.90 [24.71, 25.08] | 36.20 [36.00, 36.40] |
+| `rouge-score` 0.1.2, no stemming | 38.50 | 16.90 | 24.32 | 35.11 |
+| `offline_eval.py` (no stemming, LCS ROUGE-L) | 38.50 | 16.89 | 24.32 | n/a |
+
+F1 × 100, 95% bootstrap CI over articles (1,000 resamples). The stemmed figures
+are within about 0.5 points of the Lead-3 numbers reported by See et al. (2017),
+40.34 / 17.70 / 36.57; the gap is consistent with the regex sentence splitter
+used here. Any model compared against this baseline has to beat roughly 40/17/36.
+
+**Integrity checks on the test split:** 0 duplicate ids; 2 duplicate articles
+and 42 duplicate reference summaries after normalization (kept, so the set
+matches the standard 11,490); 0 articles or ids shared with the 13,368-article
+validation split. **Train/test overlap is not checked:** the train split is
+772 MB, above the approval threshold for downloads. Pending command:
+
+```bash
+# needs approval: downloads ~772 MB
+for i in 0 1 2; do curl -L -o train-$i.parquet https://huggingface.co/datasets/abisee/cnn_dailymail/resolve/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0/train-0000$i-of-00003.parquet; done
+```
+
+**Contamination caveats for the notebook's models.** `flax-community/t5-base-cnn-dm`
+is fine-tuned on CNN/DailyMail (per its model card), which is fine if it used
+only the train split; its card should be checked for that. The notebook's
+"base" model is `google/flan-t5-base`, which is instruction-tuned on more than
+1,000 tasks; the FLAN task collection it builds on likely includes CNN/DailyMail
+summarization, so it should not be described as an untuned base model on this
+benchmark without verifying the mixture. Reproduce:
+
+```bash
+pip install pandas pyarrow rouge-score==0.1.2
+python scripts/cnndm_lead3_baseline.py --test test.parquet --validation validation.parquet \
+  --output results/cnndm_lead3_test_v1.json
+```
+
+**Notebook fix.** `summarize()` moved the generated ids to the model's device
+instead of the tokenized inputs, which fails on a GPU runtime; the inputs are
+now moved before `generate`.

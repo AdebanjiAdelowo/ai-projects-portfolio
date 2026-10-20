@@ -119,3 +119,44 @@ def test_cli_offline_jsonl(tmp_path):
     assert result["n_articles"] == 2
     assert result["results"]["model_x"]["mean_rouge1_f1"] == 1
     assert len(result["per_article"]["lead3"]) == 2
+
+
+def _lead3_module():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "cnndm_lead3_baseline.py"
+    lead_spec = importlib.util.spec_from_file_location("cnndm_lead3_baseline", script)
+    lead = importlib.util.module_from_spec(lead_spec)
+    lead_spec.loader.exec_module(lead)
+    return lead
+
+
+def test_cnndm_integrity_counts_duplicates_and_overlap():
+    import pandas as pd
+    lead = _lead3_module()
+    test = pd.DataFrame({"id": ["a", "b", "c"],
+                         "article": ["One. Two.", "one two", "Three."],
+                         "highlights": ["x", "y", "x"]})
+    validation = pd.DataFrame({"id": ["z"], "article": ["Three!"], "highlights": ["q"]})
+    report = lead.integrity(test, validation)
+    assert report["duplicate_articles_normalized"] == 1
+    assert report["duplicate_highlights_normalized"] == 1
+    assert report["test_articles_also_in_validation"] == 1
+    assert report["test_ids_also_in_validation"] == 0
+
+
+def test_cnndm_lead3_scores_without_reference_package(monkeypatch):
+    import builtins
+    import pandas as pd
+    lead = _lead3_module()
+    real_import = builtins.__import__
+
+    def no_rouge(name, *args, **kwargs):
+        if name.startswith("rouge_score"):
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_rouge)
+    test = pd.DataFrame({"article": ["A b. C d. E f. G h."], "highlights": ["A b.\nC d."]})
+    scores, per_article = lead.score(test, n_resamples=20)
+    assert scores["rouge_score_reference"].startswith("not_run")
+    assert per_article["rouge1_f1"][0] == pytest.approx(module.rouge_n_f1("A b. C d. E f.", "A b. C d.", 1))
+    assert lead.lead3_sentences("A. B. C. D.") == ["A.", "B.", "C."]
