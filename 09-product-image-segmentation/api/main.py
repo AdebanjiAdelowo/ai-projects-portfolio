@@ -33,7 +33,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from src.inference.pipeline import SegmentationPipeline, PipelineResult
+from src.inference.pipeline import PipelineResult, SegmentationPipeline
 from src.models.birefnet import BiRefNetModel
 from src.models.u2net import U2NetModel
 
