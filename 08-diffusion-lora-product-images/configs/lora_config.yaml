@@ -6,7 +6,12 @@ model:
   base_model_id: "stabilityai/stable-diffusion-xl-base-1.0"
   # fallback for <12GB VRAM: "runwayml/stable-diffusion-v1-5"
   revision: null
-  torch_dtype: "float32"   # float32 for MPS (Apple Silicon); float16 on T4/A100
+  # Frozen UNet/text encoders: "float32" | "float16" (T4) | "bfloat16" (A100/L4/H100).
+  # Earlier versions silently used bfloat16 for any value other than "float16".
+  # Trainable LoRA weights are always kept in float32.
+  torch_dtype: "float32"
+  # The stock SDXL VAE overflows to NaN in float16; keep it in float32.
+  vae_dtype: "float32"
 
 # ── LoRA Adapter ───────────────────────────────────────────────────────────────
 lora:
@@ -33,6 +38,7 @@ dataset:
   caption_column: "caption"
   resolution: 512            # 512 on MPS to fit in unified memory; 1024 on A100/T4
   center_crop: true
+  # Mirrors text and logos; disable for products whose branding must not be flipped.
   random_flip: true
 
 # ── Training ──────────────────────────────────────────────────────────────────
@@ -56,7 +62,7 @@ training:
 
   # Checkpointing
   checkpointing_steps: 500
-  resume_from_checkpoint: null   # "latest" to resume
+  resume_from_checkpoint: null   # "latest" (or a checkpoint path) to resume; exact on CPU smoke test
 
 # ── Validation ────────────────────────────────────────────────────────────────
 validation:

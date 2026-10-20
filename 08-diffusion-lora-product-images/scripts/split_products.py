@@ -7,7 +7,10 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 def split_rows(rows, seed=42, val_fraction=0.1, test_fraction=0.2):
@@ -52,6 +55,35 @@ def validate_no_product_overlap(partitions):
     return True
 
 
+def check_image_content(partitions, dhash_threshold=4, colour_threshold=12.0, on_near="error"):
+    """Read every image. Byte-identical pictures under different product ids in
+    different partitions always raise. Near-duplicates (dHash and colour layout
+    both close) crossing partitions raise unless on_near="warn", for manual review
+    of false positives. Within one partition they are only reported."""
+    from image_hash import fingerprint, near_duplicate_pairs
+
+    items = []
+    for name, rows in partitions.items():
+        for row in rows:
+            key = (name, str(row["product_id"]).strip(), row["image_path"])
+            items.append((key, fingerprint(row["image_path"])))
+    pairs = [(a, b, d) for a, b, d in near_duplicate_pairs(items, dhash_threshold, colour_threshold)
+             if a[1] != b[1]]
+    fingerprints = dict(items)
+    exact = [(a, b) for a, b, _ in pairs if fingerprints[a]["sha256"] == fingerprints[b]["sha256"]]
+    crossing = [(a, b, d) for a, b, d in pairs if a[0] != b[0]]
+    report = {"images_checked": len(items), "dhash_threshold": dhash_threshold,
+              "colour_threshold": colour_threshold,
+              "exact_duplicates_across_products": len(exact),
+              "near_duplicates_across_products": len(pairs),
+              "near_duplicates_crossing_partitions": len(crossing),
+              "examples": [[a[2], b[2], d] for a, b, d in pairs[:10]]}
+    exact_crossing = [(a, b) for a, b in exact if a[0] != b[0]]
+    if exact_crossing or (crossing and on_near == "error"):
+        raise ValueError(f"Image leakage across partitions: {json.dumps(report)}")
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--metadata", type=Path, required=True)
@@ -61,6 +93,12 @@ def main():
                         help="Optional train/val-only CSV with file_path, caption, split for the trainer")
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--test-fraction", type=float, default=0.2)
+    parser.add_argument("--check-image-content", action="store_true",
+                        help="Hash every image (SHA-256 + dHash) and reject cross-partition duplicates")
+    parser.add_argument("--dhash-threshold", type=int, default=4)
+    parser.add_argument("--colour-threshold", type=float, default=12.0)
+    parser.add_argument("--near-duplicates", choices=("error", "warn"), default="error",
+                        help="warn: report cross-partition near-duplicates for manual review")
     args = parser.parse_args()
     with args.metadata.open(newline="") as file:
         reader = csv.DictReader(file)
@@ -70,6 +108,9 @@ def main():
         rows = list(reader)
     partitions = split_rows(rows, args.seed, args.validation_fraction, args.test_fraction)
     validate_no_product_overlap(partitions)
+    content_report = (check_image_content(partitions, args.dhash_threshold, args.colour_threshold,
+                                          args.near_duplicates)
+                      if args.check_image_content else "not_checked")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     summary = {}
     for name, part in partitions.items():
@@ -94,7 +135,8 @@ def main():
             writer.writeheader()
             writer.writerows(training_rows)
     (args.output_dir / "split_manifest.json").write_text(
-        json.dumps({"seed": args.seed, "partitions": summary}, indent=2) + "\n")
+        json.dumps({"seed": args.seed, "partitions": summary,
+                    "image_content_check": content_report}, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 
 

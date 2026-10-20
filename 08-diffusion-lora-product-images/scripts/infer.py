@@ -42,33 +42,38 @@ def parse_args():
     parser.add_argument("--steps", type=int, default=30)
     parser.add_argument("--guidance_scale", type=float, default=7.5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--dtype", choices=("float16", "bfloat16", "float32"), default=None,
+                        help="Default: float16 on CUDA, float32 otherwise")
     return parser.parse_args()
 
 
 def load_prompts(prompts_file) -> list:
     if prompts_file and Path(prompts_file).exists():
-        return [ln.strip() for ln in Path(prompts_file).read_text().splitlines() if ln.strip()]
+        return [ln.strip() for ln in Path(prompts_file).read_text(encoding="utf-8").split("\n") if ln.strip()]
     return DEFAULT_PROMPTS
 
 
-def load_base_pipeline(model_id: str) -> DiffusionPipeline:
-    # Try fp16 variant first (official SDXL release); fall back to default weights
+def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None) -> DiffusionPipeline:
+    torch_dtype = getattr(torch, dtype) if dtype else (torch.float16 if device == "cuda" else torch.float32)
+    # Try the fp16 variant first (official SDXL release); fall back to default weights
     try:
         pipe = DiffusionPipeline.from_pretrained(
-            model_id, torch_dtype=torch.float16, variant="fp16", use_safetensors=True,
+            model_id, torch_dtype=torch_dtype, variant="fp16", use_safetensors=True,
         )
     except Exception:
         pipe = DiffusionPipeline.from_pretrained(
-            model_id, torch_dtype=torch.float16, use_safetensors=True,
+            model_id, torch_dtype=torch_dtype, use_safetensors=True,
         )
-    pipe.to("cuda")
+    pipe.to(device)
     pipe.set_progress_bar_config(disable=True)
     return pipe
 
 
 def generate_images(pipe, prompts: list[str], num_images: int, steps: int,
                     guidance_scale: float, seed: int) -> list[Image.Image]:
-    generator = torch.Generator(device="cuda").manual_seed(seed)
+    # A CPU generator gives identical noise on any device and works with CUDA pipelines.
+    generator = torch.Generator(device="cpu").manual_seed(seed)
     all_images = []
     for prompt in prompts:
         result = pipe(
@@ -114,7 +119,7 @@ def main():
 
     # ── Base model ──────────────────────────────────────────────────────────
     print("\n[1/2] Generating base model images...")
-    base_pipe = load_base_pipeline(args.base_model)
+    base_pipe = load_base_pipeline(args.base_model, args.device, args.dtype)
     base_images = generate_images(base_pipe, prompts, args.num_images, args.steps,
                                   args.guidance_scale, args.seed)
     del base_pipe
@@ -122,7 +127,7 @@ def main():
 
     # ── LoRA fine-tuned model ───────────────────────────────────────────────
     print("[2/2] Generating LoRA fine-tuned images...")
-    lora_pipe = load_base_pipeline(args.base_model)
+    lora_pipe = load_base_pipeline(args.base_model, args.device, args.dtype)
     lora_pipe.load_lora_weights(args.lora_weights)
     lora_images = generate_images(lora_pipe, prompts, args.num_images, args.steps,
                                   args.guidance_scale, args.seed)

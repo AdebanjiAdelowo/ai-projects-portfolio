@@ -54,3 +54,37 @@ python scripts/split_products.py --metadata data/curated_products.csv --output-d
 ```
 
 `data/splits/test.csv` stays **held out**. The exported `data/metadata.csv` contains only `train` and `val` rows and the `file_path,caption,split` columns required by `scripts/dataset_loader.py`. The conversion does not verify actual image readability, trainer dependencies, GPU memory, or model correctness. Keep the test partition outside training and prompt tuning. The default YAML metadata path already points to `data/metadata.csv`; remote smoke testing is still required.
+
+## Trainer audit (2026-10-20): defects fixed and how they were verified
+
+All checks below ran on CPU against a tiny randomly initialised SDXL-shaped
+pipeline built by `scripts/make_tiny_sdxl.py` (no weights downloaded). They
+verify code paths, not image quality; no GPU run has happened.
+
+| Defect | Evidence before the fix | After |
+|---|---|---|
+| `CenterCrop` ran before `Resize` | 400x300 image whose product fills the outer thirds: 0% product pixels in the 64 px training crop | 57.8% (short side resized, then cropped) |
+| Cosine LR schedule multiplied by `gradient_accumulation_steps` | LR still 0.933 of peak after all 20 optimizer steps | reaches 0.0 at the last step |
+| `infer.py` used `load_lora_weights()` on PEFT-format output | 0 LoRA parameters injected, so "LoRA" images came from the base model | diffusers-format file saved with LoRA config; output equals the trained adapter (max abs diff 0.0, alpha/r scaling included) |
+| `torch_dtype` other than `float16` became bfloat16; VAE in half precision | config value ignored | explicit `float32` / `float16` / `bfloat16`; VAE fp32 by default; LoRA weights fp32 |
+| `resume_from_checkpoint` never read | no resume | resumes from `latest`; a run resumed at step 2 produces bit-identical adapter weights to an uninterrupted run (seedable sampler, dedicated loader generator, per-item augmentation seeds) |
+| No held-out signal for checkpoint choice | val loader unused | fixed-noise validation denoising loss on validation products; best adapter kept in `best/` |
+| SDXL size conditioning hard-coded to target size and crop (0, 0) | wrong `time_ids` | per-sample original size and crop offset |
+| Validation sampled with DDPM at 30 steps, unseeded; `accelerator.log` without `init_trackers` | poor, non-comparable images; nothing logged | Euler sampler with a fixed seed; trackers initialised |
+| `infer.py` hard-coded CUDA and fp16 | could not run elsewhere | `--device`, `--dtype`, CPU generator (same noise on any device) |
+
+Also added: `split_products.py --check-image-content` (SHA-256 + dHash with a
+colour-layout gate; byte-identical images across partitions always fail,
+near-duplicates fail unless `--near-duplicates warn`), and
+`scripts/memorization_check.py` for generated-vs-training near-copies.
+
+Run the smoke test before any hosted job (CPU, ~2 minutes):
+
+```bash
+TINY_SDXL_TOKENIZER_DIR=<dir with CLIP vocab.json + merges.txt> ACCELERATE_USE_CPU=true \
+  pytest tests/test_train_smoke.py
+```
+
+**Still unverified until a GPU smoke run:** real SDXL memory use at 1024 px with
+gradient checkpointing, fp16/bf16 numerics, the fp32-VAE + half-precision UNet
+combination inside the validation pipeline, and throughput.
