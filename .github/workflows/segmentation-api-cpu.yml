@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - audit/nine-projects-2026-10
+  pull_request:
+    paths:
+      - '09-product-image-segmentation/**'
+      - '.github/workflows/segmentation-api-cpu.yml'
+      - '.github/workflows/audit-cpu-requirements*.txt'
   workflow_dispatch:
 
 jobs:
@@ -15,13 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install CPU-only API test dependencies
-        run: |
-          python -m pip install numpy pillow fastapi python-multipart httpx pytest scipy opencv-python-headless
+          cache: pip
+          cache-dependency-path: .github/workflows/audit-cpu-requirements.lock.txt
+      - name: Install pinned CPU-only API test dependencies (no torch or weights)
+        run: python -m pip install -r .github/workflows/audit-cpu-requirements.lock.txt
       - name: Run mocked API smoke tests (no weights or GPU)
         env:
           PYTHONPATH: 09-product-image-segmentation
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           cd 09-product-image-segmentation
-          python -m pytest -q tests/test_api.py
+          python -m pytest -q -p no:cacheprovider tests/test_api.py
