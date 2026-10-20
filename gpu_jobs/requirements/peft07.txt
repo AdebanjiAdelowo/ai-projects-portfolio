@@ -1,0 +1,9 @@
+# torch comes from the platform's CUDA image (do not reinstall it). Versions below were
+# verified on CPU with torch 2.14.1 on 2026-10-20; record the GPU host's versions via pip_freeze.txt.
+transformers==5.19.0
+peft==0.21.2
+accelerate==1.15.0
+safetensors>=0.4
+numpy>=1.26
+# QLoRA only; CUDA build required. Not verifiable on CPU, so only a lower bound.
+bitsandbytes>=0.45

@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# One entry point for hosted GPU jobs on Kaggle, Google Colab and Lightning AI.
+#
+#   bash gpu_jobs/run_job.sh <JOB_ID>                 # short smoke run (default)
+#   APPROVED=yes MODE=full bash gpu_jobs/run_job.sh <JOB_ID>
+#
+# MODE=full refuses to start unless APPROVED=yes: full runs need the owner's
+# approval of job, platform, dataset and budget (see gpu_jobs/README.md).
+# Outputs go to $OUTPUT_ROOT/<JOB_ID>/<RUN_ID>; rerunning with the same RUN_ID
+# resumes from the last checkpoint after a preempted session.
+set -euo pipefail
+JOB=${1:?usage: run_job.sh <JOB_ID>}
+MODE=${MODE:-smoke}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+
+if [ -d /kaggle/working ]; then PLATFORM=kaggle; DEFAULT_OUT=/kaggle/working/runs
+elif [ -n "${COLAB_RELEASE_TAG:-}" ] || [ -d /content ]; then PLATFORM=colab
+  # Prefer Google Drive (survives runtime resets) when it is mounted.
+  if [ -d /content/drive/MyDrive ]; then DEFAULT_OUT=/content/drive/MyDrive/ai-portfolio-runs; else DEFAULT_OUT=/content/runs; fi
+elif [ -d /teamspace/studios/this_studio ]; then PLATFORM=lightning; DEFAULT_OUT=/teamspace/studios/this_studio/runs
+else PLATFORM=other; DEFAULT_OUT=$REPO/outputs/gpu_runs; fi
+OUTPUT_ROOT=${OUTPUT_ROOT:-$DEFAULT_OUT}
+DATA=${DATA_ROOT:-$OUTPUT_ROOT/data}
+RUN_ID=${RUN_ID:-$(git -C "$REPO" rev-parse --short HEAD)-$MODE}
+RUN_DIR=$OUTPUT_ROOT/$JOB/$RUN_ID
+mkdir -p "$RUN_DIR" "$DATA"
+
+if [ "$MODE" = full ] && [ "${APPROVED:-}" != yes ]; then
+  echo "Refusing MODE=full for $JOB without APPROVED=yes (owner approval of job, platform, data, budget)." >&2
+  exit 3
+fi
+case "$MODE" in smoke|full) ;; *) echo "MODE must be smoke or full" >&2; exit 2 ;; esac
+
+{
+  echo "{"
+  echo "  \"job\": \"$JOB\", \"mode\": \"$MODE\", \"platform\": \"$PLATFORM\","
+  echo "  \"git_sha\": \"$(git -C "$REPO" rev-parse HEAD)\", \"started_utc\": \"$(date -u +%FT%TZ)\","
+  echo "  \"gpu\": \"$(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null | head -1 || echo none)\","
+  echo "  \"disk_free\": \"$(df -h "$OUTPUT_ROOT" | awk 'NR==2{print $4}')\""
+  echo "}"
+} > "$RUN_DIR/run_env.json"
+cat "$RUN_DIR/run_env.json"
+nvidia-smi >/dev/null 2>&1 || { echo "No NVIDIA GPU visible; choose a GPU runtime." >&2; exit 5; }
+
+req() { python -m pip install -q -r "$REPO/gpu_jobs/requirements/$1.txt"; python -m pip freeze > "$RUN_DIR/pip_freeze.txt"; }
+bash "$REPO/gpu_jobs/fetch_data.sh" "$JOB" "$DATA"
+smoke() { [ "$MODE" = smoke ]; }
+
+case "$JOB" in
+  FIN-01)
+    req fin01
+    cd "$REPO/01-financial-sentiment-distillation"
+    extra=(); smoke && extra=(--epochs 1 --max-train-examples 64 --max-eval-examples 64)
+    python scripts/distill.py --phrasebank-zip "$DATA/FinancialPhraseBank-v1.0.zip" \
+      --external-csv "$DATA/sent_valid.csv" --output-dir "$RUN_DIR" "${extra[@]}"
+    python external_holdout_eval.py --csv "$RUN_DIR/external_paired_predictions.csv" \
+      --training-texts "$RUN_DIR/phrasebank_allagree_sentences.txt" --output "$RUN_DIR/external_eval.json" ;;
+  PEFT-07A|PEFT-07B|PEFT-07C)
+    req peft07
+    cd "$REPO/07-lora-qlora-finetuning"
+    MODEL=${PEFT_MODEL:-meta-llama/Llama-3.2-1B-Instruct}
+    REV=${PEFT_MODEL_REVISION:-main}
+    python scripts/peft_job.py prepare --csv "$DATA/prompts.csv" \
+      --revision 22551c88927cfa077acf46444b07521e8c9d6a22 --output-dir "$RUN_DIR/splits"
+    case "$JOB" in PEFT-07A) methods=(lora) ;; PEFT-07B) methods=(qlora) ;; *) methods=(lora qlora) ;; esac
+    steps=300; smoke && steps=4
+    for method in "${methods[@]}"; do
+      python scripts/peft_job.py preflight --method "$method" --gated --min-vram-gb 14 \
+        --data-dir "$RUN_DIR/splits" --output "$RUN_DIR/$method/preflight.json"
+      python scripts/peft_job.py train --method "$method" --model "$MODEL" --model-revision "$REV" \
+        --data-dir "$RUN_DIR/splits" --output-dir "$RUN_DIR/$method" --max-steps "$steps" \
+        --eval-every $(( steps < 50 ? 2 : 50 ))
+      python scripts/peft_job.py evaluate --method "$method" --model "$MODEL" --model-revision "$REV" \
+        --data-dir "$RUN_DIR/splits" --adapter "$RUN_DIR/$method/best" --output "$RUN_DIR/$method/heldout_eval.json"
+    done ;;
+  SUM-06)
+    req sum06
+    cd "$REPO/06-llm-evaluation-langsmith"
+    n=500; smoke && n=8
+    python scripts/generate_summaries.py --test "$DATA/cnndm_test.parquet" --n "$n" \
+      --model t5_base=t5-base --model flan_t5_base=google/flan-t5-base \
+      --model t5_cnndm=flax-community/t5-base-cnn-dm --output "$RUN_DIR/predictions.jsonl"
+    python scripts/score_predictions.py --input "$RUN_DIR/predictions.jsonl" --output "$RUN_DIR/scores.json" ;;
+  MED-05)
+    req med05
+    cd "$REPO/05-medical-rag-assistant"
+    python scripts/dense_liveqa_eval.py --medquad "$DATA/MedQuAD" --liveqa "$DATA/LiveQA_MedicalTask_TREC2017" \
+      --qrels-dir "$DATA/liveqa_qrels" --model "${MED_ENCODER:-sentence-transformers/all-MiniLM-L6-v2}" \
+      --model-revision "${MED_ENCODER_REVISION:-1110a243fdf4706b3f48f1d95db1a4f5529b4d41}" \
+      --output "$RUN_DIR/dense_eval.json" ;;
+  DIFF-08)
+    req diff08
+    cd "$REPO/08-diffusion-lora-product-images"
+    CONFIG=${DIFF_CONFIG:?set DIFF_CONFIG to a reviewed YAML pointing at licensed, split data}
+    accelerate launch scripts/train.py --config "$CONFIG" ;;
+  SEG-09A|SEG-09B)
+    echo "$JOB is BLOCKED: no licensed, labelled product-mask test set has been approved." >&2; exit 6 ;;
+  *) echo "Unknown job $JOB" >&2; exit 2 ;;
+esac
+echo "Finished $JOB ($MODE). Artifacts: $RUN_DIR"

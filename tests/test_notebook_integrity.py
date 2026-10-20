@@ -5,7 +5,7 @@ import nbformat
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOKS = sorted(p for p in ROOT.glob("[0-9][0-9]-*/**/*.ipynb")
+NOTEBOOKS = sorted(p for p in [*ROOT.glob("[0-9][0-9]-*/**/*.ipynb"), *ROOT.glob("gpu_jobs/*.ipynb")]
                    if ".ipynb_checkpoints" not in p.parts)
 
 

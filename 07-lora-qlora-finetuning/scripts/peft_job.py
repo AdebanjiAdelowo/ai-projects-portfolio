@@ -266,14 +266,19 @@ def load_model(args, for_training):
     else:
         tokenizer = AutoTokenizer.from_pretrained(args.model, revision=args.model_revision)
         kwargs = {"revision": args.model_revision}
+        # T4/P100 (Colab free tier, Kaggle) lack native bf16: fall back to fp32 weights for
+        # LoRA and fp16 compute for QLoRA there. Recorded in the run manifest's environment.
+        bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
         if args.method == "qlora":
             from transformers import BitsAndBytesConfig
             kwargs["quantization_config"] = BitsAndBytesConfig(
                 load_in_4bit=True, bnb_4bit_use_double_quant=True, bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=torch.bfloat16)
+                bnb_4bit_compute_dtype=torch.bfloat16 if bf16 else torch.float16)
             kwargs["device_map"] = {"": 0}
         else:
-            kwargs["dtype"] = torch.bfloat16 if torch.cuda.is_available() else torch.float32
+            kwargs["dtype"] = torch.bfloat16 if bf16 else torch.float32
+            if torch.cuda.is_available():
+                kwargs["device_map"] = {"": 0}
         model = AutoModelForCausalLM.from_pretrained(args.model, **kwargs)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token

@@ -1,5 +1,11 @@
 # GPU jobs and Claude Code execution handoff
 
+> **Update 2026-10-20.** Executable entry points, a single launcher for Kaggle/Colab/Lightning
+> (`gpu_jobs/run_job.sh`, `gpu_jobs/gpu_job_launcher.ipynb`), pinned and hash-checked data
+> downloads, per-job requirements and an approval gate now exist. See `gpu_jobs/README.md` and
+> `docs/audits/gpu_jobs.json` (schema v2), which supersede the readiness column below. Still no
+> GPU job has run.
+
 **Status: PREPARED / NOT RUN.** No cloud jobs, GPU training, GPU inference, checkpoints, or held-out scores have been produced by this document. Work from `audit/nine-projects-2026-10`, not `main`. Do not run heavy training on the local Mac.
 
 ## GPU workload inventory (all nine projects)

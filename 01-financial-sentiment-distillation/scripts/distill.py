@@ -197,6 +197,8 @@ def main(argv=None):
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     texts, labels = load_phrasebank(args.phrasebank_zip)
+    # Every PhraseBank sentence, for external_holdout_eval.py --training-texts overlap checks.
+    (out / "phrasebank_allagree_sentences.txt").write_text("\n".join(texts) + "\n", encoding="utf-8")
     splits = make_splits(texts, labels, args.seed)
     if args.max_train_examples:
         splits["train"] = tuple(x[:args.max_train_examples] for x in splits["train"])

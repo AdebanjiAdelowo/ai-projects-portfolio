@@ -2,6 +2,8 @@
 
 **Status:** preparation only. No GPU training, inference, benchmark, or memory measurement has been executed by this audit.
 
+> **Update 2026-10-20.** Use `scripts/peft_job.py` (via `gpu_jobs/run_job.sh PEFT-07A|B|C`) instead of the notebooks. The notebooks train on the first 50 rows of a continuously edited, prompts-only dataset with empty responses and evaluate on a prompt that is training row 15, and they compare a 1B Instruct LoRA with an 8B base QLoRA, which is not a controlled comparison. The job pins the dataset revision, splits deduplicated prompts into train/validation/test (1,783 / 255 / 509), trains LoRA and QLoRA on the same base with identical settings, resumes exactly from checkpoints, and reports held-out NLL with a paired CI. Its CPU smoke test (random 2-layer Llama) passes; QLoRA's 4-bit path needs CUDA and is untested.
+
 ## 1. Prepare the immutable dataset split (CPU)
 
 Export rows as JSONL with unique `id`, `prompt`, and `reference`.
