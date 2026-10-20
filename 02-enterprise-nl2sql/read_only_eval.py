@@ -8,6 +8,16 @@ from pathlib import Path
 
 
 def execute_readonly(db_path, sql, params=(), max_rows=1000):
+    """Return at most ``max_rows`` rows; see ``execute_readonly_checked``."""
+    return execute_readonly_checked(db_path, sql, params, max_rows)[0]
+
+
+def execute_readonly_checked(db_path, sql, params=(), max_rows=1000):
+    """Like ``execute_readonly`` but returns ``(rows, truncated)``.
+
+    Scoring must know when a result was cut at ``max_rows``, otherwise two
+    different large results can compare equal on their first rows.
+    """
     if not isinstance(sql, str) or not sql.strip():
         raise ValueError("SQL must be nonempty")
     if not isinstance(max_rows, int) or not 0 < max_rows <= 10000:
@@ -31,6 +41,7 @@ def execute_readonly(db_path, sql, params=(), max_rows=1000):
             return int(steps[0] > 1_000_000)
         connection.set_progress_handler(limit_steps, 1000)
         cursor = connection.execute(statement, tuple(params))
-        return cursor.fetchmany(max_rows + 1)[:max_rows]
+        rows = cursor.fetchmany(max_rows + 1)
+        return rows[:max_rows], len(rows) > max_rows
     finally:
         connection.close()
