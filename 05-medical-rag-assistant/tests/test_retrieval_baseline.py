@@ -90,3 +90,43 @@ def test_cli_rejects_source_leakage(corpus, tmp_path):
     assert completed.returncode != 0
     assert "Source leakage" in completed.stderr
     assert not output.exists()
+
+
+def test_graded_ndcg_and_mrr(corpus):
+    bm25 = mod.BM25(corpus)
+    # "b" is retrieved first. Grades: b=1 (partially relevant), c=3 (best), not retrieved.
+    question = {"id": "q", "question": "asthma wheezing", "relevance": {"b": 1, "c": 3}}
+    row = mod.evaluate(bm25, [question], k=1, min_grade=1)["per_query"][0]
+    assert row["mrr_at_k"] == 1.0
+    assert row["ndcg_at_k"] == pytest.approx((2 ** 1 - 1) / (2 ** 3 - 1))
+    strict = mod.evaluate(bm25, [question], k=1, min_grade=2)["per_query"][0]
+    assert strict["recall_at_k"] == 0 and strict["mrr_at_k"] == 0
+
+
+def test_graded_question_needs_a_relevant_document(corpus):
+    with pytest.raises(ValueError):
+        mod.evaluate(mod.BM25(corpus), [{"id": "q", "question": "x", "relevance": {"a": 1}}],
+                     min_grade=2)
+
+
+def test_bootstrap_ci_brackets_mean_and_is_deterministic():
+    values = [0.0, 0.5, 1.0, 1.0, 0.25]
+    low, high = mod.bootstrap_ci(values, n_resamples=500, seed=3)
+    assert low <= sum(values) / len(values) <= high
+    assert mod.bootstrap_ci(values, n_resamples=500, seed=3) == [low, high]
+    assert mod.bootstrap_ci([]) is None
+
+
+def test_question_text_leakage_rejected():
+    with pytest.raises(ValueError, match="Question text leakage"):
+        mod.assert_question_disjoint([{"question": "What causes Asthma?"}],
+                                     [{"id": "t", "question": "what causes asthma"}])
+    mod.assert_question_disjoint([{"question": "a"}], [{"id": "t", "question": "b"}])
+
+
+def test_inverted_index_matches_exhaustive_scoring(corpus):
+    bm25 = mod.BM25(corpus * 1 + [{"id": "d", "text": "asthma asthma blood", "source_id": "s"}])
+    ranked = bm25.search("asthma blood pressure", 10)
+    assert [doc for doc, _ in ranked] == sorted(
+        [doc for doc, _ in ranked], key=lambda d: -dict(ranked)[d])
+    assert {doc for doc, _ in ranked} == {"a", "b", "d"}

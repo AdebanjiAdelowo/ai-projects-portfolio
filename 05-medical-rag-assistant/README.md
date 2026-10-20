@@ -73,7 +73,74 @@ Use independently established relevance labels, not labels inferred from BM25
 outputs. The script checks that every relevant ID exists in the corpus and
 writes Recall@k, nDCG@k, and per-query rankings.
 
+Questions may instead carry graded `relevance` (`{doc_id: grade}`); recall and
+MRR then count grades `>= --min-grade` and nDCG uses gain `2**grade - 1`. When
+tuning questions include text, exact (normalized) question overlap with the
+held-out set is rejected as well as shared `source_id`s. 95% CIs come from a
+query bootstrap (`--bootstrap`, default 2000).
+
+## External held-out retrieval result: TREC 2017 LiveQA-Med (measured 2026-10-20, CPU)
+
+`scripts/run_liveqa_eval.py` evaluates BM25 (fixed `k1=1.5, b=0.75`, nothing
+tuned) on real consumer health questions from TREC 2017 LiveQA-Med, using the
+MedQuAD authors' graded judgments of MedQuAD answers for those questions
+(Excellent=3, Incomplete=2, Related=1, Incorrect=0; Excellent and Incomplete
+count as correct). The questions come from a different source than MedQuAD's
+templated questions (0 exact overlaps for the original questions).
+
+**Data provenance.** [MedQuAD](https://github.com/abachaa/MedQuAD) (commit
+`577bd37`) and [LiveQA_MedicalTask_TREC2017](https://github.com/abachaa/LiveQA_MedicalTask_TREC2017)
+(commit `725a2d9`), both CC BY 4.0; hashes of the qrels, answer CSV and question
+XML are recorded in each results file. The data are not committed. The notebook
+itself loads `keivalya/MedQuad-MedicalQnADataset` from Hugging Face, a 16,407-row
+re-upload with **no declared license** and no source or document ids, so it
+cannot support source-disjoint evaluation; prefer the original repository.
+
+**Integrity issues found and handled.**
+- MedQuAD removed the answers of its three MedlinePlus subsets for copyright;
+  only answers that were judged for these test questions survive (in the qrels
+  CSV). Indexing them would leak the judgments into the corpus, so the *open*
+  protocol indexes only the 16,373 answers of the 9 complete subsets, and the
+  *pool* protocol re-ranks each question's judged answers instead.
+- The qrels' `{source}_{doc}_Sec{n}` ids do not follow the released XML's pair
+  order for NHLBI, NIDDK, NIHSeniorHealth and CDC (e.g. `NHLBI_0000051_Sec4` is
+  a symptoms answer in the qrels but risk factors in the XML). Judged answers
+  are therefore mapped to XML answers by text within the same document:
+  362 by id, 81 remapped by text, 3 ambiguous (dropped), 0 collisions.
+- 168 (question, answer) pairs are judged twice with different labels. Both the
+  lenient (`max`) and strict (`min`) grade are reported.
+
+Results at k=10, mean with 95% query-bootstrap CI
+(`results/liveqa_bm25_v1_conflict_{max,min}.json`):
+
+| Protocol | Query text | BM25 index | n (max / min) | nDCG@10, max policy | nDCG@10, min policy | Recall@10, max policy |
+|---|---|---|---|---|---|---|
+| Open (16,373 answers) | Original consumer question | question + answer | 39 / 34 | 0.259 [0.174, 0.359] | 0.272 [0.178, 0.369] | 0.403 [0.273, 0.543] |
+| Open | Original consumer question | answer only | 39 / 34 | 0.225 [0.148, 0.314] | 0.235 [0.150, 0.323] | 0.373 [0.246, 0.504] |
+| Open | NLM expert summary | question + answer | 39 / 34 | 0.434 [0.342, 0.537] | 0.439 [0.325, 0.553] | 0.624 [0.496, 0.746] |
+| Pool re-ranking | Original consumer question | question + answer | 78 / 73 | 0.544 [0.497, 0.592] | 0.538 [0.487, 0.589] | 0.688 [0.625, 0.751] |
+| Pool re-ranking | NLM expert summary | question + answer | 78 / 73 | 0.672 [0.626, 0.717] | 0.657 [0.607, 0.703] | 0.823 [0.768, 0.874] |
+| Pool re-ranking | — | fixed random order (reference) | 78 / 73 | 0.414 [0.370, 0.459] | 0.418 [0.371, 0.467] | 0.507 [0.432, 0.582] |
+
+What this supports: lexical retrieval ranks judged-correct MedQuAD answers well
+above chance, and rewriting the consumer question into an expert summary helps
+substantially, which points at question understanding as the main gap. What it
+does not support: anything about the notebook's OpenAI-embedding retriever or
+the LLM's answers, which were not run (they need API access); open-retrieval
+estimates rest on 34-39 questions and unjudged retrieved answers count as wrong,
+so they are lower bounds. One NLM summary exactly matches a MedQuAD question.
+
+Reproduce (about 10 s per policy):
+
+```bash
+git clone --depth 1 https://github.com/abachaa/MedQuAD ../data/MedQuAD
+git clone --depth 1 https://github.com/abachaa/LiveQA_MedicalTask_TREC2017 ../data/LiveQA_MedicalTask_TREC2017
+unzip ../data/MedQuAD/QA-TestSet-LiveQA-Med-Qrels-2479-Answers.zip -d ../data/liveqa_qrels
+python scripts/run_liveqa_eval.py --medquad ../data/MedQuAD \
+  --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
+  --conflict-policy max --output results/liveqa_bm25_v1_conflict_max.json
+```
+
 **Limitations:** This measures retrieval only, not answer correctness,
-medical safety, clinical validity, or abstention quality. No real held-out
-benchmark score is claimed until the dataset and labels are supplied and
-evaluated. This research prototype is not a medical device.
+medical safety, clinical validity, or abstention quality. This research
+prototype is not a medical device and must not be used for clinical decisions.

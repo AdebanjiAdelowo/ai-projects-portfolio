@@ -7,7 +7,9 @@ questions disjoint from sources used to tune retrieval hyperparameters.
 This module is an offline research evaluator, not a medical advice system.
 """
 from collections import Counter
+import hashlib
 import math
+import random
 import re
 
 
@@ -28,42 +30,94 @@ class BM25:
         self.idf = {term: math.log(1 + (len(ids) - count + 0.5) / (count + 0.5))
                     for term, count in df.items()}
         self.k1, self.b = k1, b
+        # Postings list: only documents sharing a query term can score above zero.
+        self.postings = {}
+        for index, counts in enumerate(self.term_counts):
+            for term in counts:
+                self.postings.setdefault(term, []).append(index)
 
     def search(self, query, k=5):
         if k < 1:
             raise ValueError("k must be positive")
         terms = set(tokenize(query))
-        ranked = []
-        for doc, counts, length in zip(self.documents, self.term_counts, self.lengths):
-            score = 0.0
-            for term in terms:
-                tf = counts.get(term, 0)
-                if tf:
-                    score += self.idf[term] * tf * (self.k1 + 1) / (
-                        tf + self.k1 * (1 - self.b + self.b * length / self.avg_length))
-            if score > 0:
-                ranked.append((doc["id"], score))
+        scores = {}
+        for term in terms:
+            idf = self.idf.get(term)
+            for index in self.postings.get(term, ()):
+                tf = self.term_counts[index][term]
+                length = self.lengths[index]
+                scores[index] = scores.get(index, 0.0) + idf * tf * (self.k1 + 1) / (
+                    tf + self.k1 * (1 - self.b + self.b * length / self.avg_length))
+        ranked = [(self.documents[i]["id"], score) for i, score in scores.items() if score > 0]
         return sorted(ranked, key=lambda item: (-item[1], str(item[0])))[:k]
 
 
-def evaluate(retriever, questions, k=5):
-    """Recall@k and nDCG@k for independently labeled relevance sets."""
+def relevance_of(question, min_grade=1):
+    """Graded relevance {doc_id: grade}; ``relevant_ids`` means grade 1 for each."""
+    if "relevance" in question:
+        grades = {doc_id: int(g) for doc_id, g in question["relevance"].items()}
+    else:
+        grades = {doc_id: 1 for doc_id in question["relevant_ids"]}
+    if not any(g >= min_grade for g in grades.values()):
+        raise ValueError("Each question needs at least one relevant document ID")
+    return grades
+
+
+def evaluate(retriever, questions, k=5, min_grade=1):
+    """Recall@k, nDCG@k and MRR@k for independently labeled relevance sets.
+
+    Binary ``relevant_ids`` or graded ``relevance`` ({doc_id: grade}). Recall and
+    MRR count documents with grade >= ``min_grade``; nDCG uses gain 2**grade - 1
+    with the ideal ranking built from all judged grades.
+    """
     rows = []
     for question in questions:
-        relevant = set(question["relevant_ids"])
-        if not relevant:
-            raise ValueError("Each question needs at least one relevant document ID")
+        grades = relevance_of(question, min_grade)
+        relevant = {d for d, g in grades.items() if g >= min_grade}
         retrieved = [doc_id for doc_id, _ in retriever.search(question["question"], k)]
         hits = [int(doc_id in relevant) for doc_id in retrieved]
         recall = sum(hits) / len(relevant)
-        dcg = sum(hit / math.log2(rank + 2) for rank, hit in enumerate(hits))
-        ideal = sum(1 / math.log2(rank + 2) for rank in range(min(k, len(relevant))))
+        dcg = sum((2 ** grades.get(doc_id, 0) - 1) / math.log2(rank + 2)
+                  for rank, doc_id in enumerate(retrieved))
+        ideal_gains = sorted((2 ** g - 1 for g in grades.values() if g > 0), reverse=True)[:k]
+        ideal = sum(gain / math.log2(rank + 2) for rank, gain in enumerate(ideal_gains))
+        first = next((rank for rank, hit in enumerate(hits) if hit), None)
         rows.append({"id": question["id"], "recall_at_k": recall,
-                     "ndcg_at_k": dcg / ideal, "retrieved_ids": retrieved})
+                     "ndcg_at_k": dcg / ideal if ideal else 0.0,
+                     "mrr_at_k": 1 / (first + 1) if first is not None else 0.0,
+                     "retrieved_ids": retrieved})
+
+    def mean(key):
+        return sum(r[key] for r in rows) / len(rows) if rows else None
+
     return {"status": "measured" if rows else "not_run", "k": k, "n": len(rows),
-            "mean_recall_at_k": sum(r["recall_at_k"] for r in rows) / len(rows) if rows else None,
-            "mean_ndcg_at_k": sum(r["ndcg_at_k"] for r in rows) / len(rows) if rows else None,
-            "per_query": rows}
+            "min_grade": min_grade,
+            "mean_recall_at_k": mean("recall_at_k"), "mean_ndcg_at_k": mean("ndcg_at_k"),
+            "mean_mrr_at_k": mean("mrr_at_k"), "per_query": rows}
+
+
+def bootstrap_ci(values, n_resamples=2000, seed=0, alpha=0.05):
+    """Percentile CI of the mean, resampling queries with replacement."""
+    values = list(values)
+    if not values:
+        return None
+    rng = random.Random(seed)
+    means = sorted(sum(rng.choice(values) for _ in values) / len(values)
+                   for _ in range(n_resamples))
+    return [means[int(alpha / 2 * (n_resamples - 1))],
+            means[int(math.ceil((1 - alpha / 2) * (n_resamples - 1)))]]
+
+
+def question_fingerprint(text):
+    return hashlib.sha256(" ".join(tokenize(text)).encode()).hexdigest()
+
+
+def assert_question_disjoint(train_questions, test_questions):
+    """Reject held-out questions whose normalized text also occurs in tuning data."""
+    train = {question_fingerprint(q["question"]) for q in train_questions}
+    overlap = [q["id"] for q in test_questions if question_fingerprint(q["question"]) in train]
+    if overlap:
+        raise ValueError(f"Question text leakage between tuning and held-out sets: {overlap[:10]}")
 
 
 def assert_source_disjoint(train_questions, test_questions):
