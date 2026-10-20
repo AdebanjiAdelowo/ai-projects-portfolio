@@ -130,6 +130,26 @@ the LLM's answers, which were not run (they need API access); open-retrieval
 estimates rest on 34-39 questions and unjudged retrieved answers count as wrong,
 so they are lower bounds. One NLM summary exactly matches a MedQuAD question.
 
+**Dense and hybrid retrieval (measured 2026-10-20, CPU).** `scripts/dense_liveqa_eval.py`
+uses `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0, revision `1110a24`, mean pooling,
+256-token truncation) on the identical corpus, mapping and qrels, and fuses it with BM25 by
+reciprocal rank fusion (k=60). Nothing was tuned on these questions. Differences are paired
+over the same questions (95% bootstrap CI); `max` policy, `min` gives the same conclusions
+(`results/liveqa_dense_minilm_v1_conflict_{max,min}.json`):
+
+| Protocol, query | Retriever | n | nDCG@10 | Recall@10 | nDCG@10 minus BM25 |
+|---|---|---|---|---|---|
+| Open, original question | BM25 | 39 | 0.259 [0.174, 0.359] | 0.403 | — |
+| Open, original question | Dense (MiniLM) | 39 | 0.387 [0.277, 0.500] | 0.497 | +0.128 [+0.033, +0.230] |
+| Open, original question | Hybrid RRF | 39 | 0.453 [0.350, 0.566] | 0.555 | +0.194 [+0.124, +0.274] |
+| Open, NLM summary | Hybrid RRF | 39 | 0.638 [0.534, 0.744] | 0.751 | +0.204 [+0.115, +0.297] |
+| Pool re-ranking, original question | Dense (MiniLM) | 78 | 0.811 [0.765, 0.852] | 0.850 | +0.267 [+0.207, +0.328] |
+
+So a small general-purpose encoder already beats lexical retrieval on consumer health questions,
+and the hybrid is best in the open setting. This is still retrieval only, on 39 open-protocol
+questions; the notebook's OpenAI `text-embedding-ada-002` retriever and the LLM answers are not
+evaluated. Corpus embedding took 141 s on CPU.
+
 Reproduce (about 10 s per policy):
 
 ```bash
@@ -139,6 +159,9 @@ unzip ../data/MedQuAD/QA-TestSet-LiveQA-Med-Qrels-2479-Answers.zip -d ../data/li
 python scripts/run_liveqa_eval.py --medquad ../data/MedQuAD \
   --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
   --conflict-policy max --output results/liveqa_bm25_v1_conflict_max.json
+python scripts/dense_liveqa_eval.py --medquad ../data/MedQuAD \
+  --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
+  --conflict-policy max --output results/liveqa_dense_minilm_v1_conflict_max.json   # ~3 min on CPU
 ```
 
 **Limitations:** This measures retrieval only, not answer correctness,

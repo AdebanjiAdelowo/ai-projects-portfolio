@@ -109,3 +109,27 @@ def test_cli(data, tmp_path):
                     str(medquad), "--liveqa", str(liveqa), "--qrels-dir", str(qrels),
                     "--bootstrap", "20", "--output", str(out)], check=True, capture_output=True)
     assert json.loads(out.read_text())["status"] == "measured"
+
+
+def _dense():
+    script_spec = importlib.util.spec_from_file_location(
+        "dense_liveqa_eval", ROOT / "scripts" / "dense_liveqa_eval.py")
+    module = importlib.util.module_from_spec(script_spec)
+    script_spec.loader.exec_module(module)
+    return module
+
+
+def test_reciprocal_rank_fusion():
+    dense = _dense()
+    fused = dense.rrf(["a", "b", "c"], ["c", "a", "d"])
+    assert fused[0] == "a"            # ranks 1 and 2 beat ranks 3 and 1
+    assert fused.index("c") < fused.index("b") < fused.index("d")
+    assert dense.rrf(["x"], []) == ["x"]
+
+
+def test_precomputed_rankings_score_like_bm25(data):
+    dense = _dense()
+    bench = ev.build_benchmark(*data)
+    rankings = {q: sorted(j, key=lambda a: -j[a]) for q, j in bench["open_questions"].items()}
+    result = dense.score_rankings(rankings, bench["questions"], bench["open_questions"])
+    assert result["mean_ndcg_at_k"] == pytest.approx(1.0)  # ideal order => nDCG 1

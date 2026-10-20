@@ -141,7 +141,8 @@ def with_ci(result, n_resamples):
     return result
 
 
-def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max"):
+def build_benchmark(medquad, liveqa, qrels_dir, conflict_policy="max"):
+    """Corpus, judged-answer mapping and graded qrels shared by every retriever."""
     medquad_docs = load_medquad(medquad)
     pool_answers = load_pool_answers(Path(qrels_dir) / ANSWERS_NAME)
     qrels, qrels_stats = load_qrels(Path(qrels_dir) / QRELS_NAME, conflict_policy)
@@ -182,24 +183,19 @@ def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max"):
     overlap = {variant: sum(question_fingerprint(q[variant]) in medquad_q for q in questions.values())
                for variant in ("original", "summary")}
 
-    report = {
-        "status": "measured", "k": K, "min_grade_correct": MIN_GRADE,
-        "grades": GRADES, "bm25": {"k1": 1.5, "b": 0.75, "tuned": False},
-        "data": {
-            "medquad_commit": git_head(medquad), "liveqa_commit": git_head(liveqa),
-            "qrels_sha256": sha256(Path(qrels_dir) / QRELS_NAME),
-            "answers_csv_sha256": sha256(Path(qrels_dir) / ANSWERS_NAME),
-            "questions_xml_sha256": sha256(Path(liveqa) / QUESTIONS_XML),
-            "license": "CC BY 4.0 (MedQuAD and LiveQA-Med repositories)",
-            "medquad_answers_indexed": len(medquad_docs),
-            "medquad_answers_by_source": dict(sorted(Counter(
-                d["source_id"] for d in medquad_docs.values()).items())),
-            "liveqa_questions": len(questions), "judged_questions": len(qrels),
-            "qrels": qrels_stats,
-            "judged_answer_mapping_to_open_corpus": dict(mapping),
-            "exact_question_overlap_with_medquad": overlap,
-        },
-        "open": {}, "pool": {},
+    data = {
+        "medquad_commit": git_head(medquad), "liveqa_commit": git_head(liveqa),
+        "qrels_sha256": sha256(Path(qrels_dir) / QRELS_NAME),
+        "answers_csv_sha256": sha256(Path(qrels_dir) / ANSWERS_NAME),
+        "questions_xml_sha256": sha256(Path(liveqa) / QUESTIONS_XML),
+        "license": "CC BY 4.0 (MedQuAD and LiveQA-Med repositories)",
+        "medquad_answers_indexed": len(medquad_docs),
+        "medquad_answers_by_source": dict(sorted(Counter(
+            d["source_id"] for d in medquad_docs.values()).items())),
+        "liveqa_questions": len(questions), "judged_questions": len(qrels),
+        "qrels": qrels_stats,
+        "judged_answer_mapping_to_open_corpus": dict(mapping),
+        "exact_question_overlap_with_medquad": overlap,
     }
 
     open_questions = {}
@@ -211,7 +207,20 @@ def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max"):
                 in_corpus[target] = max(grade, in_corpus.get(target, grade))
         if any(g >= MIN_GRADE for g in in_corpus.values()):
             open_questions[qid] = in_corpus
-    report["data"]["open_questions_with_correct_answer_in_corpus"] = len(open_questions)
+    data["open_questions_with_correct_answer_in_corpus"] = len(open_questions)
+    return {"docs": medquad_docs, "pool_answers": pool_answers, "qrels": qrels,
+            "questions": questions, "open_questions": open_questions, "data": data}
+
+
+def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max"):
+    bench = build_benchmark(medquad, liveqa, qrels_dir, conflict_policy)
+    medquad_docs, pool_answers, qrels = bench["docs"], bench["pool_answers"], bench["qrels"]
+    questions, open_questions = bench["questions"], bench["open_questions"]
+    report = {
+        "status": "measured", "k": K, "min_grade_correct": MIN_GRADE,
+        "grades": GRADES, "bm25": {"k1": 1.5, "b": 0.75, "tuned": False},
+        "data": bench["data"], "open": {}, "pool": {},
+    }
 
     for field in ("question_and_answer", "answer"):
         index = BM25([{"id": d["id"], "text": doc_text(d["question"], d["answer"], field)}
