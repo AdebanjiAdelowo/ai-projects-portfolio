@@ -53,11 +53,17 @@ class SegmentationPipeline:
             self.model.load()
             self._loaded = True
 
+    def load(self) -> None:
+        """Load model weights now instead of on the first ``run`` call."""
+        self._ensure_loaded()
+
     def run(
         self,
         image_path: Union[str, Path, np.ndarray],
         save_outputs: bool = True,
         stem: Optional[str] = None,
+        mask_threshold: Optional[float] = None,
+        refine: Optional[bool] = None,
     ) -> PipelineResult:
         """Process a single image and return a PipelineResult.
 
@@ -65,8 +71,14 @@ class SegmentationPipeline:
             image_path: Path to input image or pre-loaded RGB array.
             save_outputs: Write mask + RGBA composite to output_dir.
             stem: Output filename stem (default: input file stem).
+            mask_threshold: Per-call override of ``self.mask_threshold``.
+            refine: Per-call override of ``self.refine``. Overrides leave the
+                pipeline unchanged, so a shared pipeline can serve callers
+                with different settings.
         """
         self._ensure_loaded()
+        threshold = self.mask_threshold if mask_threshold is None else mask_threshold
+        do_refine = self.refine if refine is None else refine
 
         if isinstance(image_path, (str, Path)):
             source = Path(image_path)
@@ -79,10 +91,10 @@ class SegmentationPipeline:
 
         raw_mask = self.model.predict(image)
 
-        if self.refine:
-            refined = refine_mask(raw_mask, threshold=self.mask_threshold)
+        if do_refine:
+            refined = refine_mask(raw_mask, threshold=threshold)
         else:
-            refined = (raw_mask >= self.mask_threshold).astype(np.float32)
+            refined = (raw_mask >= threshold).astype(np.float32)
 
         composite = make_composite(image, refined)
 

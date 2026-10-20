@@ -10,24 +10,29 @@ Example curl:
          --output result.png
 
 Swagger docs: http://localhost:8000/docs
+
+Environment variables:
+    SEGMENTATION_OUTPUT_DIR       where masks/composites are written
+                                  (default: <project>/outputs)
+    SEGMENTATION_MAX_CONCURRENCY  simultaneous inferences (default: 1)
 """
 
 from __future__ import annotations
 
 import io
+import os
 import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
 
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from src.data.io import load_image, save_mask, save_rgba
 from src.inference.pipeline import SegmentationPipeline, PipelineResult
 from src.models.birefnet import BiRefNetModel
 from src.models.u2net import U2NetModel
@@ -42,34 +47,84 @@ app = FastAPI(
     version="0.1.0",
 )
 
-OUTPUTS = Path("outputs")
-OUTPUTS.mkdir(exist_ok=True)
+# Anchored to the project, not the working directory, so importing the app
+# from another directory does not scatter output folders.
+OUTPUTS = Path(os.environ.get(
+    "SEGMENTATION_OUTPUT_DIR", Path(__file__).resolve().parents[1] / "outputs"))
+OUTPUTS.mkdir(parents=True, exist_ok=True)
 (OUTPUTS / "composites").mkdir(exist_ok=True)
 (OUTPUTS / "masks").mkdir(exist_ok=True)
 
 app.mount("/outputs", StaticFiles(directory=str(OUTPUTS)), name="outputs")
+
+ALLOWED_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+# A 10 MB PNG can decode to hundreds of megapixels; refuse before decoding.
+MAX_IMAGE_PIXELS = 40_000_000
 
 # ---------------------------------------------------------------------------
 # Model cache — lazy-loaded on first request, cached per model name
 # ---------------------------------------------------------------------------
 
 _pipelines: dict[str, SegmentationPipeline] = {}
-_pipeline_lock = threading.RLock()  # serializes lazy loading and mutable pipeline settings
+_pipeline_lock = threading.Lock()  # one thread constructs and loads a model at a time
+_inference_slots = threading.BoundedSemaphore(
+    max(1, int(os.environ.get("SEGMENTATION_MAX_CONCURRENCY", "1"))))
 
 
-def get_pipeline(model_name: str, threshold: float, refine: bool) -> SegmentationPipeline:
-    if model_name not in _pipelines:
-        if model_name == "birefnet":
-            model = BiRefNetModel(device="cpu")
-        elif model_name == "u2net":
-            model = U2NetModel(device="cpu")
-        else:
-            raise HTTPException(status_code=400, detail=f"Unknown model: {model_name}")
-        _pipelines[model_name] = SegmentationPipeline(model, output_dir=str(OUTPUTS), refine=refine)
-    pipe = _pipelines[model_name]
-    pipe.mask_threshold = threshold
-    pipe.refine = refine
-    return pipe
+def get_pipeline(model_name: str) -> SegmentationPipeline:
+    """Return a loaded pipeline, caching it only once loading succeeds."""
+    with _pipeline_lock:
+        if model_name not in _pipelines:
+            if model_name == "birefnet":
+                model = BiRefNetModel(device="cpu")
+            elif model_name == "u2net":
+                model = U2NetModel(device="cpu")
+            else:
+                raise HTTPException(status_code=400, detail=f"Unknown model: {model_name}")
+            pipeline = SegmentationPipeline(model, output_dir=str(OUTPUTS))
+            pipeline.load()
+            _pipelines[model_name] = pipeline
+        return _pipelines[model_name]
+
+
+async def _read_image(file: UploadFile) -> np.ndarray:
+    if file.content_type not in ALLOWED_CONTENT_TYPES:
+        raise HTTPException(status_code=415, detail="Unsupported image type.")
+    raw = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
+    try:
+        with Image.open(io.BytesIO(raw)) as pil_img:
+            width, height = pil_img.size
+            if width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image has too many pixels.")
+            return np.array(pil_img.convert("RGB"), dtype=np.uint8)
+    except HTTPException:
+        raise
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Could not decode image.") from exc
+
+
+def _segment(image: np.ndarray, model: str, threshold: float, refine: bool,
+             stem: str) -> PipelineResult:
+    """Blocking model work; runs in a worker thread, never on the event loop."""
+    pipeline = get_pipeline(model)
+    with _inference_slots:
+        return pipeline.run(image, save_outputs=True, stem=stem,
+                            mask_threshold=threshold, refine=refine)
+
+
+async def _run(image: np.ndarray, model: str, threshold: float, refine: bool):
+    stem = "upload_" + uuid.uuid4().hex
+    t0 = time.perf_counter()
+    try:
+        result = await run_in_threadpool(_segment, image, model, threshold, refine, stem)
+    except NotImplementedError as exc:
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
+    elapsed_ms = (time.perf_counter() - t0) * 1000
+    tag = result.model_name.lower()
+    return result, elapsed_ms, stem, f"composites/{stem}_{tag}.png", f"masks/{stem}_{tag}_mask.png"
 
 
 # ---------------------------------------------------------------------------
@@ -92,43 +147,24 @@ async def segment(
     """Remove background from a product image and return a transparent PNG.
 
     Returns the RGBA composite directly as a PNG file download.
-    Set `return_mask=true` to also get the raw mask in the JSON response.
+    Set `return_mask=true` to also get the mask's URL in the `X-Mask-Url` header.
     """
-    if file.content_type not in ("image/jpeg", "image/png", "image/webp"):
-        raise HTTPException(status_code=415, detail="Unsupported image type.")
+    image = await _read_image(file)
+    result, elapsed_ms, stem, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
 
-    raw = await file.read(10 * 1024 * 1024 + 1)
-    if len(raw) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
-    try:
-        pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
-        image = np.array(pil_img, dtype=np.uint8)
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not decode image: {exc}")
-
-    stem = "upload_" + uuid.uuid4().hex
-    t0 = time.perf_counter()
-    try:
-        with _pipeline_lock:
-            pipeline = get_pipeline(model, threshold, refine)
-            result: PipelineResult = pipeline.run(image, save_outputs=True, stem=stem)
-    except NotImplementedError as exc:
-        raise HTTPException(status_code=501, detail=str(exc))
-    elapsed_ms = (time.perf_counter() - t0) * 1000
-
-    rgba_path = OUTPUTS / "composites" / f"{stem}_{result.model_name.lower()}.png"
-    mask_path = OUTPUTS / "masks" / f"{stem}_{result.model_name.lower()}_mask.png"
-
+    headers = {
+        "X-Model": model,
+        "X-Processing-Ms": f"{elapsed_ms:.1f}",
+        "X-Image-Width": str(result.image.shape[1]),
+        "X-Image-Height": str(result.image.shape[0]),
+    }
+    if return_mask:
+        headers["X-Mask-Url"] = f"/outputs/{mask_rel}"
     return FileResponse(
-        path=str(rgba_path),
+        path=str(OUTPUTS / rgba_rel),
         media_type="image/png",
         filename=f"{stem}_nobg.png",
-        headers={
-            "X-Model": model,
-            "X-Processing-Ms": f"{elapsed_ms:.1f}",
-            "X-Image-Width": str(result.image.shape[1]),
-            "X-Image-Height": str(result.image.shape[0]),
-        },
+        headers=headers,
     )
 
 
@@ -144,33 +180,13 @@ async def segment_json(
     Useful when the caller wants to display results in a browser without
     downloading the file.
     """
-    if file.content_type not in ("image/jpeg", "image/png", "image/webp"):
-        raise HTTPException(status_code=415, detail="Unsupported image type.")
-
-    raw = await file.read(10 * 1024 * 1024 + 1)
-    if len(raw) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
-    try:
-        pil_img = Image.open(io.BytesIO(raw)).convert("RGB")
-        image = np.array(pil_img, dtype=np.uint8)
-    except (OSError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail="Could not decode image.") from exc
-    stem = "upload_" + uuid.uuid4().hex
-
-    t0 = time.perf_counter()
-    try:
-        with _pipeline_lock:
-            pipeline = get_pipeline(model, threshold, refine)
-            result = pipeline.run(image, save_outputs=True, stem=stem)
-    except NotImplementedError as exc:
-        raise HTTPException(status_code=501, detail=str(exc)) from exc
-    elapsed_ms = (time.perf_counter() - t0) * 1000
-
+    image = await _read_image(file)
+    result, elapsed_ms, _, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
     return JSONResponse({
         "model": model,
         "width": result.image.shape[1],
         "height": result.image.shape[0],
         "processing_ms": round(elapsed_ms, 1),
-        "rgba_url": f"/outputs/composites/{stem}_{result.model_name.lower()}.png",
-        "mask_url": f"/outputs/masks/{stem}_{result.model_name.lower()}_mask.png",
+        "rgba_url": f"/outputs/{rgba_rel}",
+        "mask_url": f"/outputs/{mask_rel}",
     })
