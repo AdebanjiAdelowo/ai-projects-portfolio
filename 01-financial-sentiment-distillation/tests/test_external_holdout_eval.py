@@ -92,3 +92,41 @@ def test_cli_reports_bootstrap_and_overlap(tmp_path):
     failed = subprocess.run([sys.executable, str(script), "--csv", str(data), "--training-texts",
                              str(train), "--output", str(out)], capture_output=True, text=True)
     assert failed.returncode != 0 and "also occur in training data" in failed.stderr
+
+
+def test_baseline_only_scoring_and_bootstrap():
+    rows = [{"id": str(i), "text": f"sentence {i}", "label": i % 3, "baseline_pred": i % 3 if i % 4 else 2}
+            for i in range(40)]
+    result = mod.evaluate(rows)
+    assert result["status"] == "measured_baseline_only"
+    assert result["student"].startswith("not_run")
+    y, base, student = mod.paired_labels(rows)
+    assert student is None
+    ci = mod.bootstrap_single(y, base, n_resamples=200)
+    assert ci["accuracy_ci"][0] <= result["baseline"]["accuracy"] <= ci["accuracy_ci"][1]
+
+
+def _predict_module():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "predict_sentiment.py"
+    predict_spec = importlib.util.spec_from_file_location("predict_sentiment", script)
+    module = importlib.util.module_from_spec(predict_spec)
+    predict_spec.loader.exec_module(module)
+    return module
+
+
+def test_model_labels_are_mapped_by_name_not_index():
+    predict = _predict_module()
+
+    class Config:
+        id2label = {0: "Neutral", 1: "Positive", 2: "Negative"}
+
+    assert predict.model_to_project(Config()) == {0: 2, 1: 0, 2: 1}
+    Config.id2label = {0: "bullish", 1: "bearish", 2: "neutral"}
+    with pytest.raises(ValueError, match="not positive/negative/neutral"):
+        predict.model_to_project(Config())
+
+
+def test_twitter_label_map_matches_project_convention():
+    predict = _predict_module()
+    # Bearish -> negative (1), Bullish -> positive (0), Neutral -> neutral (2)
+    assert predict.LABEL_MAPS["twitter-fin"] == {0: 1, 1: 0, 2: 2}

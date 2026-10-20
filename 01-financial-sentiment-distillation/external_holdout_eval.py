@@ -1,9 +1,10 @@
 """Offline paired sentiment evaluation on an independently collected test set.
 
-Input CSV columns: id,text,label,baseline_pred,student_pred
+Input CSV columns: id,text,label,baseline_pred[,student_pred]
 Labels and predictions must use the same class convention: 0=positive,
 1=negative, 2=neutral. Do not reuse Financial PhraseBank samples for an
-external evaluation of ProsusAI/finbert.
+external evaluation of ProsusAI/finbert. Without a student_pred column the
+baseline alone is scored (with a bootstrap CI) and the comparison is not run.
 """
 import argparse
 import csv
@@ -48,6 +49,7 @@ def paired_labels(rows):
     rows = list(rows)
     if not rows:
         raise ValueError("Empty test set")
+    has_student = all(str(row.get("student_pred", "")).strip() != "" for row in rows)
     ids, fingerprints = set(), set()
     y, base, student = [], [], []
     for row in rows:
@@ -59,18 +61,22 @@ def paired_labels(rows):
             raise ValueError("Duplicate test text")
         ids.add(identifier)
         fingerprints.add(digest)
-        labels = [int(row[key]) for key in ("label", "baseline_pred", "student_pred")]
+        keys = ("label", "baseline_pred", "student_pred") if has_student else ("label", "baseline_pred")
+        labels = [int(row[key]) for key in keys]
         if any(value not in LABELS for value in labels):
             raise ValueError("Expected class IDs 0, 1 or 2")
-        truth, b, s = labels
+        truth, b, s = (*labels, None) if not has_student else labels
         y.append(truth)
         base.append(b)
         student.append(s)
-    return y, base, student
+    return y, base, (student if has_student else None)
 
 
 def evaluate(rows):
     y, base, student = paired_labels(rows)
+    if student is None:
+        return {"status": "measured_baseline_only", "n": len(y), "baseline": _metrics(y, base),
+                "student": "not_run: no student_pred column"}
     base_metrics, student_metrics = _metrics(y, base), _metrics(y, student)
     only_base = sum(b == t != s for t, b, s in zip(y, base, student))
     only_student = sum(s == t != b for t, b, s in zip(y, base, student))
@@ -117,6 +123,25 @@ def paired_bootstrap(y, base, student, n_resamples=2000, seed=0, alpha=0.05):
             "seed": seed, "confidence": 1 - alpha,
             "accuracy_delta_ci": interval(deltas["accuracy"]),
             "macro_f1_delta_ci": interval(deltas["macro_f1"])}
+
+
+def bootstrap_single(y, predictions, n_resamples=2000, seed=0, alpha=0.05):
+    """Percentile CIs for one model's accuracy and macro-F1, resampling examples."""
+    rng = random.Random(seed)
+    n = len(y)
+    values = {"accuracy": [], "macro_f1": []}
+    for _ in range(n_resamples):
+        idx = [rng.randrange(n) for _ in range(n)]
+        m = _metrics([y[i] for i in idx], [predictions[i] for i in idx])
+        for key in values:
+            values[key].append(m[key])
+
+    def interval(v):
+        v = sorted(v)
+        return [v[int(math.floor(alpha / 2 * (len(v) - 1)))], v[int(math.ceil((1 - alpha / 2) * (len(v) - 1)))]]
+
+    return {"method": "percentile_bootstrap", "n_resamples": n_resamples, "seed": seed,
+            "accuracy_ci": interval(values["accuracy"]), "macro_f1_ci": interval(values["macro_f1"])}
 
 
 def check_training_overlap(rows, training_texts):
@@ -167,7 +192,10 @@ def main():
             rows, [t for p in args.training_texts for t in read_training_texts(p)])
     result = evaluate(rows)
     if args.bootstrap:
-        result["bootstrap"] = paired_bootstrap(*paired_labels(rows), args.bootstrap, args.seed)
+        y, base, student = paired_labels(rows)
+        result["bootstrap"] = (paired_bootstrap(y, base, student, args.bootstrap, args.seed)
+                               if student is not None else
+                               {"baseline": bootstrap_single(y, base, args.bootstrap, args.seed)})
     result["training_overlap_check"] = overlap or "not_run"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")

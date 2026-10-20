@@ -58,6 +58,34 @@ Measured on the `financial_phrasebank` test split (453 sentences), from the save
 
 **Likely test-set overlap.** `ProsusAI/finbert` was fine-tuned on the Financial PhraseBank, and the 453-sentence test split here is a random 20% of that dataset's `sentences_allagree` subset, so most test sentences were probably seen during the baseline's fine-tuning (the model's exact training split is not reproduced here). If so, the pruned and distilled models inherit that exposure through the baseline weights and the distillation targets. The absolute accuracies are therefore optimistic and are not an independent test; the finding is the relative effect of the compression steps (layer dropping 97.57% to 61.81%, distillation back to 96.91%) on the same split. An independent evaluation would need a baseline fine-tuned only on this project's training split, or test data outside the Financial PhraseBank.
 
+**External held-out check of the baseline (measured 2026-10-20, CPU).** `ProsusAI/finbert`
+(revision `4556d13`) was scored on the 2,388-tweet validation file of
+[`zeroshot/twitter-financial-news-sentiment`](https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment)
+(MIT, revision `ccbe24d`), finance tweets from a different source and period than the PhraseBank.
+None of them occurs in the project's PhraseBank training data after text normalization, and there
+are no duplicates within the set. The dataset's Bearish/Bullish/Neutral labels describe market
+direction, which is close to but not the same as negative/positive/neutral sentiment.
+
+| Model on external tweets (n = 2,388) | Accuracy | Macro-F1 |
+|---|---|---|
+| Always "neutral" | 0.656 | 0.264 |
+| Baseline FinBERT | 0.725 [0.707, 0.742] | 0.668 [0.646, 0.689] |
+| Distilled student | not run (checkpoint not available; needs the GPU job) | not run |
+
+95% bootstrap intervals over tweets (2,000 resamples). Per-class F1: positive 0.60, negative 0.60,
+neutral 0.80. Against the 97.57% in-domain figure, this is the size of the gap the overlap caveat
+above warns about, and it is the number to compare a distilled student against
+(`results/results_external_twitter_finbert_v1.json`). Reproduce:
+
+```bash
+curl -L -o sent_valid.csv https://huggingface.co/datasets/zeroshot/twitter-financial-news-sentiment/resolve/ccbe24de388e287beb92dd393a335c376b350ac3/sent_valid.csv
+python scripts/predict_sentiment.py --csv sent_valid.csv --label-map twitter-fin \
+  --model ProsusAI/finbert --model-revision 4556d13015211d73dccd3fdd39d39232506f3e43 \
+  [--student-model distilled_model/] --output outputs/twitter_valid.csv
+python external_holdout_eval.py --csv outputs/twitter_valid.csv \
+  --training-texts phrasebank_allagree.csv --output outputs/twitter_valid_eval.json
+```
+
 The distilled result comes from a single distillation epoch: `03_Knowledge_Distillation.ipynb` uses 1 epoch on CPU and 3 on a GPU, and the saved run used 1.
 
 Dropping 3 encoder layers cuts accuracy sharply (97.57% to 61.81%); distillation recovers nearly all of it (96.91%, 0.66pp below the uncompressed baseline) while keeping the ~19% reduction in parameters and model size. Head pruning alone (zeroing low-importance attention heads without removing them structurally) does not reduce parameter count or size, only the layer-dropping step does.
