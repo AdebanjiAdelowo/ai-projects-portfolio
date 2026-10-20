@@ -1,6 +1,12 @@
-langchain>=0.2.0
+# The notebook uses LangChain >= 1.0 APIs (langchain.agents.create_agent) and the
+# legacy retrieval chains that moved to langchain-classic.
+langchain>=1.0
+langchain-classic>=1.0
+langchain-community>=0.3
+langchain-chroma>=0.2
+langchain-text-splitters>=0.3
 langchain-openai>=0.1.0
-langchainhub>=0.1.20
+langgraph>=1.0
 chromadb>=0.5.0
 datasets>=2.20.0
 openai>=1.0.0
