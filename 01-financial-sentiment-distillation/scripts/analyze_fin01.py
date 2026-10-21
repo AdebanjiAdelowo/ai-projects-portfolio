@@ -28,10 +28,19 @@ COMPARISONS = (("distilled_student", "teacher"), ("distilled_student", "layer_dr
 
 def read_predictions(path):
     with open(path, newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        columns = reader.fieldnames or []
+        if len(columns) != len(set(columns)) or not {"id", "label"} <= set(columns):
+            raise ValueError("Prediction CSV needs unique columns including id and label")
+        rows = list(reader)
     if not rows:
         raise ValueError(f"No rows in {path}")
     models = [c for c in rows[0] if c not in ("id", "text", "label")]
+    if not models:
+        raise ValueError("Prediction CSV contains no model predictions")
+    ids = [r["id"] for r in rows]
+    if any(not identifier or not identifier.strip() for identifier in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Prediction CSV needs nonempty, unique example IDs")
     labels = [int(r["label"]) for r in rows]
     predictions = {m: [int(r[m]) for r in rows] for m in models}
     for values in (labels, *predictions.values()):
@@ -49,6 +58,10 @@ def confusion(labels, predictions):
 
 
 def analyse_split(labels, predictions, n_resamples, seed):
+    if not labels or not predictions or n_resamples < 1:
+        raise ValueError("Nonempty labels, model predictions and positive bootstrap count required")
+    if any(len(values) != len(labels) for values in predictions.values()):
+        raise ValueError("Every model must predict every example")
     out = {"n": len(labels), "class_order": [CLASS_NAMES[c] for c in LABELS],
            "class_support": {CLASS_NAMES[c]: labels.count(c) for c in LABELS}, "models": {}, "paired": {}}
     for name, preds in predictions.items():
@@ -84,6 +97,14 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.bootstrap < 1:
+        parser.error("--bootstrap must be positive")
+    sources = [args.run_dir / name for name in
+               ("test_predictions.csv", "external_predictions.csv", "fin01_report.json")]
+    if args.output.resolve() in {p.resolve() for p in sources}:
+        parser.error("Output must not overwrite a prediction file or run report")
+    if not any(p.exists() for p in sources[:2]):
+        parser.error("No prediction files found in --run-dir")
     report = {"run_dir": str(args.run_dir), "bootstrap": {"n_resamples": args.bootstrap, "seed": args.seed,
                                                           "method": "percentile, resampling examples"}}
     for split, filename in (("in_domain_phrasebank_test", "test_predictions.csv"),

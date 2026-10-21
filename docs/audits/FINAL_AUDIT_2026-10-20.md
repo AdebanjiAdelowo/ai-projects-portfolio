@@ -139,7 +139,7 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 - [x] Dataset provenance, licences and hashes recorded for every dataset used
 - [x] Measured results separated from pending ones in READMEs and this report
 - [x] GPU jobs prepared with launcher, pinned data, approval gate and recovery instructions
-- [ ] At least one hosted GPU smoke run (FIN-01 recommended) to move a job to GPU_READY
+- [x] FIN-01 hosted GPU smoke and full run recorded; see `FIN01_RESULTS_2026-10-20.md` (single seed; additional experiments require approval)
 - [ ] Owner decision on licensed image data for projects 08 and 09
 - [ ] Owner decision on API-based evaluations (02, 04, 05 generation)
 - [ ] Owner review of README wording changes, then approval to merge (not to be merged without it)

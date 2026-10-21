@@ -3,10 +3,10 @@
 > **Update 2026-10-20.** Executable entry points, a single launcher for Kaggle/Colab/Lightning
 > (`gpu_jobs/run_job.sh`, `gpu_jobs/gpu_job_launcher.ipynb`), pinned and hash-checked data
 > downloads, per-job requirements and an approval gate now exist. See `gpu_jobs/README.md` and
-> `docs/audits/gpu_jobs.json` (schema v2), which supersede the readiness column below. Still no
-> GPU job has run.
+> `docs/audits/gpu_jobs.json` (schema v2), which supersede the readiness column below. FIN-01 has completed an approved
+> Kaggle T4 smoke run and full run; see `FIN01_RESULTS_2026-10-20.md`.
 
-**Status: PREPARED / NOT RUN.** No cloud jobs, GPU training, GPU inference, checkpoints, or held-out scores have been produced by this document. Work from `audit/nine-projects-2026-10`, not `main`. Do not run heavy training on the local Mac.
+**Status (2026-10-21): FIN-01 FULL RUN RECORDED; other GPU jobs remain pending.** FIN-01 results and limitations are recorded in `FIN01_RESULTS_2026-10-20.md`; further GPU work requires owner approval. Work from `audit/nine-projects-2026-10`, not `main`. Do not run heavy training on the local Mac.
 
 ## GPU workload inventory (all nine projects)
 
