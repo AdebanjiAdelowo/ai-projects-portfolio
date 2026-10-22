@@ -1,0 +1,77 @@
+"""Paired experiment integrity; all fixtures are explicit synthetic predictions."""
+import csv
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('fin01_ablation', ROOT / 'scripts/run_ablation.py')
+ablation = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ablation)
+
+
+@pytest.fixture
+def experiment(tmp_path):
+    protocol = json.loads(ablation.DEFAULT_PROTOCOL.read_text())
+    for seed in protocol['training_seeds']:
+        for arm, alpha in protocol['arms'].items():
+            out = tmp_path / f'seed{seed}_{arm}'
+            out.mkdir()
+            y = [0, 1, 2] * 4
+            pred = list(y)
+            if arm == 'ce':
+                pred[seed % len(y)] = (pred[seed % len(y)] + 1) % 3
+            metrics = ablation._metrics(y, pred)
+            report = {'hyperparameters': {k: protocol[k] for k in ('epochs', 'batch_size', 'lr', 'temperature')},
+                      'split_seed': 42, 'dropped_layers': [0, 1, 11], 'teacher_revision': protocol['teacher_revision'],
+                      'teacher': protocol['teacher'], 'deterministic_algorithms': True,
+                      'splits': {'train': {'n': 24, 'sha256': 'fixed'}},
+                      'best_epoch_by_validation': {'epoch': 2, 'val_macro_f1': .9},
+                      'models': {'distilled_student': {'test': metrics, 'external': metrics}}}
+            report['hyperparameters'].update(seed=seed, alpha=alpha)
+            (out / 'fin01_report.json').write_text(json.dumps(report))
+            for name in ('test_predictions.csv', 'external_predictions.csv'):
+                with (out / name).open('w', newline='') as handle:
+                    writer = csv.writer(handle)
+                    writer.writerow(['id', 'text', 'label', 'teacher', 'distilled_student'])
+                    for i, label in enumerate(y):
+                        writer.writerow([str(i), 'fixture', label, label, pred[i]])
+    return protocol, tmp_path
+
+
+def test_paired_summary_and_text_free_predictions(experiment):
+    protocol, out = experiment
+    summary = ablation.summarize(protocol, out)
+    primary = summary['summary']['external']['macro_f1']
+    assert primary['mean_paired_delta'] > 0
+    assert primary['n_seeds'] == 3 and primary['paired_seed_t_ci95'] is not None
+    compact = json.loads((out / 'compact_predictions.json').read_text())
+    assert len(compact) == 6
+    assert all('text' not in row for arm in compact.values() for rows in arm.values() for row in rows)
+
+
+@pytest.mark.parametrize('change', ['split', 'seed', 'alpha', 'metrics'])
+def test_mismatched_protocol_or_metrics_rejected(experiment, change):
+    protocol, out = experiment
+    path = out / 'seed43_ce/fin01_report.json'
+    report = json.loads(path.read_text())
+    if change == 'split':
+        report['splits']['train']['sha256'] = 'changed'
+    elif change in ('seed', 'alpha'):
+        report['hyperparameters'][change] = -1
+    else:
+        report['models']['distilled_student']['external']['macro_f1'] = 0
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError):
+        ablation.summarize(protocol, out)
+
+
+def test_changed_examples_between_seeds_rejected(experiment):
+    protocol, out = experiment
+    for arm in ('kd', 'ce'):
+        path = out / f'seed44_{arm}/external_predictions.csv'
+        path.write_text(path.read_text().replace('0,fixture', 'different,fixture', 1))
+    with pytest.raises(ValueError, match='identical examples'):
+        ablation.summarize(protocol, out)

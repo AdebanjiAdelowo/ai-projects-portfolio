@@ -32,6 +32,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import random
 import shutil
 import statistics
@@ -197,6 +198,8 @@ def score(y, predictions):
 
 def kd_loss(student_logits, teacher_logits, labels, T, alpha):
     import torch.nn.functional as F
+    if alpha == 0:
+        return F.cross_entropy(student_logits, labels)
     soft = F.kl_div(F.log_softmax(student_logits / T, dim=-1), F.softmax(teacher_logits / T, dim=-1),
                     reduction="batchmean") * T ** 2
     return alpha * soft + (1 - alpha) * F.cross_entropy(student_logits, labels)
@@ -225,11 +228,20 @@ def main(argv=None):
     parser.add_argument("--temperature", type=float, default=3.0)
     parser.add_argument("--alpha", type=float, default=0.7)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--split-seed", type=int,
+                        help="Fixed data split independent of the training seed (defaults to --seed)")
+    parser.add_argument("--deterministic", action="store_true")
+    parser.add_argument("--skip-latency", action="store_true",
+                        help="Skip repeated latency/serialization benchmarks for statistical ablations")
     parser.add_argument("--external-csv", type=Path)
     parser.add_argument("--external-label-map", default="twitter-fin")
     parser.add_argument("--max-train-examples", type=int, help="Smoke tests only")
     parser.add_argument("--max-eval-examples", type=int, help="Smoke tests only")
     args = parser.parse_args(argv)
+    if not 0 <= args.alpha <= 1 or args.temperature <= 0 or args.epochs < 1:
+        parser.error("Require alpha in [0,1], positive temperature and at least one epoch")
+    if args.deterministic:
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
     import torch
     from torch.optim import AdamW
@@ -237,13 +249,19 @@ def main(argv=None):
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     seed_everything(args.seed)
+    if args.deterministic:
+        torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
     device = "cuda" if torch.cuda.is_available() else "cpu"
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     texts, labels = load_phrasebank(args.phrasebank_zip)
     # Every PhraseBank sentence, for external_holdout_eval.py --training-texts overlap checks.
     (out / "phrasebank_allagree_sentences.txt").write_text("\n".join(texts) + "\n", encoding="utf-8")
-    splits = make_splits(texts, labels, args.seed)
+    split_seed = args.seed if args.split_seed is None else args.split_seed
+    splits = make_splits(texts, labels, split_seed)
     if args.max_train_examples:
         splits["train"] = tuple(x[:args.max_train_examples] for x in splits["train"])
     if args.max_eval_examples:
@@ -274,6 +292,10 @@ def main(argv=None):
     student = make_student()
 
     _, teacher_train_logits, _ = predict(teacher, tokenizer, list(train_t), device)
+    # Use exactly the same training RNG stream in matched KD and CE runs even
+    # when model construction or teacher caching consumed random numbers.
+    if args.deterministic:
+        seed_everything(args.seed)
     optimizer = AdamW(student.parameters(), lr=args.lr, weight_decay=0.01)
     steps_per_epoch = math.ceil(len(train_t) / args.batch_size)
     scheduler = LinearLR(optimizer, start_factor=1.0, end_factor=0.1,
@@ -287,6 +309,8 @@ def main(argv=None):
         scheduler.load_state_dict(state["scheduler"])
         random.setstate(state["python_rng"])
         torch.set_rng_state(state["torch_rng"])
+        if torch.cuda.is_available() and state.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all(state["cuda_rng"])
         history, best, start_epoch = state["history"], state["best"], state["epoch"]
         print(f"Resumed after epoch {start_epoch}")
 
@@ -322,6 +346,7 @@ def main(argv=None):
         torch.save({"student": student.state_dict(), "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(), "python_rng": random.getstate(),
                     "torch_rng": torch.get_rng_state(), "history": history, "best": best,
+                    "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
                     "epoch": epoch + 1}, state_path)
 
     # Final, single evaluation on the test split (and the external set, if given).
@@ -334,6 +359,7 @@ def main(argv=None):
               "splits": {k: {"n": len(v[0]), "sha256": split_digest(list(v[0]))} for k, v in splits.items()},
               "dropped_layers": dropped, "hyperparameters": {k: getattr(args, k) for k in (
                   "n_drop", "epochs", "batch_size", "lr", "temperature", "alpha", "seed")},
+              "split_seed": split_seed, "deterministic_algorithms": args.deterministic,
               "history": history, "best_epoch_by_validation": best,
               "test_overlap_caveat": "PhraseBank test sentences were likely in ProsusAI/finbert's own "
                                      "fine-tuning data; use the external results for generalisation.",
@@ -346,10 +372,11 @@ def main(argv=None):
                                   "ms_per_sample_first_pass_unwarmed": round(ms, 3), **model_stats(model)}
     write_predictions(out / "test_predictions.csv", list(test_t), list(test_y), test_predictions, "test")
     latency_texts = list(test_t)[:256]
-    for name, model in models.items():
-        report["models"][name]["latency"] = benchmark_latency(model, tokenizer, latency_texts, device)
-        report["models"][name]["disk_mb_safetensors"] = disk_size_mb(
-            model, out / "best_student" if name == "distilled_student" else None)
+    if not args.skip_latency:
+        for name, model in models.items():
+            report["models"][name]["latency"] = benchmark_latency(model, tokenizer, latency_texts, device)
+            report["models"][name]["disk_mb_safetensors"] = disk_size_mb(
+                model, out / "best_student" if name == "distilled_student" else None)
     if args.external_csv:
         ext_t, ext_y = load_external(args.external_csv, args.external_label_map)
         paired = {name: predict(model, tokenizer, ext_t, device)[0] for name, model in models.items()}
