@@ -1,6 +1,6 @@
 {
   "experiment": "FIN-01-KD-vs-CE-v1",
-  "status": "queued",
+  "status": "bootstrap_failed_before_training",
   "date": "2026-10-22",
   "authorization": "Owner requested KD versus ordinary fine-tuning and then continuation; six sequential runs, 30-minute kernel cap announced before launch.",
   "source": {
@@ -33,5 +33,15 @@
     "ablation_integrity_tests_passed": 7,
     "cpu_smoke": "KD and CE each passed on 32 train / 16 validation examples; same split hashes",
     "independent_verifier": "recalculates seed-level scores, paired differences and t intervals from text-free predictions"
-  }
+  },
+  "attempts": [
+    {
+      "version": 1,
+      "status": "failed_before_training",
+      "cause": "Kaggle automatically extracted source.tar.gz during dataset ingestion; bootstrap could not verify the missing archive",
+      "training_runs_started": 0,
+      "quota_after_gpu_hours": 10.18,
+      "approximate_quota_used_hours": 0.01
+    }
+  ]
 }

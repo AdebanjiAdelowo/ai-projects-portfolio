@@ -1,6 +1,6 @@
 """Kaggle bootstrap for the owner-approved FIN-01 three-seed KD/CE comparison.
 
-Mount a private source dataset containing source.tar.gz and source-metadata.json
+Mount a private source dataset containing source.bundle and source-metadata.json
 (source commit + sha256). The exact code and experiment protocol are archived
 before training starts. This script never installs or runs on the local Mac.
 """
@@ -17,8 +17,7 @@ from pathlib import Path
 WORK = Path('/kaggle/working')
 META = WORK / 'ablation_meta'
 OUT = WORK / 'ablation_results'
-META.mkdir(parents=True, exist_ok=True)
-started = time.monotonic()
+KERNEL_TIMEOUT_SECONDS = 1760  # first failed bootstrap consumed ~0.01 GPU-h
 
 
 def run(command, **kwargs):
@@ -34,7 +33,23 @@ def digest(path):
     return h.hexdigest()
 
 
+def extract_source(metadata_path, repo):
+    source = json.loads(metadata_path.read_text())
+    name = source.get('archive_name', 'source.bundle')
+    if Path(name).name != name:
+        raise ValueError('Source archive must be next to its metadata')
+    archive = metadata_path.parent / name
+    if digest(archive) != source['sha256']:
+        raise RuntimeError('Source archive SHA-256 mismatch')
+    repo.mkdir()
+    with tarfile.open(archive, 'r:gz') as handle:
+        handle.extractall(repo, filter='data')
+    return source
+
+
 def main():
+    started = time.monotonic()
+    META.mkdir(parents=True, exist_ok=True)
     import torch
     if not torch.cuda.is_available() or 'T4' not in torch.cuda.get_device_name(0):
         raise RuntimeError('This approved job requires a Tesla T4')
@@ -49,15 +64,12 @@ def main():
     sources = list(Path('/kaggle/input').rglob('source-metadata.json'))
     if len(sources) != 1:
         raise RuntimeError('Expected exactly one private source archive')
-    source = json.loads(sources[0].read_text())
-    archive = sources[0].parent / 'source.tar.gz'
-    if digest(archive) != source['sha256']:
-        raise RuntimeError('Source archive SHA-256 mismatch')
-    shutil.copy2(sources[0], META / 'source-metadata.json')
+    # Kaggle automatically expands files named .tar.gz during dataset ingestion.
+    # Keep the tar.gz payload under an opaque suffix so its exact bytes can be
+    # hashed before extraction (tarfile detects the compression from the bytes).
     repo = WORK / 'repo'
-    repo.mkdir()
-    with tarfile.open(archive, 'r:gz') as handle:
-        handle.extractall(repo, filter='data')
+    source = extract_source(sources[0], repo)
+    shutil.copy2(sources[0], META / 'source-metadata.json')
     protocol = repo / 'gpu_jobs/experiments/fin01_kd_vs_ce_v1.json'
     shutil.copy2(protocol, META / 'protocol.json')
     project = repo / '01-financial-sentiment-distillation'
@@ -68,7 +80,7 @@ def main():
     data = WORK / 'data'
     run(['bash', str(repo / 'gpu_jobs/fetch_data.sh'), 'FIN-01', str(data)], timeout=90)
     # Total launch budget remains bounded even if package installation/downloads are slow.
-    remaining = min(1560, 1740 - (time.monotonic() - started))
+    remaining = min(1560, KERNEL_TIMEOUT_SECONDS - 60 - (time.monotonic() - started))
     env = {**os.environ, 'CUBLAS_WORKSPACE_CONFIG': ':4096:8', 'TOKENIZERS_PARALLELISM': 'false',
            'CUDA_VISIBLE_DEVICES': '0'}
     monitor = subprocess.Popen(['nvidia-smi', '--query-gpu=timestamp,index,memory.used,utilization.gpu',
@@ -92,7 +104,7 @@ def main():
     finally:
         monitor.terminate()
         summary = {'exit_code': code, 'elapsed_seconds': time.monotonic() - started,
-                   'source': source, 'budget_seconds': 1800,
+                   'source': source, 'budget_seconds': KERNEL_TIMEOUT_SECONDS,
                    'status': 'complete' if code == 0 else 'failed_or_incomplete'}
         (META / 'execution.json').write_text(json.dumps(summary, indent=2))
         artifacts = {str(p.relative_to(WORK)): {'sha256': digest(p), 'bytes': p.stat().st_size}

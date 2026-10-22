@@ -89,3 +89,26 @@ def test_independent_artifact_reanalysis(experiment):
     summary['summary']['external']['macro_f1']['mean_paired_delta'] += .01
     with pytest.raises(ValueError, match='Aggregate mismatch'):
         verifier.verify(summary, compact)
+
+
+def test_kaggle_opaque_bundle_keeps_verifiable_archive(tmp_path):
+    import hashlib
+    import io
+    import tarfile
+    spec = importlib.util.spec_from_file_location('kaggle_fin01', ROOT.parent / 'gpu_jobs/kaggle_ablation.py')
+    bootstrap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bootstrap)
+    archive = tmp_path / 'source.bundle'
+    with tarfile.open(archive, 'w:gz') as handle:
+        data = b'frozen source'
+        info = tarfile.TarInfo('gpu_jobs/protocol.txt')
+        info.size = len(data)
+        handle.addfile(info, io.BytesIO(data))
+    metadata = tmp_path / 'source-metadata.json'
+    metadata.write_text(json.dumps({'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                                    'archive_name': 'source.bundle'}))
+    bootstrap.extract_source(metadata, tmp_path / 'repo')
+    assert (tmp_path / 'repo/gpu_jobs/protocol.txt').read_bytes() == data
+    archive.write_bytes(archive.read_bytes() + b'corrupt')
+    with pytest.raises(RuntimeError, match='SHA-256 mismatch'):
+        bootstrap.extract_source(metadata, tmp_path / 'other')
