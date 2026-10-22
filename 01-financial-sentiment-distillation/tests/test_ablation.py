@@ -75,3 +75,17 @@ def test_changed_examples_between_seeds_rejected(experiment):
         path.write_text(path.read_text().replace('0,fixture', 'different,fixture', 1))
     with pytest.raises(ValueError, match='identical examples'):
         ablation.summarize(protocol, out)
+
+
+def test_independent_artifact_reanalysis(experiment):
+    spec = importlib.util.spec_from_file_location('verify_fin01_ablation', ROOT / 'scripts/verify_ablation.py')
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    protocol, out = experiment
+    summary = ablation.summarize(protocol, out)
+    compact = json.loads((out / 'compact_predictions.json').read_text())
+    checked = verifier.verify(summary, compact)
+    assert checked['status'] == 'verified' and checked['examples']['external'] == 12
+    summary['summary']['external']['macro_f1']['mean_paired_delta'] += .01
+    with pytest.raises(ValueError, match='Aggregate mismatch'):
+        verifier.verify(summary, compact)

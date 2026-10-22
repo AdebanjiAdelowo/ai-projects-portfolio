@@ -1,0 +1,37 @@
+{
+  "experiment": "FIN-01-KD-vs-CE-v1",
+  "status": "queued",
+  "date": "2026-10-22",
+  "authorization": "Owner requested KD versus ordinary fine-tuning and then continuation; six sequential runs, 30-minute kernel cap announced before launch.",
+  "source": {
+    "commit": "e17a61a8229714d7cd275f036f32e2a6d4e72400",
+    "sha256": "5484a4889d079b56d1c5d87966b12e25b1b6dc4d7861f381110cd32f275dc8db"
+  },
+  "kernel": {
+    "id": "adebanjiadelowo/fin01-kd-vs-ce-e17a61a",
+    "version": 1,
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/fin01-kd-vs-ce-e17a61a",
+    "private": true
+  },
+  "protocol": "gpu_jobs/experiments/fin01_kd_vs_ce_v1.json",
+  "ci": "https://github.com/AdebanjiAdelowo/ai-projects-portfolio/actions/runs/39782537661",
+  "results": null,
+  "quota_before": {
+    "used_gpu_hours": 10.17,
+    "remaining_gpu_hours": 19.83,
+    "total_gpu_hours": 30.0
+  },
+  "metadata_verified": {
+    "private": true,
+    "enable_gpu": true,
+    "machine_shape": "NvidiaTeslaT4",
+    "source_dataset": "adebanjiadelowo/ai-portfolio-kdce-e17a61a"
+  },
+  "offline_checks": {
+    "cpu_suite_passed": 263,
+    "expected_skip": 1,
+    "ablation_integrity_tests_passed": 7,
+    "cpu_smoke": "KD and CE each passed on 32 train / 16 validation examples; same split hashes",
+    "independent_verifier": "recalculates seed-level scores, paired differences and t intervals from text-free predictions"
+  }
+}
