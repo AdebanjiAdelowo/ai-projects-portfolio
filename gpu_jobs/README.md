@@ -1,6 +1,6 @@
 # Hosted GPU jobs
 
-**Status:** FIN-01 passed a hosted smoke run and one approved full run on a Kaggle T4 on 2026-10-20 (258 s, 0.07 GPU-h, peak 3.1 GiB; results in `docs/audits/FIN01_RESULTS_2026-10-20.md`). No other job has run on a GPU. "CPU-smoke-tested" means the
+**Status:** FIN-01 passed a hosted smoke run and one approved full run on a Kaggle T4 on 2026-10-20 (258 s, 0.07 GPU-h, peak 3.1 GiB; results in `docs/audits/FIN01_RESULTS_2026-10-20.md`). The matched three-seed KD/CE ablation also completed on 2026-10-22 in 634.56 seconds, peak 3,503 MiB; no demonstrated KD advantage (see `docs/audits/FIN01_KD_VS_CE_RESULTS_2026-10-22.md`). No other project has run on a GPU as part of this audit. "CPU-smoke-tested" means the
 job's code path ran end to end on CPU with a tiny model or a handful of examples, not that it
 works on a given GPU host. A job becomes GPU-READY only after a hosted smoke run succeeds.
 

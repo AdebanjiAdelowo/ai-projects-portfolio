@@ -80,8 +80,15 @@ external tweets each scored once. Details are in
   figures should not be read as generalisation.
 - **Size and speed:** the student is 19.4% smaller and 1.46× faster at batch 32 (1.27× at
   batch 1) on a T4.
-- **Not established:** this is a single seed. The no-KD comparator was not retrained, so it is
-  not yet shown that KD beats plain fine-tuning of the same 9-layer model.
+**Matched KD versus ordinary fine-tuning.** Across training seeds 42, 43 and 44,
+using the same fixed splits, initialization, three-epoch budget and validation
+selection, external macro-F1 averaged **0.6595 with KD** and **0.6626 with
+cross-entropy-only fine-tuning**. The paired KD-minus-CE difference was
+−0.0032, with a 95% seed-based interval of [−0.0233, +0.0169]. This experiment
+shows no demonstrated KD advantage; it does not establish equivalence. The
+interval measures training-seed variation on this fixed dataset. See the
+[matched comparison](../docs/audits/FIN01_KD_VS_CE_RESULTS_2026-10-22.md) for
+all six results, protocol and limitations.
 
  `ProsusAI/finbert`
 (revision `4556d13`) was scored on the 2,388-tweet validation file of

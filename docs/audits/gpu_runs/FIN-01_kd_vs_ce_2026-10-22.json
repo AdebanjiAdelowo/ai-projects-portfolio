@@ -1,21 +1,82 @@
 {
   "experiment": "FIN-01-KD-vs-CE-v1",
-  "status": "bootstrap_failed_before_training",
+  "status": "complete_verified",
   "date": "2026-10-22",
   "authorization": "Owner requested KD versus ordinary fine-tuning and then continuation; six sequential runs, 30-minute kernel cap announced before launch.",
   "source": {
-    "commit": "e17a61a8229714d7cd275f036f32e2a6d4e72400",
-    "sha256": "5484a4889d079b56d1c5d87966b12e25b1b6dc4d7861f381110cd32f275dc8db"
+    "commit": "b86d98f540784510fdb1fe73a99a33ba6bd02033",
+    "archive_name": "source.bundle",
+    "sha256": "df35d6725529a664cb78d8524c84f499b5e07890dd8180a25b744e2c97dbfbd6"
   },
   "kernel": {
     "id": "adebanjiadelowo/fin01-kd-vs-ce-e17a61a",
-    "version": 1,
+    "version": 2,
     "url": "https://www.kaggle.com/code/adebanjiadelowo/fin01-kd-vs-ce-e17a61a",
-    "private": true
+    "private": true,
+    "latest_version": 2
   },
   "protocol": "gpu_jobs/experiments/fin01_kd_vs_ce_v1.json",
   "ci": "https://github.com/AdebanjiAdelowo/ai-projects-portfolio/actions/runs/39782537661",
-  "results": null,
+  "results": {
+    "path": "01-financial-sentiment-distillation/results/kd_vs_ce_2026-10-22",
+    "primary_endpoint": "external macro-F1, KD minus CE",
+    "summary": {
+      "test": {
+        "accuracy": {
+          "kd_mean": 0.9786607799852833,
+          "ce_mean": 0.9742457689477557,
+          "mean_paired_delta": 0.004415011037527616,
+          "paired_delta_sample_sd": 0.005840510620451665,
+          "paired_seed_t_ci95": [
+            -0.010093621650434887,
+            0.01892364372549012
+          ],
+          "n_seeds": 3
+        },
+        "macro_f1": {
+          "kd_mean": 0.9725553461364989,
+          "ce_mean": 0.9659969265008761,
+          "mean_paired_delta": 0.006558419635622721,
+          "paired_delta_sample_sd": 0.006078582902483929,
+          "paired_seed_t_ci95": [
+            -0.008541617386251261,
+            0.021658456657496702
+          ],
+          "n_seeds": 3
+        }
+      },
+      "external": {
+        "accuracy": {
+          "kd_mean": 0.7272473478503629,
+          "ce_mean": 0.7345058626465661,
+          "mean_paired_delta": -0.007258514796203208,
+          "paired_delta_sample_sd": 0.008554747876071819,
+          "paired_seed_t_ci95": [
+            -0.0285096866094059,
+            0.013992657016999484
+          ],
+          "n_seeds": 3
+        },
+        "macro_f1": {
+          "kd_mean": 0.6594594007341077,
+          "ce_mean": 0.6626253416829896,
+          "mean_paired_delta": -0.003165940948881859,
+          "paired_delta_sample_sd": 0.008089166882748786,
+          "paired_seed_t_ci95": [
+            -0.023260545458710955,
+            0.01692866356094724
+          ],
+          "n_seeds": 3
+        }
+      }
+    },
+    "artifact_hashes_verified": 11,
+    "source_text_and_checkpoints_committed": false,
+    "peak_gpu_memory_mib": {
+      "0": 3503,
+      "1": 3
+    }
+  },
   "quota_before": {
     "used_gpu_hours": 10.17,
     "remaining_gpu_hours": 19.83,
@@ -25,14 +86,15 @@
     "private": true,
     "enable_gpu": true,
     "machine_shape": "NvidiaTeslaT4",
-    "source_dataset": "adebanjiadelowo/ai-portfolio-kdce-e17a61a"
+    "source_dataset": "adebanjiadelowo/ai-portfolio-kdce-b86d98f"
   },
   "offline_checks": {
     "cpu_suite_passed": 263,
     "expected_skip": 1,
     "ablation_integrity_tests_passed": 7,
     "cpu_smoke": "KD and CE each passed on 32 train / 16 validation examples; same split hashes",
-    "independent_verifier": "recalculates seed-level scores, paired differences and t intervals from text-free predictions"
+    "independent_verifier": "recalculates seed-level scores, paired differences and t intervals from text-free predictions",
+    "cpu_suite_after_bootstrap_fix": 265
   },
   "attempts": [
     {
@@ -41,7 +103,31 @@
       "cause": "Kaggle automatically extracted source.tar.gz during dataset ingestion; bootstrap could not verify the missing archive",
       "training_runs_started": 0,
       "quota_after_gpu_hours": 10.18,
-      "approximate_quota_used_hours": 0.01
+      "approximate_quota_used_hours": 0.01,
+      "source": {
+        "commit": "e17a61a8229714d7cd275f036f32e2a6d4e72400",
+        "sha256": "5484a4889d079b56d1c5d87966b12e25b1b6dc4d7861f381110cd32f275dc8db"
+      }
+    },
+    {
+      "version": 2,
+      "status": "complete",
+      "elapsed_seconds": 634.559474303,
+      "training_runs_completed": 6,
+      "kernel_timeout_seconds": 1760
     }
-  ]
+  ],
+  "retry_source": {
+    "commit": "b86d98f540784510fdb1fe73a99a33ba6bd02033",
+    "archive_name": "source.bundle",
+    "sha256": "df35d6725529a664cb78d8524c84f499b5e07890dd8180a25b744e2c97dbfbd6"
+  },
+  "retry_kernel_timeout_seconds": 1760,
+  "verified_date": "2026-10-23",
+  "quota_at_retrieval": {
+    "date": "2026-10-23",
+    "used_gpu_hours": 13.38,
+    "remaining_gpu_hours": 16.62,
+    "attribution": "Shared account snapshot includes other activity since launch; difference from 10.17 h cannot be attributed to this experiment. Successful kernel elapsed time is 634.56 s, with training on GPU 0 only."
+  }
 }

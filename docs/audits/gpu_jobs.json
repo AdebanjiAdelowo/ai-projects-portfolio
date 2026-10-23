@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-10-20",
+  "updated": "2026-10-23",
   "branch": "audit/nine-projects-2026-10",
   "policy": "No job runs automatically. MODE=full requires APPROVED=yes after owner approval of job, platform, dataset and budget. Never train on the owner's laptop.",
   "readiness_levels": {
@@ -47,7 +47,7 @@
         "status": "measured"
       },
       "blockers": [
-        "further runs (seeds, CE-only ablation) need owner approval"
+        "additional runs or protocol changes need owner approval"
       ],
       "smoke_run": {
         "date": "2026-10-20",
@@ -68,6 +68,18 @@
         "kernel_seconds": 258.2,
         "gpu_quota_hours": 0.07,
         "peak_gpu_memory_mib": 3177
+      },
+      "matched_ablation": {
+        "status": "complete_verified",
+        "training_seeds": [
+          42,
+          43,
+          44
+        ],
+        "split_seed": 42,
+        "record": "docs/audits/gpu_runs/FIN-01_kd_vs_ce_2026-10-22.json",
+        "results": "docs/audits/FIN01_KD_VS_CE_RESULTS_2026-10-22.md",
+        "primary_result": "External macro-F1 KD 0.6595 vs CE 0.6626; paired seed difference -0.0032, 95% t CI [-0.0233,+0.0169]; no demonstrated KD advantage."
       }
     },
     {

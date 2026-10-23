@@ -1,3 +1,5 @@
+> **2026-10-23 update:** the matched three-seed FIN-01 KD-versus-CE ablation completed. External macro-F1: KD 0.6595, CE 0.6626; paired difference −0.0032 [−0.0233, +0.0169]. No demonstrated KD advantage. See [the results](FIN01_KD_VS_CE_RESULTS_2026-10-22.md).
+
 # Nine-project audit: final report (2026-10-20)
 
 Branch `audit/nine-projects-2026-10`, Draft PR #1. Continues `NINE_PROJECT_AUDIT_2026-10-15.md`.
@@ -23,7 +25,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 
 | # | Project | Implemented | Tested | Scientifically validated | Production-ready |
 |---|---|---|---|---|---|
-| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **yes, for one run**: student vs teacher in-domain and on independent tweets (single seed; KD-vs-fine-tuning ablation pending) | no |
+| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set | no |
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set | yes (CI) | **no**: no model predictions scored (needs API) | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
 | 04 | Data analyst agent | yes: non-executing baseline; unsafe agent gated | yes (CI) | **no**: no frozen task set; agent not evaluated | no |
@@ -49,7 +51,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 
 | Project | What | Why not run | How |
 |---|---|---|---|
-| 01 | Seed variance; KD vs cross-entropy-only ablation of the 9-layer student | needs approval | `distill.py --alpha 0` with several `--seed` values |
+| 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
 | 02 | Execution accuracy of the two-stage pipeline on `chinook_heldout_v1` | needs OpenAI API calls | generate predictions JSONL, then `execution_eval.py score` |
 | 04 | Agent vs safe baseline on frozen tasks | no frozen task set; dataset licence unverified; API | see ISSUES B3 |
 | 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |

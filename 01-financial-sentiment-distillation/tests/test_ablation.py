@@ -112,3 +112,22 @@ def test_kaggle_opaque_bundle_keeps_verifiable_archive(tmp_path):
     archive.write_bytes(archive.read_bytes() + b'corrupt')
     with pytest.raises(RuntimeError, match='SHA-256 mismatch'):
         bootstrap.extract_source(metadata, tmp_path / 'other')
+
+
+def test_committed_ablation_can_be_reproduced_without_source_text():
+    import gzip
+    import hashlib
+    import subprocess
+    import sys
+    results = ROOT / 'results/kd_vs_ce_2026-10-22'
+    raw = gzip.decompress((results / 'compact_predictions.json.gz').read_bytes())
+    manifest = json.loads((results / 'remote_artifact_manifest.json').read_text())
+    assert hashlib.sha256(raw).hexdigest() == manifest['ablation_results/compact_predictions.json']['sha256']
+    assert all('text' not in row for arm in json.loads(raw).values() for rows in arm.values() for row in rows)
+    run = subprocess.run([sys.executable, str(ROOT / 'scripts/verify_ablation.py'),
+                          '--summary', str(results / 'ablation_summary.json'),
+                          '--predictions', str(results / 'compact_predictions.json.gz')],
+                         capture_output=True, text=True, check=True)
+    report = json.loads(run.stdout)
+    assert report['status'] == 'verified' and report['n_seeds'] == 3
+    assert report['examples'] == {'test': 453, 'external': 2388}

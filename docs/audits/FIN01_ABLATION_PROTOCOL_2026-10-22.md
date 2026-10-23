@@ -2,7 +2,7 @@
 
 Owner approved proceeding with this comparison, then requested continuation.
 Frozen machine-readable protocol: `gpu_jobs/experiments/fin01_kd_vs_ce_v1.json`.
-Status before execution: PREPARED; results will be recorded separately.
+Completed: six runs on 2026-10-22, independently verified on 2026-10-23. Results: [FIN01_KD_VS_CE_RESULTS_2026-10-22.md](FIN01_KD_VS_CE_RESULTS_2026-10-22.md). The frozen protocol below was not changed after results were observed.
 
 Six sequential runs on one Kaggle T4: training seeds 42, 43, 44, each with
 KD (alpha 0.7, temperature 3) and cross-entropy-only (alpha 0). Both start

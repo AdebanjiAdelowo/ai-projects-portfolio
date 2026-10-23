@@ -4,6 +4,7 @@ python scripts/verify_ablation.py --summary path/ablation_summary.json \
     --predictions path/compact_predictions.json
 """
 import argparse
+import gzip
 import json
 import math
 import statistics
@@ -72,8 +73,10 @@ def main():
     parser.add_argument('--summary', type=Path, required=True)
     parser.add_argument('--predictions', type=Path, required=True)
     args = parser.parse_args()
-    print(json.dumps(verify(json.loads(args.summary.read_text()),
-                            json.loads(args.predictions.read_text())), indent=2))
+    opener = gzip.open if args.predictions.suffix == '.gz' else open
+    with opener(args.predictions, 'rt', encoding='utf-8') as handle:
+        predictions = json.load(handle)
+    print(json.dumps(verify(json.loads(args.summary.read_text()), predictions), indent=2))
 
 
 if __name__ == '__main__':
