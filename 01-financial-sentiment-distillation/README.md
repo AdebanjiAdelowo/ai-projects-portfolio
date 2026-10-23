@@ -135,3 +135,5 @@ A GPU (e.g. Colab T4) is recommended for Notebook 3. Notebooks 1 and 2 run comfo
 Artifacts written by the notebooks:
 - committed: `baseline_results.json`, `pruning_results.json`, `kd_results.json` and the PNG charts (confusion matrix, head/layer importance, training curves, pipeline comparison)
 - gitignored: `data_splits.pkl`, `student_model/`, `distilled_model/`
+
+Note on `pruning_results.json`: its `n_layers_remaining` field is mislabelled. The notebook writes the number of layers dropped there (3); the layer-dropped model keeps 9 of the 12 encoder layers, as the notebook output and the 88.22M parameter count confirm.
