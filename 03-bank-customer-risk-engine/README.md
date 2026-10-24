@@ -121,14 +121,21 @@ reproduced exactly):
   ROC-AUC [0.913, 0.963] for logistic regression, [0.930, 0.981] for the depth-4 tree and
   [0.991, 0.999] for gradient boosting; Brier [0.071, 0.117], [0.018, 0.059] and [0.013, 0.047].
 
-Reproduce (CPU, about 2 min):
+Reproduce (CPU, about 2 min). Outputs go to a new temporary directory and are compared with the
+committed files, which are never overwritten:
 
 ```bash
-python scripts/make_synthetic_dataset.py --output data/synthetic_pairs_v1.csv
-python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --target approved \
+uv sync --locked --extra data
+OUT=$(mktemp -d)
+uv run --locked python scripts/make_synthetic_dataset.py --output "$OUT/synthetic_pairs.csv"
+cmp "$OUT/synthetic_pairs.csv" data/synthetic_pairs_v1.csv
+uv run --locked python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --target approved \
     --group customer_id --exclude default_prob adj_rate client_idx txn_idx \
     transaction_id product_id --cv-repeats 10 --bootstrap 1000 \
-    --output results/raw_baseline_grouped_cv_v2.json
+    --output "$OUT/raw_baseline_grouped_cv.json"
+uv run --locked python -c "import json, sys; a, b = (json.load(open(p)) for p in sys.argv[1:]); \
+    print('identical' if a == b else 'DIFFERENT')" "$OUT/raw_baseline_grouped_cv.json" \
+    results/raw_baseline_grouped_cv_v2.json
 ```
 
 ---
@@ -169,8 +176,8 @@ hyperparameter selection.
 | Logistic regression | C = 1 | 0.723 [0.705, 0.741] | 0.486 | 0.147 [0.141, 0.152] | 0.469 | 0.050 |
 | Histogram gradient boosting | lr 0.05, 15 leaves, min leaf 20, L2 0 | 0.771 [0.755, 0.786] | 0.541 | 0.136 [0.130, 0.142] | 0.435 | 0.013 |
 
-Paired on the same test rows, boosting minus logistic regression: ROC-AUC +0.048 [0.036, 0.059],
-Brier -0.010 [-0.013, -0.008]. Without sex, marital status and age
+On this fixed split, boosting outperformed logistic regression. Paired on the same test rows,
+boosting minus logistic regression: ROC-AUC +0.048 [0.036, 0.059], Brier -0.010 [-0.013, -0.008]. Without sex, marital status and age
 (`results/real_taiwan_default_noprotected_v1.json`, same split), boosting scores ROC-AUC 0.769
 [0.753, 0.783] and Brier 0.136, logistic regression 0.722 [0.705, 0.740] and 0.147: removing these
 attributes lowers ROC-AUC by at most 0.002 and changes Brier by under 0.001. That says nothing about whether
@@ -186,7 +193,9 @@ either model treats groups fairly, which was not assessed.
 | Histogram gradient boosting | lr 0.05, 15 leaves, min leaf 100, L2 0 | 0.727 [0.652, 0.795] | 0.493 | 0.193 [0.160, 0.228] | 0.572 | 0.093 |
 
 Paired difference, boosting minus logistic regression: ROC-AUC -0.010 [-0.051, 0.030], Brier
-+0.011 [-0.005, 0.027]. With 200 test rows the two models cannot be told apart.
++0.011 [-0.005, 0.027]. Both intervals include zero, so this split shows no clear difference
+between the models. With 200 test rows the intervals are wide, and this is not evidence that the
+two models perform equally well.
 
 Several selected settings sit at the edge of their grids (for example the smallest learning rate,
 leaf count and minimum leaf size for boosting on the card data). The grids were fixed before the
@@ -194,21 +203,30 @@ test partition was scored and were not widened afterwards, so better-tuned model
 somewhat higher. Each result comes from one split; a rerun from the frozen split reproduced the
 South German result exactly.
 
-Reproduce (CPU, about 2.5 min in total; the UCI zips are small and not committed):
+Reproduce (CPU, about 2.5 min in total; the UCI zips are small and not committed). The committed
+split files are loaded, not rewritten, and results go to a new temporary directory for comparison
+with the committed ones:
 
 ```bash
-curl -4 -L -o D/taiwan.zip "https://archive.ics.uci.edu/static/public/350/default+of+credit+card+clients.zip"
-curl -4 -L -o D/south_german.zip "https://archive.ics.uci.edu/static/public/522/south+german+credit.zip"
-python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip \
-    --manifest splits/taiwan_split_v1.json --output results/real_taiwan_default_v1.json
-python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip --drop-protected \
-    --manifest splits/taiwan_split_v1.json --output results/real_taiwan_default_noprotected_v1.json
-python scripts/real_credit_eval.py --dataset south_german --source D/south_german.zip \
-    --manifest splits/south_german_split_v1.json --output results/real_south_german_default_v1.json
+uv sync --locked --extra data          # xlrd reads the .xls source
+D=$(mktemp -d); OUT=$(mktemp -d)
+curl -4 -L -o "$D/taiwan.zip" "https://archive.ics.uci.edu/static/public/350/default+of+credit+card+clients.zip"
+curl -4 -L -o "$D/south_german.zip" "https://archive.ics.uci.edu/static/public/522/south+german+credit.zip"
+export OMP_NUM_THREADS=2
+nice -n 10 uv run --locked python scripts/real_credit_eval.py --dataset taiwan \
+    --source "$D/taiwan.zip" --manifest splits/taiwan_split_v1.json \
+    --output "$OUT/real_taiwan_default.json"
+nice -n 10 uv run --locked python scripts/real_credit_eval.py --dataset taiwan --drop-protected \
+    --source "$D/taiwan.zip" --manifest splits/taiwan_split_v1.json \
+    --output "$OUT/real_taiwan_default_noprotected.json"
+nice -n 10 uv run --locked python scripts/real_credit_eval.py --dataset south_german \
+    --source "$D/south_german.zip" --manifest splits/south_german_split_v1.json \
+    --output "$OUT/real_south_german_default.json"
 ```
 
-The script refuses to overwrite an existing result file, so a rerun needs a new output name.
-Reading the `.xls` source needs `xlrd` (`uv sync --extra data`).
+The script checks the source hashes, refuses an output path that exists or aliases an input, and
+never overwrites a result file. Compare each new file with its committed counterpart in
+`results/` as in the synthetic example above.
 
 ---
 
