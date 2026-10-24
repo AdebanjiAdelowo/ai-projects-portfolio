@@ -5,6 +5,10 @@ covered by synthetic tests (85 tests pass, no network, no GPU).
 
 ## Findings fixed
 
+Item 1 describes the first-pass parser (commit `8da8d3a`). Its line-start rule and its
+handling of multiple statements, empty replies and prose were **superseded** by the strict
+contract in the second pass below (commit `bfbd2ca`); the current behaviour is the table there.
+
 1. **Mixed declines and SQL; multiple statements.** `extract_sql` returned `None` whenever
    `NO_SQL` came before any SQL keyword (so "NO_SQL\nSELECT ..." was a decline), returned the
    SQL when it came after (so "SELECT ...\nNO_SQL" was an answer), and silently kept only the
@@ -88,6 +92,18 @@ invalid instead of being passed whole to the guard (so a guard-blocked multi-sta
 on a refuse item no longer earns legacy `decline_accuracy` credit), and empty replies,
 lead-in prose and trailing prose are invalid instead of declined, attempted or truncated.
 
+Conservative rejections (by design; may reject a reply that is valid SQL):
+- Any spelling of the decline token anywhere in the reply, including inside a string literal
+  or identifier (`SELECT 'NO_SQL'`, `SELECT 1 AS no_sql`, a column named `NoSQL`), makes the
+  reply `mixed` or `ambiguous_decline`.
+- Lead-in prose, trailing prose after a `;`, a parenthesised top-level statement and fences
+  that do not wrap the whole reply are invalid even when the SQL inside would run.
+- Only the main statement after WITH and SELECT after a set operator are allowed at
+  parenthesis depth 0; an unusual but valid construct with another depth-0 statement keyword
+  would be rejected as `multiple_statements`. Mutations are not inspected internally (the guard
+  blocks them).
+None of these occurred in the 63 stored replies.
+
 Known residual (pinned by a test): an unterminated statement followed by prose that contains
 no SQL keyword (`"SELECT v FROM t\nThis returns the values"`) cannot be separated lexically.
 It is passed on as one statement; the read-only guard fails to compile it, so it scores as
@@ -109,4 +125,5 @@ and the first-pass `results/rescored_2026-10-25/` are unchanged (SHA-256 verifie
 
 No per-question outcome and no `sql` value changed. Every stored reply is either a single
 statement (some wrapped in one code fence) or the bare token `NO_SQL`, so none of the
-loopholes affected any reported number.
+loopholes affected any reported number. The strict re-parsed prediction files are
+byte-identical to the first-pass re-parsed files (same SHA-256).
