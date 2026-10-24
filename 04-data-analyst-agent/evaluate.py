@@ -11,11 +11,17 @@ Two layers are reported separately:
 
     uv run python evaluate.py --split dev --layer operation
     uv run python evaluate.py --split dev --layer nl --parser rules
+
+The dataset bytes are hashed and compared with the task file's SHA-256 before
+anything is scored.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import io
 import json
+import re
 import math
 import time
 from collections import Counter
@@ -27,10 +33,35 @@ ROOT = Path(__file__).resolve().parent
 TASK_FILES = {"dev": ROOT / "tasks/dev_tasks.json", "heldout": ROOT / "tasks/heldout_tasks.json"}
 
 
-def load_tasks(split: str) -> tuple[dict, object]:
-    payload = json.loads(TASK_FILES[split].read_text(encoding="utf-8"))
-    frame = load_csv(ROOT / payload["dataset"]["file"])
-    return payload, frame
+class DatasetIntegrityError(ValueError):
+    pass
+
+
+def dataset_path(task_path: Path, payload: dict) -> Path:
+    """Dataset paths in task files are relative to the project root (tasks/..)."""
+    return Path(task_path).resolve().parent.parent / payload["dataset"]["file"]
+
+
+def load_tasks(task_path: Path) -> tuple[dict, object]:
+    """Load a task file and its dataset, verifying the dataset's SHA-256 first.
+
+    The CSV is parsed from the same bytes that were hashed.
+    """
+    payload = json.loads(Path(task_path).read_text(encoding="utf-8"))
+    expected = payload.get("dataset", {}).get("sha256")
+    if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise DatasetIntegrityError(f"{task_path}: dataset.sha256 is missing or malformed")
+    path = dataset_path(task_path, payload)
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        raise DatasetIntegrityError(
+            f"{path}: dataset not found; run fetch_data.py") from None
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != expected:
+        raise DatasetIntegrityError(
+            f"{path}: SHA-256 {actual} does not match task file {expected}")
+    return payload, load_csv(io.BytesIO(data))
 
 
 def specs_equal(a, b) -> bool:
@@ -127,13 +158,20 @@ def _by_category(rows) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", choices=sorted(TASK_FILES), required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--split", choices=sorted(TASK_FILES))
+    source.add_argument("--tasks", type=Path, help="custom task file (e.g. synthetic tests)")
     parser.add_argument("--layer", choices=["operation", "nl"], required=True)
     parser.add_argument("--parser", choices=["rules", "llm"], default="rules")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
-    payload, frame = load_tasks(args.split)
+    task_path = TASK_FILES[args.split] if args.split else args.tasks
+    try:
+        payload, frame = load_tasks(task_path)
+    except DatasetIntegrityError as exc:
+        parser.error(str(exc))
+    split = args.split or payload.get("split", "custom")
     if args.layer == "operation":
         result = evaluate_operation(payload, frame)
     elif args.parser == "rules":
@@ -148,10 +186,10 @@ def main() -> None:
                              exclude=set(FEW_SHOT_IDS) if args.split == "dev" else set())
         result["parser"] = "llm"
         result["model"] = llm.describe()
-    result["split"] = args.split
-    result["dataset"] = payload["dataset"]
+    result["split"] = split
+    result["dataset"] = dict(payload["dataset"], verified_sha256=True)
     output = args.output or ROOT / "results" / (
-        f"{args.split}_{args.layer}" + (f"_{result['parser']}" if args.layer == "nl" else "")
+        f"{split}_{args.layer}" + (f"_{result['parser']}" if args.layer == "nl" else "")
         + ".json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
