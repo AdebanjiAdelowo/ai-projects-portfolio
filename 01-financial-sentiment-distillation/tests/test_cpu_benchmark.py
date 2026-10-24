@@ -95,6 +95,7 @@ def test_benchmark_end_to_end_on_tiny_model(tiny_setup, tmp_path):
     int8 = a["variants"]["int8-dynamic"]
     assert set(int8["fidelity_vs_fp32"]) == {"validation", "test", "external"}
     assert isinstance(int8["accepted_on_validation"], bool)
+    assert int8["quantized_engine"] not in (None, "none") and a["variants"]["fp32"]["quantized_engine"] is None
     assert int8["serialized_state_dict_mb"] < a["variants"]["fp32"]["serialized_state_dict_mb"]
     latency = report["latency"]["results"]
     assert set(latency) == {"a/fp32", "a/int8-dynamic", "b/fp32", "b/int8-dynamic"}

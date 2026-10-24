@@ -166,8 +166,7 @@ def environment(threads):
         commit = None
     return {"python": platform.python_version(), "platform": platform.platform(), "cpu": cpu,
             "torch": torch.__version__, "transformers": transformers.__version__,
-            "torch_threads": threads, "quantized_engine": torch.backends.quantized.engine,
-            "git_commit": commit}
+            "torch_threads": threads, "git_commit": commit}
 
 
 def main(argv=None):
@@ -238,6 +237,7 @@ def main(argv=None):
             runner = make_variant(model, variant)
             predictions = {split: predict(runner, tokenizer, t, "cpu")[0] for split, (t, _) in data.items()}
             result = {"serialized_state_dict_mb": serialized_mb(runner),
+                      "quantized_engine": None if variant == "fp32" else torch.backends.quantized.engine,
                       "scores": {split: score(gold[split], p) for split, p in predictions.items()}}
             if variant == "fp32":
                 fp32_predictions = predictions
