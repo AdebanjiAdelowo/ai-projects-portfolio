@@ -1,0 +1,40 @@
+{
+  "status": "measured",
+  "dataset": "abisee/cnn_dailymail 3.0.0",
+  "revision": "96df5e686bee6baa90b8bee7c28b81fa3fa6223d",
+  "normalization": "lowercase \\w+ tokens; near-duplicate = same first 60 tokens",
+  "sha256": {
+    "test-00000-of-00001.parquet": "04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e",
+    "train-00000-of-00003.parquet": "a56093836f6283ceac48128515f6c87ade70abb11aec31d23a176c4d90ae1736",
+    "train-00001-of-00003.parquet": "7549c4f8f43c15750f4103aa3ec2966be1f3a51a990e60d97e3a1bac79f8802e",
+    "train-00002-of-00003.parquet": "ef3b5a190df25ac99592b802f070e244251553b78a5157a0c88fa19d8ef1a13b",
+    "validation-00000-of-00001.parquet": "65a5ccce932b08f050114ce6e3c39355d563fa24f194052bb2f27d1c6c499c91"
+  },
+  "test_rows": 11490,
+  "train": {
+    "rows": 287113,
+    "test_articles_exact": 0,
+    "test_articles_same_first_60_tokens": 1,
+    "test_highlights_exact": 6,
+    "test_ids_shared": 0
+  },
+  "validation": {
+    "rows": 13368,
+    "test_articles_exact": 0,
+    "test_articles_same_first_60_tokens": 0,
+    "test_highlights_exact": 8,
+    "test_ids_shared": 0
+  },
+  "sample": {
+    "path": "results/cnndm_test_sample_seed0_n500.ids.txt",
+    "n": 500,
+    "flagged_vs_train": [],
+    "flagged_vs_validation": []
+  },
+  "flagged_test_ids": {
+    "train": [
+      "9e71063fa866e2f1f27b6c5a5b4146f8165c4b4f"
+    ],
+    "validation": []
+  }
+}
