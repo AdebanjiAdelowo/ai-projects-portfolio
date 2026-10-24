@@ -85,6 +85,8 @@ def run_evaluation(args: argparse.Namespace) -> None:
         for img_path, mask_path in pairs:
             image = load_image(img_path, mode="RGB")
             gt_mask = load_mask(mask_path)
+            if gt_mask.shape != image.shape[:2]:
+                raise ValueError(f"{mask_path.name}: mask {gt_mask.shape} != image {image.shape[:2]}")
 
             t0 = time.perf_counter()
             if pipeline is None:
@@ -134,7 +136,8 @@ def main() -> None:
     parser.add_argument("--output", default="outputs/eval/results.json", type=Path)
     parser.add_argument("--output-dir", default="outputs", type=Path)
     parser.add_argument("--save-outputs", action="store_true")
-    parser.add_argument("--refine", action="store_true", default=True)
+    # store_true with default=True could never be switched off; --no-refine now works.
+    parser.add_argument("--refine", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     run_evaluation(args)
 

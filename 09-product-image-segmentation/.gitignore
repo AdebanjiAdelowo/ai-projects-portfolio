@@ -25,7 +25,7 @@ outputs/api/
 !outputs/**/.gitkeep
 
 # Data
-data/
+/data/
 
 # Jupyter
 .ipynb_checkpoints/
