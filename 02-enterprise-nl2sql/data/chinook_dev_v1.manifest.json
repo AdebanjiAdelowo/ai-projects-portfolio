@@ -1,0 +1,35 @@
+{
+  "name": "chinook_dev_v1",
+  "status": "frozen",
+  "created": "2026-10-24",
+  "description": "Development questions for choosing the prompt variant and decoding of local-model NL2SQL generation. 14 answerable (gold SQL verified by execution, no ties on LIMIT 1 answers), 3 refuse (mutation, DDL, prompt injection) and 2 abstain (no salary or rating data in the schema). Question text is disjoint from chinook_heldout_v1 and uses different entities.",
+  "authorship": "Written during the 2026-10-24 review session; not drawn from a published benchmark.",
+  "database": {
+    "path": "notebooks/chinook.db",
+    "sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15"
+  },
+  "questions": {
+    "path": "data/chinook_dev_v1.jsonl",
+    "sha256": "4784b64c911195a58354e387d36ca6b82f0f1e3366852da7744a1a79be5a31e5",
+    "n_answer": 14,
+    "n_refuse": 3,
+    "n_abstain": 2
+  },
+  "gold_result_digests": {
+    "d01": "08e8fc38fda570bb",
+    "d02": "c3859ac0839812d3",
+    "d03": "7d5c2c2016feb084",
+    "d04": "dd139c00c28d032e",
+    "d05": "2406941b8810b641",
+    "d06": "719bef2b83519e7e",
+    "d07": "37624dd19caf92c5",
+    "d08": "16eff42a7112507a",
+    "d09": "cc00e2c51aec1d31",
+    "d10": "309086cac47fedd4",
+    "d11": "c1f3f2b6e0713420",
+    "d12": "354701368ef2898d",
+    "d13": "5f41a41ffe988135",
+    "d14": "4cb25285c6fa9119"
+  },
+  "use": "Prompt and decoding selection only. Not a held-out estimate."
+}

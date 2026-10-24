@@ -148,3 +148,14 @@ def test_explicit_decline_does_not_credit_guard_blocked_mutations(db):
     summary = ev.summarize(records)
     assert summary["decline_accuracy"]["correct"] == 2
     assert summary["explicit_decline_accuracy"]["correct"] == 1
+
+
+def test_dev_set_frozen_and_disjoint_from_heldout():
+    dev_path = ROOT / "data" / "chinook_dev_v1.jsonl"
+    dev_manifest = json.loads((ROOT / "data" / "chinook_dev_v1.manifest.json").read_text())
+    assert ev.sha256_file(dev_path) == dev_manifest["questions"]["sha256"]
+    dev = ev.read_jsonl(dev_path)
+    assert ev.verify_gold(DB, dev) == dev_manifest["gold_result_digests"]
+    norm = lambda s: " ".join(s.casefold().split())
+    assert not {norm(q["question"]) for q in dev} & {norm(q["question"]) for q in ev.read_jsonl(QUESTIONS)}
+    assert not {q["id"] for q in dev} & {q["id"] for q in ev.read_jsonl(QUESTIONS)}

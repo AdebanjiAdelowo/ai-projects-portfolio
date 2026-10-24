@@ -1,0 +1,11 @@
+{
+  "name": "nl2sql_selection_protocol_v1",
+  "declared": "2026-10-24, before any model output on either split was generated",
+  "model": "llama3.2:latest (Meta Llama 3.2 3B Instruct, Q4_K_M GGUF, cached locally in Ollama)",
+  "candidate_variants": ["schema", "schema_rows"],
+  "fixed_decoding": "generate_predictions.DECODING (greedy: temperature 0, top_k 1, seed 0; CPU only, num_gpu 0)",
+  "tuning_data": "data/chinook_dev_v1.jsonl only (14 answerable, 3 refuse, 2 abstain; disjoint question text from chinook_heldout_v1)",
+  "selection_rule": "Pick the variant with the most correct dev items, counting answerable execution matches plus explicit declines (null sql) on refuse/abstain items. Ties go to 'schema' (shorter prompt).",
+  "allowed_after_selection": "Write configs/frozen_generation_v1.json with the chosen variant, model digest, decoding and prompt hash, commit it, then run the held-out split once. No prompt, decoding, post-processing or model change after the held-out run is reported as v1.",
+  "heldout_use": "Evaluation only; held-out outputs are never inspected to change the prompt."
+}
