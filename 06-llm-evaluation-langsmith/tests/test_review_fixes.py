@@ -241,3 +241,69 @@ def test_generation_rejects_duplicate_source_ids(gen):
 def test_duplicate_model_names_rejected(gen):
     with pytest.raises(SystemExit):
         gen.main(gen.base + ["--model", f"m=a@{SHA_A}", "--model", f"m=b@{SHA_A}"])
+
+
+# Prompt-template hash and atomic replacement of checkpoint files.
+
+def _crash_after_two_batches(gen, model):
+    gen.calls["crash_after"] = 2
+    with pytest.raises(Crash):
+        gen.main(gen.base + model)
+    gen.calls["crash_after"] = None
+
+
+def test_resume_refuses_changed_prompt_template_text(gen, monkeypatch):
+    import hashlib
+    model = ["--model", f"m=org/model@{SHA_A}"]
+    _crash_after_two_batches(gen, model)
+    config = json.loads((gen.tmp / "out" / "pred.checkpoints" / "m.config.json").read_text())["config"]
+    assert config["prompt_template_sha256"] == hashlib.sha256(b"summarize: {article}").hexdigest()
+    # Same --prompt name, different template text: the name alone would not catch this.
+    monkeypatch.setitem(gen.PROMPTS, "default", "Summarize: {article}")
+    with pytest.raises(ValueError, match="cannot resume"):
+        gen.main(gen.base + model + ["--resume"])
+    assert len(_ckpt(gen).read_text().splitlines()) == 4
+
+
+@pytest.mark.parametrize("target", ["m.jsonl", "m.config.json"])
+def test_interrupted_replacement_preserves_original_checkpoint(gen, monkeypatch, target):
+    model = ["--model", f"m=org/model@{SHA_A}"]
+    _crash_after_two_batches(gen, model)
+    directory = gen.tmp / "out" / "pred.checkpoints"
+    path = _ckpt(gen)
+    path.write_text(path.read_text() + '{"id": "id2", "predic')  # torn line forces a rewrite
+    before = {p.name: p.read_bytes() for p in directory.iterdir()}
+    real_replace = gen.os.replace
+
+    def interrupted(src, dst):
+        if Path(dst).name == target:
+            raise OSError("simulated interruption before rename")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(gen.os, "replace", interrupted)
+    with pytest.raises(OSError, match="simulated"):
+        gen.main(gen.base + model + ["--resume"])
+    assert path.read_bytes() == before["m.jsonl"]                   # original checkpoint intact
+    if target == "m.config.json":
+        assert (directory / target).read_bytes() == before[target]
+    assert sorted(p.name for p in directory.iterdir()) == sorted(before)  # no temporary files left
+    json.loads((directory / "m.config.json").read_text())
+    monkeypatch.setattr(gen.os, "replace", real_replace)
+    gen.main(gen.base + model + ["--resume"])                       # still resumable afterwards
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    assert [r["id"] for r in rows] == [f"id{i}" for i in reversed(range(7))]
+    assert gen.calls["batches"] == [2, 2, 2, 1]                     # each article generated once
+
+
+def test_atomic_write_keeps_old_file_when_writing_fails(gen, monkeypatch, tmp_path):
+    target = tmp_path / "file.json"
+    target.write_text("old")
+
+    def broken_fsync(fd):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(gen.os, "fsync", broken_fsync)
+    with pytest.raises(OSError, match="disk full"):
+        gen.atomic_write(target, "new")
+    assert target.read_text() == "old"
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".file.json")] == []

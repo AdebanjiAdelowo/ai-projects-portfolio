@@ -16,11 +16,14 @@ gets an empty prediction and is counted, not dropped.
 Checkpoints: each model appends its finished batches to
 <checkpoint-dir>/<name>.jsonl (flushed and fsynced per batch) next to
 <name>.config.json, which records the model id, requested and resolved revision,
-decoding settings, batch size, test-file and id-list hashes. --resume continues
+decoding settings, the SHA-256 of the prompt template text, batch size, test-file
+and id-list hashes. --resume continues
 only if that config matches the current run exactly and the saved ids are a
 duplicate-free prefix of the frozen ids; a torn final line from a crash is
 discarded, any other inconsistency is an error. Without --resume an existing
-checkpoint is never overwritten.
+checkpoint is never overwritten. Whole-file writes (config, the validated checkpoint
+prefix, output, manifest) go to a temporary sibling that is flushed, fsynced and
+then renamed over the target, so an interruption leaves the previous file intact.
 
 Models (name=hub_id@revision, repeatable):
   t5_base=t5-base                         original T5 (multi-task pre-training, "summarize: " prefix)
@@ -74,6 +77,27 @@ def select_ids(frame, ids):
     if missing or len(set(ids)) != len(ids):
         raise ValueError(f"Frozen ids missing from the test split or repeated: {missing[:5]}")
     return indexed.loc[ids].reset_index(drop=True)
+
+
+def atomic_write(path, text):
+    """Replace path with text via a fsynced temporary sibling; the old file survives any failure."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    try:
+        with tmp.open("w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)  # make the rename itself durable
+    finally:
+        os.close(directory)
 
 
 def parse_model(spec):
@@ -208,10 +232,9 @@ def run_model(name, model_id, revision, sample, args, run_config, checkpoint_dir
         raise ValueError(f"{model_id}: loaded revision {info['resolved_revision']} differs from "
                          f"{config['resolved_revision']}")
     sessions.append({**info, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "resumed_at": len(rows)})
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    config_path.write_text(json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
-    # Rewrite the validated prefix so a torn final line is gone before appending.
-    data_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    atomic_write(config_path, json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
+    # Replace with the validated prefix so a torn final line is gone before appending.
+    atomic_write(data_path, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     prompt = PROMPTS[args.prompt]
     articles = sample["article"].tolist()
     with data_path.open("a", encoding="utf-8") as handle:
@@ -226,7 +249,7 @@ def run_model(name, model_id, revision, sample, args, run_config, checkpoint_dir
             os.fsync(handle.fileno())
             print(f"{name}: {stop}/{len(ids)}", file=sys.stderr, flush=True)
     sessions[-1]["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    config_path.write_text(json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
+    atomic_write(config_path, json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
     return rows, config, sessions
 
 
@@ -264,8 +287,7 @@ def main(argv=None):
     frame = pd.read_parquet(args.test)
     sample = select_ids(frame, args.ids.read_text().split()) if args.ids else select(frame, args.n, args.seed)
     if args.write_ids:
-        args.write_ids.parent.mkdir(parents=True, exist_ok=True)
-        args.write_ids.write_text("\n".join(sample["id"]) + "\n")
+        atomic_write(args.write_ids, "\n".join(sample["id"]) + "\n")
     if args.limit:
         sample = sample.head(args.limit)
     if not args.model:
@@ -273,8 +295,10 @@ def main(argv=None):
     test_sha256 = hashlib.sha256(args.test.read_bytes()).hexdigest()
     ids_sha256 = hashlib.sha256("\n".join(sample["id"]).encode()).hexdigest()
     decoding = {k: getattr(args, k) for k in DECODING}
+    prompt_sha256 = hashlib.sha256(PROMPTS[args.prompt].encode()).hexdigest()
     run_config = {"test_sha256": test_sha256, "ids_sha256": ids_sha256, "n": len(sample),
-                  "decoding": decoding, "batch_size": args.batch_size}
+                  "decoding": decoding, "prompt_template_sha256": prompt_sha256,
+                  "batch_size": args.batch_size}
     checkpoint_dir = args.checkpoint_dir or args.output.with_suffix(".checkpoints")
     predictions, generation, runs = {}, {}, {}
     for name, model_id, revision in args.model:
@@ -290,18 +314,17 @@ def main(argv=None):
                       "hit_max_new_tokens": sum(m["hit_max_new_tokens"] for m in meta),
                       "failures": sum(m["error"] is not None for m in meta)}
         print(json.dumps({name: {k: v for k, v in runs[name].items() if k != "sessions"}}))
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", encoding="utf-8") as handle:
-        for i, row in enumerate(sample.itertuples()):
-            handle.write(json.dumps({"id": row.id, "article": row.article, "reference": row.highlights,
-                                     "predictions": {n: p[i] for n, p in predictions.items()},
-                                     "generation": {n: g[i] for n, g in generation.items()}},
-                                    ensure_ascii=False) + "\n")
+    atomic_write(args.output, "".join(
+        json.dumps({"id": row.id, "article": row.article, "reference": row.highlights,
+                    "predictions": {n: p[i] for n, p in predictions.items()},
+                    "generation": {n: g[i] for n, g in generation.items()}}, ensure_ascii=False) + "\n"
+        for i, row in enumerate(sample.itertuples())))
     manifest = {"job": "SUM-06", "test_sha256": test_sha256,
                 "n": len(sample), "seed": args.seed, "ids_file": str(args.ids) if args.ids else None,
                 "limit": args.limit, "ids_sha256": ids_sha256, "decoding": decoding,
+                "prompt_template_sha256": prompt_sha256,
                 "batch_size": args.batch_size, "checkpoint_dir": str(checkpoint_dir), "runs": runs}
-    args.output.with_suffix(".manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    atomic_write(args.output.with_suffix(".manifest.json"), json.dumps(manifest, indent=2) + "\n")
     return 0
 
 
