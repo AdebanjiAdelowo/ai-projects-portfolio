@@ -42,7 +42,8 @@ gitignored.
 
 1. **Train/validation/test overlap**: measured, `results/cnndm_split_overlap_v1.json`.
    Test vs train: 0 exact articles, 0 shared ids, 1 first-60-token near duplicate,
-   6 identical highlights. The frozen 500-article sample has 0 flagged articles.
+   6 identical highlights. v1's sample field merged categories and omitted reference
+   summaries; see the review fixes below and `cnndm_split_overlap_v2.json`.
 2. **Frozen sample**: `results/cnndm_test_sample_seed0_n500.ids.txt` (ids only).
    It is the same ordering `generate_summaries.py --n 500 --seed 0` already produced,
    so `--n 8` smoke runs are its first 8 articles.
@@ -73,6 +74,35 @@ gitignored.
 - Tests: 3 new (16 project tests pass; root `test_gpu_jobs.py` 12 pass;
   `test_notebook_integrity.py` 43 pass with `uv run --with nbformat`).
 
+## Review fixes (2026-10-25)
+
+Three review findings, each fixed with synthetic offline regression tests in
+`tests/test_review_fixes.py` (20 tests; all 20 fail or error against the previous
+scripts, all pass now):
+
+1. **Overlap categories.** v1 merged article, prefix and id matches into one sample
+   list and never checked reference summaries for the sample. The script now reports
+   `article_exact`, `article_first_60_tokens`, `id` and `reference_summary_exact`
+   separately (counts and ids) for the full test split and the frozen sample, and
+   rejects unknown or repeated sample ids. New evidence:
+   `results/cnndm_split_overlap_v2.json` (same parquet hashes, full-test counts equal to
+   v1). Sample: 0 in all four categories vs train and vs validation. v1 is kept unchanged.
+2. **Id integrity and coverage.** Generation rejects duplicate source ids instead of
+   silently dropping them. Scoring rejects duplicate prediction ids, and with
+   `--ids [--limit N]` requires exact coverage of the frozen ids (missing and unexpected
+   ids both fail). The report gets a `coverage` block with the frozen-id hash.
+3. **Checkpoints and resume.** Per-model `<output>.checkpoints/<name>.jsonl`, appended,
+   flushed and fsynced after each batch, plus `<name>.config.json` recording model id,
+   requested and resolved revision (cache snapshot SHA), decoding settings, batch size,
+   test SHA-256, id-list SHA-256 and per-session environment. `--resume` refuses any
+   config difference, an unverifiable revision, a missing config, corrupt or duplicate
+   or out-of-order rows; it discards only a torn final line. Without `--resume` an
+   existing checkpoint is never overwritten. A model that is already complete is not
+   reloaded.
+
+No inference was run for these fixes. The n = 8 smoke predictions predate the
+checkpoint format and are not reused.
+
 ## PENDING runs (exact commands)
 
 Run from this directory. `D` is the cached dataset snapshot:
@@ -92,8 +122,9 @@ HF_HUB_OFFLINE=1 uv run --frozen python scripts/generate_summaries.py \
   --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 \
   --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e \
   --output outputs/cnndm_test500/predictions.jsonl
+# after an interruption, rerun the same command with --resume appended
 uv run --frozen python scripts/score_predictions.py --input outputs/cnndm_test500/predictions.jsonl \
-  --output results/cnndm_test500_scores_v1.json
+  --ids results/cnndm_test_sample_seed0_n500.ids.txt --output results/cnndm_test500_scores_v1.json
 ```
 
 B. Needs **download approval** (~990 MB): add
@@ -123,7 +154,12 @@ hosted and local runs score the same articles with the same weights:
 +      --model flan_t5_base=google/flan-t5-base \
 +      --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e \
 +      --output "$RUN_DIR/predictions.jsonl"
++    python scripts/score_predictions.py --input "$RUN_DIR/predictions.jsonl" \
++      --ids results/cnndm_test_sample_seed0_n500.ids.txt $limit --output "$RUN_DIR/scores.json" ;;
 ```
+
+(The existing `score_predictions.py` line in that block is replaced by the last two
+lines. Add `--resume` to the generation command when re-launching an interrupted job.)
 
 `docs/audits/GPU_JOBS_FOR_CLAUDE_CODE.md` SUM-06 says to score with `offline_eval.py`.
 It should point to `scripts/score_predictions.py` (stemmed ROUGE-Lsum, paired CIs), and

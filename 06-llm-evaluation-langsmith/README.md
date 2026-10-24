@@ -106,11 +106,13 @@ validation split.
 **Train/test overlap (2026-10-24, CPU).** `scripts/cnndm_split_overlap.py`
 compares normalized fingerprints of all 11,490 test articles with the 287,113
 train articles at the same pinned revision (file SHA-256 values in
-`results/cnndm_split_overlap_v1.json`): 0 exact article matches, 0 shared ids,
+`results/cnndm_split_overlap_v2.json`): 0 exact article matches, 0 shared ids,
 1 test article whose first 60 normalized tokens match a train article, and 6
 test highlights identical to a train highlight. Against validation: 0 exact,
-0 prefix matches, 8 identical highlights. None of the 500 articles in the frozen
-model-comparison sample is flagged.
+0 prefix matches, 8 identical highlights. The 500 articles of the frozen
+model-comparison sample have 0 matches in every category (exact article,
+first-60-token prefix, id, identical reference summary) against both train and
+validation.
 
 **Model provenance.** These checkpoints are not three points on one training
 axis, so differences between them should not be read as the effect of a single
@@ -135,8 +137,11 @@ identical in tokens) and the same explicit decoding: 4 beams, length penalty
 defaults such as T5's `length_penalty=2.0, min_length=30` are not applied.
 Each prediction row records the untruncated input length, truncation, output
 length, whether the 128-token cap was hit and any error. Failed articles are
-scored as empty summaries rather than dropped. `scripts/score_predictions.py`
-reports stemmed ROUGE-1/2/Lsum with 95% bootstrap intervals, paired
+scored as empty summaries rather than dropped. Generation checkpoints every
+batch per model; `--resume` continues only when the model id, resolved model
+commit, decoding settings, batch size, test file and frozen ids all match the
+saved run. `scripts/score_predictions.py` rejects duplicate ids, checks with
+`--ids` that the rows cover the frozen sample exactly, and reports stemmed ROUGE-1/2/Lsum with 95% bootstrap intervals, paired
 differences against Lead-3 on the same articles, paired differences between
 every pair of models, and the truncation and failure counts. ROUGE-Lsum here
 is the `rouge-score` sentence-level variant; it is not the LCS ROUGE-L of
