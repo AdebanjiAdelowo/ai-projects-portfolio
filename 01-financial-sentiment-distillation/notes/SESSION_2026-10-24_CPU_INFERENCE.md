@@ -54,9 +54,38 @@ both kernels' outputs on 2026-10-24.
   **validation only**. Test and external deltas are reported descriptively.
 - Latency: end-to-end including tokenisation, warm-up first, rotated order across rounds,
   median ms/sample at batch 1 and 32, fixed thread count.
-- `tests/test_cpu_benchmark.py`: 5 offline tests (tiny random BERT built from a config,
+- `tests/test_cpu_benchmark.py`: offline tests (tiny random BERT built from a config,
   synthetic PhraseBank zip). Model-level tests skip when torch/transformers are absent, as in
   the root CI lock.
+
+### 3a. Hardening (2026-10-25)
+
+- fp32 is always computed first, whatever the `--variants` order. Before this change,
+  `--variants int8-dynamic fp32` crashed (`TypeError: 'NoneType' object is not subscriptable`).
+- Checkpoint verification fails explicitly:
+  - With `--reference-predictions`, every `--model` name must have a reference run
+    (`teacher` uses the shared teacher column, which must be identical across runs). This is
+    checked before any model loads; a missing run exits with code 2 and writes nothing.
+  - Reference IDs must be exactly `test00000…` / `ext00000…` in order (no gaps, duplicates or
+    reordering), labels must match the regenerated split, and every reference split must be
+    evaluated (for example, `--external-csv` is required when the reference has external
+    rows). Any violation exits with code 2 and writes nothing.
+  - Any fp32 prediction disagreement sets `verified: false` and lists `disagreeing_ids`. The
+    report is still written for diagnosis, with `status: "reference_verification_failed"`,
+    latency is skipped and the exit code is 1.
+- `--max-eval-examples` runs have `status: "smoke"` and a `smoke` block warning that the scores
+  must not be cited. Reference checks in smoke runs compare a prefix and record
+  `smoke_prefix_only: true`. Latency texts now always come from the full test split; before,
+  a smoke run timed only the truncated texts.
+- 21 benchmark tests, 52 in total for the project. Run against the previous script, 18 of the
+  21 fail, so they cover the old behaviour.
+
+Status of the existing evidence: `results/cpu_2026-10-24/teacher_accuracy.json` (code `96b5a31`)
+is unchanged. It predates the ID check and the `verified` field, but it meets the new rule:
+labels were already checked against the regenerated splits, it recorded 0 disagreements on all
+453 test and 2,388 external examples, and an offline check on 2026-10-25 confirmed the
+committed reference IDs are contiguous and ordered for the teacher and all six runs, with an
+identical teacher column. No inference was rerun.
 - Project environment: `pyproject.toml` + `uv.lock` (Python 3.12, torch 2.14.1,
   transformers 5.19.0, scikit-learn 1.9.1). `.venv` is about 814 MB, installed from the shared
   uv cache without new downloads.
@@ -160,9 +189,15 @@ HF_HUB_OFFLINE=1 uv run python scripts/cpu_benchmark.py \
   --model teacher=ProsusAI/finbert@4556d13015211d73dccd3fdd39d39232506f3e43 \
   --model seed42_kd=checkpoints/ablation/ablation_results/seed42_kd/best_student \
   --model seed42_ce=checkpoints/ablation/ablation_results/seed42_ce/best_student \
-  --variants fp32 int8-dynamic --threads 4 --repeats 7 --max-eval-examples 1 \
+  --reference-predictions results/kd_vs_ce_2026-10-22/compact_predictions.json.gz \
+  --external-csv data/sent_valid.csv \
+  --variants fp32 int8-dynamic --threads 4 --repeats 7 \
   --output outputs/cpu_latency.json
 ```
+
+(Corrected 2026-10-25: an earlier version used `--max-eval-examples 1`, which would have
+timed one sentence and is now labelled a smoke run. The full accuracy pass is kept so that
+latency is reported only for verified checkpoints.)
 
 KD and CE students have identical architecture, so their latency should match. Running both
 is a control for measurement noise, not a test of KD.
