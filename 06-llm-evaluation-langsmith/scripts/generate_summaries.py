@@ -13,6 +13,15 @@ the untruncated input length in tokens, whether the input was truncated, the
 output length, whether max_new_tokens was hit, and any error. A failed article
 gets an empty prediction and is counted, not dropped.
 
+Checkpoints: each model appends its finished batches to
+<checkpoint-dir>/<name>.jsonl (flushed and fsynced per batch) next to
+<name>.config.json, which records the model id, requested and resolved revision,
+decoding settings, batch size, test-file and id-list hashes. --resume continues
+only if that config matches the current run exactly and the saved ids are a
+duplicate-free prefix of the frozen ids; a torn final line from a crash is
+discarded, any other inconsistency is an error. Without --resume an existing
+checkpoint is never overwritten.
+
 Models (name=hub_id@revision, repeatable):
   t5_base=t5-base                         original T5 (multi-task pre-training, "summarize: " prefix)
   flan_t5_base=google/flan-t5-base        instruction-tuned (FLAN mixture; likely saw CNN/DM)
@@ -26,6 +35,7 @@ Example:
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -41,8 +51,15 @@ def fingerprint(text):
     return hashlib.sha256(" ".join(re.findall(r"\w+", text.lower())).encode()).hexdigest()
 
 
+def check_unique_ids(frame):
+    duplicated = frame["id"][frame["id"].duplicated()].tolist()
+    if duplicated:
+        raise ValueError(f"Duplicate ids in the source split: {duplicated[:5]}")
+
+
 def select(frame, n, seed):
     """Deterministic sample of n test articles, with normalized duplicates removed."""
+    check_unique_ids(frame)
     frame = frame.assign(_fp=frame["article"].map(fingerprint))
     frame = frame.drop_duplicates("_fp", keep="first")
     order = frame["id"].map(lambda i: hashlib.sha256(f"{seed}:{i}".encode()).hexdigest())
@@ -50,8 +67,9 @@ def select(frame, n, seed):
 
 
 def select_ids(frame, ids):
-    """Rows for a frozen id list, in the list's order; every id must exist once."""
-    indexed = frame.drop_duplicates("id").set_index("id", drop=False)
+    """Rows for a frozen id list, in the list's order; every id must exist exactly once."""
+    check_unique_ids(frame)
+    indexed = frame.set_index("id", drop=False)
     missing = [i for i in ids if i not in indexed.index]
     if missing or len(set(ids)) != len(ids):
         raise ValueError(f"Frozen ids missing from the test split or repeated: {missing[:5]}")
@@ -66,8 +84,22 @@ def parse_model(spec):
     return name, model_id, revision or "main"
 
 
-def generate(model_id, revision, articles, prompt, args):
+def resolve_revision(model_id, revision):
+    """Commit SHA of the snapshot that will be loaded, or None if it cannot be determined."""
+    if re.fullmatch(r"[0-9a-f]{40}", revision):
+        return revision
+    try:
+        from huggingface_hub import try_to_load_from_cache
+        path = try_to_load_from_cache(model_id, "config.json", revision=revision)
+    except Exception:
+        return None
+    return Path(path).parent.name if isinstance(path, str) else None
+
+
+def load_backend(model_id, revision, args):
+    """Load a model once; return (summarize(batch) -> [(text, meta)], run info)."""
     import torch
+    import transformers
     from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if args.threads:
@@ -84,7 +116,8 @@ def generate(model_id, revision, articles, prompt, args):
     def run(batch):
         enc = tokenizer(batch, return_tensors="pt", truncation=True, max_length=args.max_input_tokens,
                         padding=True).to(device)
-        ids = model.generate(**enc, **decoding)
+        with torch.no_grad():
+            ids = model.generate(**enc, **decoding)
         return tokenizer.batch_decode(ids, skip_special_tokens=True), [output_length(row) for row in ids]
 
     def output_length(row):
@@ -94,36 +127,107 @@ def generate(model_id, revision, articles, prompt, args):
             return tokens.index(tokenizer.eos_token_id) + 1, True
         return len(tokens), False
 
-    outputs, meta = [], []
-    with torch.no_grad():
-        for start in range(0, len(articles), args.batch_size):
-            batch = [prompt.format(article=a) for a in articles[start:start + args.batch_size]]
-            input_tokens = [len(x) for x in tokenizer(batch, truncation=False)["input_ids"]]
-            try:
-                texts, lengths = run(batch)
-                errors = [None] * len(batch)
-            except Exception:  # retry one by one so a single bad article cannot sink the batch
-                texts, lengths, errors = [], [], []
-                for item in batch:
-                    try:
-                        text, length = run([item])
-                        texts += text
-                        lengths += length
-                        errors.append(None)
-                    except Exception as exc:
-                        texts.append("")
-                        lengths.append((0, False))
-                        errors.append(f"{type(exc).__name__}: {exc}"[:300])
-            outputs.extend(texts)
-            meta.extend({"input_tokens": n, "truncated": n > args.max_input_tokens, "output_tokens": m,
-                         "hit_max_new_tokens": e is None and not ended, "error": e}
-                        for n, (m, ended), e in zip(input_tokens, lengths, errors))
-            print(f"{model_id}: {min(start + args.batch_size, len(articles))}/{len(articles)}",
-                  file=sys.stderr, flush=True)
-    import transformers
-    environment = {"torch": torch.__version__, "transformers": transformers.__version__,
-                   "threads": torch.get_num_threads()}
-    return outputs, meta, device, environment
+    def summarize(batch):
+        input_tokens = [len(x) for x in tokenizer(batch, truncation=False)["input_ids"]]
+        try:
+            texts, lengths = run(batch)
+            errors = [None] * len(batch)
+        except Exception:  # retry one by one so a single bad article cannot sink the batch
+            texts, lengths, errors = [], [], []
+            for item in batch:
+                try:
+                    text, length = run([item])
+                    texts += text
+                    lengths += length
+                    errors.append(None)
+                except Exception as exc:
+                    texts.append("")
+                    lengths.append((0, False))
+                    errors.append(f"{type(exc).__name__}: {exc}"[:300])
+        return [(t, {"input_tokens": n, "truncated": n > args.max_input_tokens, "output_tokens": m,
+                     "hit_max_new_tokens": e is None and not ended, "error": e})
+                for t, n, (m, ended), e in zip(texts, input_tokens, lengths, errors)]
+
+    info = {"resolved_revision": resolve_revision(model_id, revision), "device": device,
+            "torch": torch.__version__, "transformers": transformers.__version__,
+            "threads": torch.get_num_threads()}
+    return summarize, info
+
+
+def read_checkpoint(path, ids):
+    """Validated rows of a checkpoint JSONL; drops only a torn final line."""
+    if not path.exists():
+        return []
+    lines = path.read_text(encoding="utf-8").split("\n")
+    rows = []
+    for number, line in enumerate(lines):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            if any(rest.strip() for rest in lines[number + 1:]):
+                raise ValueError(f"{path}: corrupt line {number + 1} before the end of the checkpoint")
+            break  # torn write at the end: regenerate that batch
+        if not isinstance(row.get("prediction"), str) or not isinstance(row.get("generation"), dict):
+            raise ValueError(f"{path}: line {number + 1} lacks prediction/generation")
+        rows.append(row)
+    saved = [r["id"] for r in rows]
+    if len(set(saved)) != len(saved):
+        raise ValueError(f"{path}: duplicate ids in checkpoint")
+    if saved != ids[:len(saved)]:
+        raise ValueError(f"{path}: checkpoint ids are not a prefix of the frozen ids")
+    return rows
+
+
+def run_model(name, model_id, revision, sample, args, run_config, checkpoint_dir):
+    """Predictions for every sample row, resuming from a validated checkpoint when asked."""
+    ids = sample["id"].tolist()
+    data_path = checkpoint_dir / f"{name}.jsonl"
+    config_path = checkpoint_dir / f"{name}.config.json"
+    if (data_path.exists() or config_path.exists()) and not args.resume:
+        raise ValueError(f"{data_path} exists; pass --resume to continue it or choose a new --output")
+    if data_path.exists() and not config_path.exists():
+        raise ValueError(f"{data_path} has no {config_path.name}; refusing to resume an unverified run")
+    config = {**run_config, "model": model_id, "revision": revision,
+              "resolved_revision": resolve_revision(model_id, revision)}
+    sessions = []
+    if config_path.exists():
+        saved = json.loads(config_path.read_text())
+        if config["resolved_revision"] is None or saved.get("config") != config:
+            raise ValueError(f"{config_path}: cannot resume, the saved run differs or its model "
+                             f"revision cannot be verified.\nsaved:   {saved.get('config')}\ncurrent: {config}")
+        sessions = saved["sessions"]
+    rows = read_checkpoint(data_path, ids)
+    if len(rows) == len(ids):
+        return rows, config, sessions  # already complete: nothing to load or generate
+    summarize, info = load_backend(model_id, revision, args)
+    if config["resolved_revision"] is None:  # first run of a model that was not cached yet
+        config["resolved_revision"] = info["resolved_revision"]
+    elif info["resolved_revision"] not in (None, config["resolved_revision"]):
+        raise ValueError(f"{model_id}: loaded revision {info['resolved_revision']} differs from "
+                         f"{config['resolved_revision']}")
+    sessions.append({**info, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "resumed_at": len(rows)})
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
+    # Rewrite the validated prefix so a torn final line is gone before appending.
+    data_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    prompt = PROMPTS[args.prompt]
+    articles = sample["article"].tolist()
+    with data_path.open("a", encoding="utf-8") as handle:
+        for start in range(len(rows), len(ids), args.batch_size):
+            stop = min(start + args.batch_size, len(ids))
+            outputs = summarize([prompt.format(article=a) for a in articles[start:stop]])
+            for i, (text, meta) in zip(range(start, stop), outputs):
+                row = {"id": ids[i], "prediction": text, "generation": meta}
+                handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+                rows.append(row)
+            handle.flush()
+            os.fsync(handle.fileno())
+            print(f"{name}: {stop}/{len(ids)}", file=sys.stderr, flush=True)
+    sessions[-1]["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    config_path.write_text(json.dumps({"config": config, "sessions": sessions}, indent=2) + "\n")
+    return rows, config, sessions
 
 
 def main(argv=None):
@@ -146,10 +250,15 @@ def main(argv=None):
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--threads", type=int, help="torch CPU threads (default: torch's choice)")
     parser.add_argument("--local-files-only", action="store_true", help="use cached models only")
+    parser.add_argument("--checkpoint-dir", type=Path, help="default: <output>.checkpoints")
+    parser.add_argument("--resume", action="store_true", help="continue validated checkpoints")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.model and not args.output:
         parser.error("--output is required when --model is given")
+    names = [name for name, _, _ in args.model]
+    if "lead3" in names or len(set(names)) != len(names):
+        parser.error("model names must be unique and must not be lead3 (computed by the scorer)")
 
     import pandas as pd
     frame = pd.read_parquet(args.test)
@@ -161,21 +270,26 @@ def main(argv=None):
         sample = sample.head(args.limit)
     if not args.model:
         return 0
-    articles = sample["article"].tolist()
+    test_sha256 = hashlib.sha256(args.test.read_bytes()).hexdigest()
+    ids_sha256 = hashlib.sha256("\n".join(sample["id"]).encode()).hexdigest()
+    decoding = {k: getattr(args, k) for k in DECODING}
+    run_config = {"test_sha256": test_sha256, "ids_sha256": ids_sha256, "n": len(sample),
+                  "decoding": decoding, "batch_size": args.batch_size}
+    checkpoint_dir = args.checkpoint_dir or args.output.with_suffix(".checkpoints")
     predictions, generation, runs = {}, {}, {}
     for name, model_id, revision in args.model:
-        if name == "lead3":
-            raise ValueError("lead3 is computed by the scorer; do not name a model lead3")
         started = time.time()
-        predictions[name], generation[name], device, environment = generate(
-            model_id, revision, articles, PROMPTS[args.prompt], args)
-        meta = generation[name]
-        runs[name] = {"model": model_id, "revision": revision, "device": device, **environment,
-                      "seconds": round(time.time() - started, 1),
+        rows, config, sessions = run_model(name, model_id, revision, sample, args, run_config,
+                                           checkpoint_dir)
+        predictions[name] = [r["prediction"] for r in rows]
+        generation[name] = meta = [r["generation"] for r in rows]
+        runs[name] = {"model": model_id, "revision": revision,
+                      "resolved_revision": config["resolved_revision"], "sessions": sessions,
+                      "seconds_this_session": round(time.time() - started, 1),
                       "truncated_inputs": sum(m["truncated"] for m in meta),
                       "hit_max_new_tokens": sum(m["hit_max_new_tokens"] for m in meta),
                       "failures": sum(m["error"] is not None for m in meta)}
-        print(json.dumps({name: runs[name]}))
+        print(json.dumps({name: {k: v for k, v in runs[name].items() if k != "sessions"}}))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8") as handle:
         for i, row in enumerate(sample.itertuples()):
@@ -183,11 +297,10 @@ def main(argv=None):
                                      "predictions": {n: p[i] for n, p in predictions.items()},
                                      "generation": {n: g[i] for n, g in generation.items()}},
                                     ensure_ascii=False) + "\n")
-    manifest = {"job": "SUM-06", "test_sha256": hashlib.sha256(args.test.read_bytes()).hexdigest(),
+    manifest = {"job": "SUM-06", "test_sha256": test_sha256,
                 "n": len(sample), "seed": args.seed, "ids_file": str(args.ids) if args.ids else None,
-                "ids_sha256": hashlib.sha256("\n".join(sample["id"]).encode()).hexdigest(),
-                "decoding": {k: getattr(args, k) for k in DECODING},
-                "runs": runs}
+                "limit": args.limit, "ids_sha256": ids_sha256, "decoding": decoding,
+                "batch_size": args.batch_size, "checkpoint_dir": str(checkpoint_dir), "runs": runs}
     args.output.with_suffix(".manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return 0
 

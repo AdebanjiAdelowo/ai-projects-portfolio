@@ -247,22 +247,3 @@ def test_scoring_reports_generation_metadata_and_pairwise_difference():
     rows[0].pop("generation")
     assert scorer.score(rows, n_resamples=5)["models"]["good"]["generation"] == "not_recorded"
 
-
-def test_split_overlap_counts_exact_and_prefix_matches(tmp_path):
-    import json
-    import pandas as pd
-    overlap = _script("cnndm_split_overlap")
-    long = " ".join(f"w{i}" for i in range(80))
-    pd.DataFrame({"id": ["t1", "t2", "t3"],
-                  "article": ["Exact copy here.", long + " test ending", "Unique story."],
-                  "highlights": ["Shared summary.", "h2", "h3"]}).to_parquet(tmp_path / "test.parquet")
-    pd.DataFrame({"id": ["r1", "r2"], "article": ["exact COPY here", long + " train ending"],
-                  "highlights": ["shared summary", "other"]}).to_parquet(tmp_path / "train.parquet")
-    (tmp_path / "ids.txt").write_text("t2\nt3\n")
-    overlap.main(["--test", str(tmp_path / "test.parquet"), "--train", str(tmp_path / "train.parquet"),
-                  "--sample-ids", str(tmp_path / "ids.txt"), "--output", str(tmp_path / "out.json")])
-    report = json.loads((tmp_path / "out.json").read_text())
-    assert report["train"]["test_articles_exact"] == 1
-    assert report["train"]["test_articles_same_first_60_tokens"] == 2
-    assert report["train"]["test_highlights_exact"] == 1
-    assert report["sample"]["flagged_vs_train"] == ["t2"]

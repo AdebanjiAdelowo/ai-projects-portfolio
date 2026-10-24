@@ -6,15 +6,21 @@ adds Lead-3 computed from each article. For every model it reports the mean
 with a 95% bootstrap CI and the paired difference to Lead-3 (resampling
 articles jointly), so "beats Lead-3" is a claim with an interval.
 
+Duplicate row ids are always rejected. With --ids (the frozen sample, optionally
+its first --limit entries) the rows must cover exactly those ids, no more and no
+fewer, and the report records the coverage check.
+
 Example:
   pip install rouge-score==0.1.2
   python scripts/score_predictions.py --input outputs/cnndm_test500_predictions.jsonl \
-      --output results/cnndm_test500_scores.json
+      --ids results/cnndm_test_sample_seed0_n500.ids.txt --output results/cnndm_test500_scores.json
 """
 import argparse
+import hashlib
 import json
 import random
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,8 +45,28 @@ def sentences(text):
     return "\n".join(s.strip() for s in text.split("\n") if s.strip())
 
 
-def score(rows, n_resamples=1000, seed=0, status="measured"):
+def check_coverage(rows, ids):
+    """Rows must cover the frozen ids exactly once each; returns the coverage record."""
+    found = [r["id"] for r in rows]
+    duplicated = sorted(i for i, count in Counter(found).items() if count > 1)
+    if duplicated:
+        raise ValueError(f"Duplicate prediction ids: {duplicated[:5]}")
+    if ids is None:
+        return {"checked_against_frozen_ids": False, "n_rows": len(found)}
+    if len(set(ids)) != len(ids):
+        raise ValueError("The frozen id list itself contains duplicates")
+    found_set = set(found)
+    missing, unexpected = [i for i in ids if i not in found_set], sorted(set(found) - set(ids))
+    if missing or unexpected:
+        raise ValueError(f"Coverage mismatch: {len(missing)} frozen ids missing (e.g. {missing[:3]}), "
+                         f"{len(unexpected)} unexpected ids (e.g. {unexpected[:3]})")
+    return {"checked_against_frozen_ids": True, "n_rows": len(found), "n_expected": len(ids),
+            "ids_sha256": hashlib.sha256("\n".join(ids).encode()).hexdigest()}
+
+
+def score(rows, n_resamples=1000, seed=0, status="measured", ids=None):
     from rouge_score import rouge_scorer
+    coverage = check_coverage(rows, ids)
     scorer = rouge_scorer.RougeScorer(list(METRICS), use_stemmer=True)
     models = sorted({m for r in rows for m in r.get("predictions", {})})
     if "lead3" in models:
@@ -62,7 +88,7 @@ def score(rows, n_resamples=1000, seed=0, status="measured"):
             for k in METRICS:
                 per[name][k].append(result[k].fmeasure)
     report = {"status": status, "n_articles": len(rows), "rouge": "rouge-score, use_stemmer=True",
-              "models": {}}
+              "coverage": coverage, "models": {}}
     for name, values in per.items():
         entry = {k: {"mean": sum(v) / len(v), "ci95": bootstrap_mean(v, n_resamples, seed)}
                  for k, v in values.items()}
@@ -110,12 +136,17 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--bootstrap", type=int, default=1000)
+    parser.add_argument("--ids", type=Path, help="frozen id list the rows must cover exactly")
+    parser.add_argument("--limit", type=int, help="expect only the first LIMIT frozen ids (smoke runs)")
     parser.add_argument("--status", default="measured", help='e.g. "smoke_not_evidence" for tiny runs')
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.output.resolve() == args.input.resolve():
         parser.error("Output must not overwrite the input")
-    report = score(read_jsonl(args.input), args.bootstrap, status=args.status)
+    if args.limit and not args.ids:
+        parser.error("--limit needs --ids")
+    ids = args.ids.read_text().split()[:args.limit] if args.ids else None
+    report = score(read_jsonl(args.input), args.bootstrap, status=args.status, ids=ids)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({m: {k: round(v[k]["mean"] * 100, 2) for k in METRICS}

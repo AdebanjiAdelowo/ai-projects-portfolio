@@ -3,8 +3,10 @@
 Compares normalized fingerprints (lowercased \\w+ tokens, as in offline_eval.tokens) of
 test articles and highlights against the train and validation splits. Besides exact
 article matches it reports a cheap near-duplicate signal: articles whose first 60
-normalized tokens match (re-published or lightly edited stories). Only counts and
-test ids are written; no article text.
+normalized tokens match (re-published or lightly edited stories). Each category
+(exact article, article prefix, shared id, identical reference summary) is reported
+separately, for the full test split and for the frozen evaluation sample. Only
+counts and test ids are written; no article text.
 
 Data: abisee/cnn_dailymail revision 96df5e686bee6baa90b8bee7c28b81fa3fa6223d. The train
 parquets (~772 MB) are read from wherever they already are (e.g. the local Hugging
@@ -14,7 +16,7 @@ Example:
   python scripts/cnndm_split_overlap.py --test test.parquet --validation validation.parquet \
       --train train-00000-of-00003.parquet train-00001-of-00003.parquet train-00002-of-00003.parquet \
       --sample-ids results/cnndm_test_sample_seed0_n500.ids.txt \
-      --output results/cnndm_split_overlap_v1.json
+      --output results/cnndm_split_overlap_v2.json
 """
 import argparse
 import hashlib
@@ -28,6 +30,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from offline_eval import tokens  # noqa: E402
 
 PREFIX_TOKENS = 60
+# Category -> count key in the full-test report (v1 key names, kept for comparability).
+CATEGORIES = {"article_exact": "test_articles_exact",
+              "article_first_60_tokens": "test_articles_same_first_60_tokens",
+              "id": "test_ids_shared",
+              "reference_summary_exact": "test_highlights_exact"}
 
 
 def fingerprints(text):
@@ -52,16 +59,14 @@ def split_fingerprints(paths):
 
 
 def overlap(test, other):
+    """Test ids matching `other`, per category."""
     fp = test["article"].map(fingerprints)
-    exact = fp.map(lambda f: f[0] in other["article"])
-    prefix = fp.map(lambda f: f[1] in other["prefix"])
-    highlight = test["highlights"].map(lambda t: fingerprints(t)[0] in other["highlight"])
-    same_id = test["id"].isin(other["ids"])
-    return {"rows": other["rows"],
-            "test_articles_exact": int(exact.sum()),
-            "test_articles_same_first_60_tokens": int(prefix.sum()),
-            "test_highlights_exact": int(highlight.sum()),
-            "test_ids_shared": int(same_id.sum())}, test["id"][exact | prefix | same_id].tolist()
+    masks = {"article_exact": fp.map(lambda f: f[0] in other["article"]),
+             "article_first_60_tokens": fp.map(lambda f: f[1] in other["prefix"]),
+             "id": test["id"].isin(other["ids"]),
+             "reference_summary_exact": test["highlights"].map(
+                 lambda t: fingerprints(t)[0] in other["highlight"])}
+    return {name: test["id"][mask].tolist() for name, mask in masks.items()}
 
 
 def sha256(path):
@@ -93,12 +98,21 @@ def main(argv=None):
     flagged = {}
     splits = {"train": args.train, **({"validation": [args.validation]} if args.validation else {})}
     for name, paths in splits.items():
-        report[name], flagged[name] = overlap(test, split_fingerprints(paths))
+        other = split_fingerprints(paths)
+        flagged[name] = overlap(test, other)
+        report[name] = {"rows": other["rows"],
+                        **{CATEGORIES[c]: len(ids) for c, ids in flagged[name].items()}}
     if args.sample_ids:
-        sample = set(args.sample_ids.read_text().split())
+        sample = args.sample_ids.read_text().split()
+        unknown = sorted(set(sample) - set(test["id"]))
+        if unknown or len(set(sample)) != len(sample):
+            raise ValueError(f"Sample ids repeated or not in the test split: {unknown[:5]}")
         report["sample"] = {"path": str(args.sample_ids), "n": len(sample),
-                            **{f"flagged_vs_{name}": sorted(sample & set(ids))
-                               for name, ids in flagged.items()}}
+                            "ids_sha256": hashlib.sha256("\n".join(sample).encode()).hexdigest()}
+        for name, categories in flagged.items():
+            report["sample"][f"vs_{name}"] = {
+                c: {"count": len(hits), "ids": hits}
+                for c, hits in ((c, sorted(set(sample) & set(ids))) for c, ids in categories.items())}
     report["flagged_test_ids"] = flagged
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
