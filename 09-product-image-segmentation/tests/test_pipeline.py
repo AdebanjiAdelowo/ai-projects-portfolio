@@ -156,3 +156,10 @@ class TestIO:
         from PIL import Image
         pil = Image.open(path)
         assert pil.mode == "RGBA"
+
+
+def test_refine_mask_honours_threshold():
+    """A uniform 0.7 mask is foreground at threshold 0.5 and background at 0.8."""
+    soft = np.full((40, 40), 0.7, dtype=np.float32)
+    assert refine_mask(soft, threshold=0.5, min_area=10).min() > 0.99
+    assert refine_mask(soft, threshold=0.8, min_area=10).max() == 0

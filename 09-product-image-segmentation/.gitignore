@@ -21,6 +21,7 @@ outputs/masks/*
 outputs/composites/*
 outputs/eval/*
 outputs/visuals/*
+outputs/api/
 !outputs/**/.gitkeep
 
 # Data

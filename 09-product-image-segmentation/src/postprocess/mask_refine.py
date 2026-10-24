@@ -14,9 +14,11 @@ def binarize(mask: np.ndarray, threshold: float = 0.5) -> np.ndarray:
     return ((mask >= threshold) * 255).astype(np.uint8)
 
 
-def remove_small_components(mask: np.ndarray, min_area: int = 500) -> np.ndarray:
-    """Remove connected components smaller than min_area pixels."""
-    binary = binarize(mask)
+def remove_small_components(
+    mask: np.ndarray, min_area: int = 500, threshold: float = 0.5
+) -> np.ndarray:
+    """Binarize at ``threshold`` and drop connected components under min_area pixels."""
+    binary = binarize(mask, threshold)
     num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     cleaned = np.zeros_like(binary)
     for label in range(1, num_labels):
@@ -90,7 +92,7 @@ def refine_mask(
       4. Optional guided filter (if guide_image provided)
       5. Smooth edges
     """
-    mask = remove_small_components(mask, min_area)
+    mask = remove_small_components(mask, min_area, threshold)
     mask = morphological_close(mask, close_kernel)
     mask = fill_holes(mask)
     if guide_image is not None:

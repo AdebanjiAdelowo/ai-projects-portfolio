@@ -12,9 +12,13 @@ Example curl:
 Swagger docs: http://localhost:8000/docs
 
 Environment variables:
-    SEGMENTATION_OUTPUT_DIR       where masks/composites are written
-                                  (default: <project>/outputs)
-    SEGMENTATION_MAX_CONCURRENCY  simultaneous inferences (default: 1)
+    SEGMENTATION_OUTPUT_DIR         where API masks/composites are written and
+                                    served from (default: <project>/outputs/api)
+    SEGMENTATION_MAX_CONCURRENCY    simultaneous inferences (default: 1)
+    SEGMENTATION_MAX_PENDING        requests admitted at once, running or waiting;
+                                    more get 503 (default: 4 x concurrency)
+    SEGMENTATION_OUTPUT_TTL_SECONDS age after which API outputs are deleted;
+                                    0 keeps them forever (default: 3600)
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import os
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +36,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image
+from PIL import Image, ImageOps
 
 from src.inference.pipeline import PipelineResult, SegmentationPipeline
 from src.models.birefnet import BiRefNetModel
@@ -48,9 +53,10 @@ app = FastAPI(
 )
 
 # Anchored to the project, not the working directory, so importing the app
-# from another directory does not scatter output folders.
+# from another directory does not scatter output folders. A directory of its
+# own, because everything in it is served over HTTP and pruned by age.
 OUTPUTS = Path(os.environ.get(
-    "SEGMENTATION_OUTPUT_DIR", Path(__file__).resolve().parents[1] / "outputs"))
+    "SEGMENTATION_OUTPUT_DIR", Path(__file__).resolve().parents[1] / "outputs" / "api"))
 OUTPUTS.mkdir(parents=True, exist_ok=True)
 (OUTPUTS / "composites").mkdir(exist_ok=True)
 (OUTPUTS / "masks").mkdir(exist_ok=True)
@@ -58,6 +64,8 @@ OUTPUTS.mkdir(parents=True, exist_ok=True)
 app.mount("/outputs", StaticFiles(directory=str(OUTPUTS)), name="outputs")
 
 ALLOWED_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
+# The client's Content-Type is not trusted: only these decoders are tried.
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 # A 10 MB PNG can decode to hundreds of megapixels; refuse before decoding.
 MAX_IMAGE_PIXELS = 40_000_000
@@ -66,26 +74,84 @@ MAX_IMAGE_PIXELS = 40_000_000
 # Model cache — lazy-loaded on first request, cached per model name
 # ---------------------------------------------------------------------------
 
+MODEL_FACTORIES = {
+    "birefnet": lambda: BiRefNetModel(device="cpu"),
+    "u2net": lambda: U2NetModel(device="cpu"),
+}
+
 _pipelines: dict[str, SegmentationPipeline] = {}
-_pipeline_lock = threading.Lock()  # one thread constructs and loads a model at a time
-_inference_slots = threading.BoundedSemaphore(
-    max(1, int(os.environ.get("SEGMENTATION_MAX_CONCURRENCY", "1"))))
+# One lock per model: a slow first load (BiRefNet can take minutes to download)
+# must not stall requests for a model that is already loaded.
+_load_locks = {name: threading.Lock() for name in MODEL_FACTORIES}
+MAX_CONCURRENCY = max(1, int(os.environ.get("SEGMENTATION_MAX_CONCURRENCY", "1")))
+_inference_slots = threading.BoundedSemaphore(MAX_CONCURRENCY)
+# Each admitted request may hold a decoded image of up to MAX_IMAGE_PIXELS, so
+# admission is bounded rather than letting a queue grow in memory.
+MAX_PENDING = max(1, int(os.environ.get("SEGMENTATION_MAX_PENDING", 4 * MAX_CONCURRENCY)))
+_pending = 0  # only touched on the event loop thread
+OUTPUT_TTL_SECONDS = float(os.environ.get("SEGMENTATION_OUTPUT_TTL_SECONDS", "3600"))
 
 
 def get_pipeline(model_name: str) -> SegmentationPipeline:
     """Return a loaded pipeline, caching it only once loading succeeds."""
-    with _pipeline_lock:
+    if model_name not in MODEL_FACTORIES:
+        raise HTTPException(status_code=400, detail=f"Unknown model: {model_name}")
+    with _load_locks[model_name]:
         if model_name not in _pipelines:
-            if model_name == "birefnet":
-                model = BiRefNetModel(device="cpu")
-            elif model_name == "u2net":
-                model = U2NetModel(device="cpu")
-            else:
-                raise HTTPException(status_code=400, detail=f"Unknown model: {model_name}")
-            pipeline = SegmentationPipeline(model, output_dir=str(OUTPUTS))
+            pipeline = SegmentationPipeline(MODEL_FACTORIES[model_name](),
+                                            output_dir=str(OUTPUTS))
             pipeline.load()
             _pipelines[model_name] = pipeline
         return _pipelines[model_name]
+
+
+@contextmanager
+def _admission():
+    global _pending
+    if _pending >= MAX_PENDING:
+        raise HTTPException(status_code=503, detail="Server busy, retry later.",
+                            headers={"Retry-After": "5"})
+    _pending += 1
+    try:
+        yield
+    finally:
+        _pending -= 1
+
+
+def prune_outputs(now: float | None = None) -> int:
+    """Delete API outputs older than the TTL; returns how many were removed.
+
+    Only files the API itself names (``upload_<hex>_...png``) are touched.
+    """
+    if OUTPUT_TTL_SECONDS <= 0:
+        return 0
+    cutoff = (time.time() if now is None else now) - OUTPUT_TTL_SECONDS
+    removed = 0
+    for sub in ("composites", "masks"):
+        for path in (OUTPUTS / sub).glob("upload_*.png"):
+            try:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink()
+                    removed += 1
+            except FileNotFoundError:  # pruned by a concurrent request
+                pass
+    return removed
+
+
+def _decode(raw: bytes) -> np.ndarray:
+    """Decode upload bytes to RGB, upright per EXIF orientation. Blocking."""
+    try:
+        with Image.open(io.BytesIO(raw), formats=ALLOWED_FORMATS) as pil_img:
+            width, height = pil_img.size
+            if width * height > MAX_IMAGE_PIXELS:
+                raise HTTPException(status_code=413, detail="Image has too many pixels.")
+            # Phone photos store rotation in EXIF; segment what the user sees.
+            upright = ImageOps.exif_transpose(pil_img)
+            return np.array(upright.convert("RGB"), dtype=np.uint8)
+    except HTTPException:
+        raise
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Could not decode image.") from exc
 
 
 async def _read_image(file: UploadFile) -> np.ndarray:
@@ -94,21 +160,14 @@ async def _read_image(file: UploadFile) -> np.ndarray:
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds 10 MB upload limit.")
-    try:
-        with Image.open(io.BytesIO(raw)) as pil_img:
-            width, height = pil_img.size
-            if width * height > MAX_IMAGE_PIXELS:
-                raise HTTPException(status_code=413, detail="Image has too many pixels.")
-            return np.array(pil_img.convert("RGB"), dtype=np.uint8)
-    except HTTPException:
-        raise
-    except (OSError, ValueError, Image.DecompressionBombError) as exc:
-        raise HTTPException(status_code=400, detail="Could not decode image.") from exc
+    # Decoding a 40-megapixel image takes long enough to stall the event loop.
+    return await run_in_threadpool(_decode, raw)
 
 
 def _segment(image: np.ndarray, model: str, threshold: float, refine: bool,
              stem: str) -> PipelineResult:
     """Blocking model work; runs in a worker thread, never on the event loop."""
+    prune_outputs()
     pipeline = get_pipeline(model)
     with _inference_slots:
         return pipeline.run(image, save_outputs=True, stem=stem,
@@ -149,8 +208,9 @@ async def segment(
     Returns the RGBA composite directly as a PNG file download.
     Set `return_mask=true` to also get the mask's URL in the `X-Mask-Url` header.
     """
-    image = await _read_image(file)
-    result, elapsed_ms, stem, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
+    with _admission():
+        image = await _read_image(file)
+        result, elapsed_ms, stem, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
 
     headers = {
         "X-Model": model,
@@ -180,8 +240,9 @@ async def segment_json(
     Useful when the caller wants to display results in a browser without
     downloading the file.
     """
-    image = await _read_image(file)
-    result, elapsed_ms, _, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
+    with _admission():
+        image = await _read_image(file)
+        result, elapsed_ms, _, rgba_rel, mask_rel = await _run(image, model, threshold, refine)
     return JSONResponse({
         "model": model,
         "width": result.image.shape[1],

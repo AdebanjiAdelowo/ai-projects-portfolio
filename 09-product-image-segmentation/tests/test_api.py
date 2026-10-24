@@ -189,3 +189,110 @@ class TestAPI:
             release.set()
             worker.join(timeout=10)
         assert responses[0].status_code == 200
+
+    def test_threshold_applies_with_refinement(self, client):
+        """refine=true (the default) used to binarize at 0.5 whatever was requested."""
+        response = client.post('/segment', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')},
+                               data={'refine': 'true', 'threshold': '0.95'})
+        assert response.status_code == 200
+        assert alpha_of(response.content).max() == 0
+
+    def test_declared_type_does_not_select_decoder(self, client):
+        """A GIF sent as image/png is refused, not decoded by whatever Pillow supports."""
+        buf = io.BytesIO()
+        Image.new("RGB", (16, 16)).save(buf, format="GIF")
+        response = client.post('/segment/json', files={'file': ('x.png', buf.getvalue(), 'image/png')})
+        assert response.status_code == 400
+
+    def test_exif_orientation_is_applied(self, client):
+        """A 64x32 JPEG tagged 'rotate 90' is segmented as the 32x64 image viewers show."""
+        exif = Image.Exif()
+        exif[0x0112] = 6  # Orientation: rotate 90 CW to display
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 32), (200, 10, 10)).save(buf, format="JPEG", exif=exif)
+        response = client.post('/segment/json', files={'file': ('r.jpg', buf.getvalue(), 'image/jpeg')})
+        assert response.status_code == 200
+        assert (response.json()['width'], response.json()['height']) == (32, 64)
+
+    def test_excess_requests_get_503(self, client, api_module, model_instance, monkeypatch):
+        monkeypatch.setattr(api_module, "MAX_PENDING", 1)
+        entered, release = threading.Event(), threading.Event()
+
+        def slow_predict(image):
+            entered.set()
+            release.wait(timeout=10)
+            return np.full(image.shape[:2], 0.9, dtype=np.float32)
+
+        model_instance.predict.side_effect = slow_predict
+        first = []
+        worker = threading.Thread(target=lambda: first.append(client.post(
+            '/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')})))
+        worker.start()
+        try:
+            assert entered.wait(timeout=10)
+            busy = client.post('/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')})
+            assert busy.status_code == 503
+            assert busy.headers["retry-after"] == "5"
+        finally:
+            release.set()
+            worker.join(timeout=10)
+        assert first[0].status_code == 200
+        assert api_module._pending == 0
+
+    def test_slow_model_load_does_not_block_loaded_model(self, client, api_module, monkeypatch):
+        """While u2net is mid-load, the already-loaded birefnet keeps serving."""
+        assert client.post('/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')}).status_code == 200
+        loading, release = threading.Event(), threading.Event()
+
+        class SlowLoad(_UnavailableU2Net):
+            def load(self):
+                loading.set()
+                release.wait(timeout=10)
+                raise NotImplementedError("U2Net unavailable")
+
+        monkeypatch.setitem(api_module.MODEL_FACTORIES, "u2net", SlowLoad)
+        slow = []
+        worker = threading.Thread(target=lambda: slow.append(client.post(
+            '/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')},
+            data={'model': 'u2net'})))
+        worker.start()
+        try:
+            assert loading.wait(timeout=10)
+            fast = []
+            probe = threading.Thread(target=lambda: fast.append(client.post(
+                '/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')})))
+            probe.start()
+            probe.join(timeout=5)
+            assert fast and fast[0].status_code == 200, "loaded model blocked by another model's load"
+        finally:
+            release.set()
+            worker.join(timeout=10)
+        assert slow[0].status_code == 501
+
+
+class TestOutputLifecycle:
+    def test_prune_removes_only_expired_api_outputs(self, api_module, monkeypatch):
+        import os
+        monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 60)
+        masks = api_module.OUTPUTS / "masks"
+        old, fresh, foreign = (masks / "upload_aa_x_mask.png", masks / "upload_bb_x_mask.png",
+                               masks / "product_birefnetmodel_mask.png")
+        for path in (old, fresh, foreign):
+            path.write_bytes(b"png")
+        now = 1_000_000.0
+        os.utime(old, (now - 61, now - 61))
+        os.utime(fresh, (now - 59, now - 59))
+        os.utime(foreign, (now - 10_000, now - 10_000))
+        assert api_module.prune_outputs(now=now) == 1
+        assert not old.exists() and fresh.exists() and foreign.exists()
+        for path in (fresh, foreign):
+            path.unlink()
+
+    def test_ttl_zero_keeps_outputs(self, api_module, monkeypatch):
+        monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 0)
+        path = api_module.OUTPUTS / "masks" / "upload_cc_x_mask.png"
+        path.write_bytes(b"png")
+        import os
+        os.utime(path, (0, 0))
+        assert api_module.prune_outputs() == 0 and path.exists()
+        path.unlink()
