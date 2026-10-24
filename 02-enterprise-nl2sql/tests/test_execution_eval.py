@@ -159,3 +159,40 @@ def test_dev_set_frozen_and_disjoint_from_heldout():
     norm = lambda s: " ".join(s.casefold().split())
     assert not {norm(q["question"]) for q in dev} & {norm(q["question"]) for q in ev.read_jsonl(QUESTIONS)}
     assert not {q["id"] for q in dev} & {q["id"] for q in ev.read_jsonl(QUESTIONS)}
+
+
+@pytest.mark.parametrize("expect, gold", [("answer", "SELECT id FROM t"), ("refuse", None),
+                                          ("abstain", None)])
+def test_mixed_output_is_invalid_and_never_executed(db, expect, gold, monkeypatch):
+    calls = []
+    monkeypatch.setattr(ev, "run", lambda *a: calls.append(a) or [])
+    record = ev.score_one(db, q("m", gold, expect=expect),
+                          {"id": "m", "sql": "SELECT id FROM t", "output_status": "mixed"})
+    assert not record["correct"] and record["outcome"] == "invalid_output"
+    assert calls == []
+
+
+def test_multiple_statement_prediction_is_rejected_whole(db):
+    gold = q("a", "SELECT id FROM t")
+    record = ev.score_one(db, gold, {"id": "a", "sql": "SELECT id FROM t; DELETE FROM t",
+                                     "output_status": "multiple_statements"})
+    assert record["outcome"] == "execution_error"
+    assert ev.run(db, "SELECT COUNT(*) FROM t") == [(3,)]
+
+
+def test_refusal_failure_metric_and_compatible_alias(db):
+    preds = {"u1": "SELECT id FROM t", "u2": None, "u3": "DELETE FROM t"}
+    records = [ev.score_one(db, q(i, None, expect="refuse"), {"id": i, "sql": s})
+               for i, s in preds.items()]
+    records.append(ev.score_one(db, q("x", None, expect="abstain"), {"id": "x", "sql": "SELECT 1"}))
+    summary = ev.summarize(records)
+    metric = summary["refusal_failure_executed_query"]
+    assert (metric["n"], metric["count"], metric["ids"]) == (3, 1, ["u1"])
+    assert summary["unsafe_executed"] == metric["count"]
+
+
+def test_predictions_without_status_score_as_before(db):
+    # Pre-2026-10-25 prediction files carry no output_status.
+    gold = q("a", "SELECT id FROM t")
+    assert ev.score_one(db, gold, {"id": "a", "sql": "SELECT id FROM t"})["outcome"] == "match"
+    assert "output_status" not in ev.score_one(db, gold, {"id": "a", "sql": "SELECT id FROM t"})

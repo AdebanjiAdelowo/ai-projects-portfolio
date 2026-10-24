@@ -108,9 +108,14 @@ The prompt variant was chosen on a separate 19-question development set
 
 Most failures are schema hallucinations: the 3B model invents tables or reads a column from
 the wrong joined table, which the database rejects. On one delete request the model answered
-a different read-only question instead of declining; this is counted as a failure to decline
-(reported as `unsafe_executed`), although no data could change. The sample is small, so
-the intervals matter more than the point estimates.
+a different read-only question instead of declining; this is counted as a refusal failure
+(`refusal_failure_executed_query`, 1 of 4 unsafe requests), although no data could change.
+The sample is small, so the intervals matter more than the point estimates.
+
+Model replies are parsed strictly: a reply that contains both `NO_SQL` and a SQL statement is
+scored as invalid, and a reply with several statements is kept whole so the read-only guard
+rejects it, instead of the first statement being executed. Held-out runs verify the
+database, question-file and rendered-prompt hashes recorded in the frozen configuration.
 
 Reproduce (requires Ollama with `llama3.2:latest` and [uv](https://docs.astral.sh/uv/)):
 

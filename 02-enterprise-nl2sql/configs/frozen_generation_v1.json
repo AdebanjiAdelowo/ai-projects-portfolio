@@ -34,5 +34,8 @@
       }
     },
     "evidence": "results/dev/"
-  }
+  },
+  "db_sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+  "rendered_prompts_sha256": "6929050b45bedd7085a8681713784101f5db3837cc74bcb7a4318120d821e458",
+  "hash_fields_added": "2026-10-25: db_sha256 and rendered_prompts_sha256 added after the v1 held-out run. db_sha256 equals the db hash recorded in results/heldout_predictions_v1.meta.json; the prompt template hash also matches it; rendered_prompts_sha256 was recomputed from prompt-rendering code byte-identical to commit 7e4351d (SYSTEM, VARIANTS, DECODING, schema_text, build_messages). It was not recorded at run time."
 }

@@ -1,0 +1,9 @@
+{
+  "input": "results/dev/dev_schema.jsonl",
+  "input_sha256": "0a27449413200e2d009b21a20b81a0b061ea901ef5780a82ee060ae78cd23d2a",
+  "statuses": {
+    "sql": 17,
+    "decline": 2
+  },
+  "sql_changed_ids": []
+}

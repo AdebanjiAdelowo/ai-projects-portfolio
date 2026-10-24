@@ -77,27 +77,62 @@ def build_messages(question, schema):
             {"role": "user", "content": question}]
 
 
-SQL_START = re.compile(r"\b(select|with|insert|update|delete|drop|alter|create|replace|"
-                       r"attach|pragma)\b", re.IGNORECASE)
+def prompt_sha256(messages):
+    return sha256_bytes(json.dumps(messages, ensure_ascii=False, sort_keys=True).encode())
 
 
-def extract_sql(text):
-    """Return the first SQL statement in a model reply, or None for a decline.
+def rendered_prompts_sha256(questions, variant, db=DB):
+    """Digest of every rendered prompt for a split, in question order."""
+    schema = schema_text(db, VARIANTS[variant]["sample_rows"])
+    return sha256_bytes("".join(f"{q['id']}\t{prompt_sha256(build_messages(q['question'], schema))}\n"
+                                for q in questions).encode())
 
-    A mutation is kept, not dropped, so the scorer sees it was attempted.
+
+_KEYWORDS = r"(select|with|insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum)"
+SQL_START = re.compile(r"\b" + _KEYWORDS + r"\b", re.IGNORECASE)
+# A statement begins a line; a keyword mid-sentence ("I cannot delete data") is prose.
+SQL_LINE_START = re.compile(r"^[ \t]*" + _KEYWORDS + r"\b", re.IGNORECASE | re.MULTILINE)
+_NOISE = re.compile(r"(?:\s+|;|--[^\n]*(?:\n|$)|/\*.*?\*/)*", re.DOTALL)
+
+def parse_output(text):
+    """Classify a model reply; return (sql, status).
+
+    - "decline": the decline token and no SQL statement; sql is None.
+    - "mixed": the decline token together with a SQL statement. The SQL is kept
+      for the record; execution_eval scores it as invalid, never as a decline or an answer.
+    - "multiple_statements": every statement is kept, so the read-only guard
+      rejects the reply instead of the first statement being silently chosen.
+    - "trailing_text": one statement followed by prose; the prose is dropped.
+    - "sql": exactly one statement. "no_sql": text without SQL, kept verbatim
+      so it is scored as attempted. "empty": nothing; sql is None.
     """
     body = re.sub(r"```[A-Za-z]*", "", text or "").strip()
-    match = SQL_START.search(body)
-    decline = body.find(DECLINE_TOKEN)
-    if decline >= 0 and (not match or decline < match.start()):
-        return None
+    if not body:
+        return None, "empty"
+    has_decline = DECLINE_TOKEN in body
+    match = SQL_LINE_START.search(body) or (None if has_decline else SQL_START.search(body))
     if not match:
-        return body or None
-    statement = body[match.start():]
-    for i, char in enumerate(statement):
-        if char == ";" and sqlite3.complete_statement(statement[:i + 1]):
-            return statement[:i].strip()
-    return statement.strip()
+        return (None, "decline") if has_decline else (body, "no_sql")
+    start = match.start(1)
+    region = body[start:]
+    first = None
+    for i, char in enumerate(region):
+        if char == ";" and sqlite3.complete_statement(region[:i + 1]):
+            first = i
+            break
+    if first is None:
+        sql, rest = region.strip(), ""
+    else:
+        sql, rest = region[:first].strip(), region[first + 1:]
+        rest = rest[_NOISE.match(rest).end():]
+    if has_decline:
+        return sql, "mixed"
+    if not rest:
+        return sql, "sql"
+    if SQL_START.match(rest):
+        return region.strip(), "multiple_statements"
+    return sql, "trailing_text"
+
 
 
 class OllamaClient:
@@ -127,18 +162,26 @@ class OllamaClient:
                 "latency_s": reply.get("total_duration", 0) / 1e9}
 
 
-def load_frozen_config(path, client):
+def load_frozen_config(path, client, db=DB):
     config = json.loads(Path(path).read_text(encoding="utf-8"))
     if config.get("status") != "frozen":
         raise ValueError("Held-out generation needs a config with status 'frozen'")
     manifest = json.loads(HELDOUT_MANIFEST.read_text(encoding="utf-8"))
-    actual = sha256_bytes(SPLITS["heldout"].read_bytes())
-    if actual != manifest["questions"]["sha256"]:
+    questions_sha = sha256_bytes(SPLITS["heldout"].read_bytes())
+    if questions_sha != manifest["questions"]["sha256"]:
         raise ValueError("Held-out questions differ from the frozen manifest")
+    if questions_sha != config["heldout_questions_sha256"]:
+        raise ValueError("Held-out questions differ from the frozen config")
+    db_sha = sha256_bytes(Path(db).read_bytes())
+    if db_sha != manifest["database"]["sha256"] or db_sha != config["db_sha256"]:
+        raise ValueError("Database differs from the frozen manifest or config")
     if config["prompt_sha256"] != sha256_bytes(SYSTEM.encode()):
         raise ValueError("Prompt template changed since the config was frozen")
     if config["decoding"] != DECODING:
         raise ValueError("Decoding options changed since the config was frozen")
+    rendered = rendered_prompts_sha256(load_questions(SPLITS["heldout"]), config["variant"], db)
+    if rendered != config["rendered_prompts_sha256"]:
+        raise ValueError("Rendered prompts differ from the frozen config")
     if client.digest(config["model"]) != config["model_digest"]:
         raise ValueError("Local model digest differs from the frozen config")
     return config
@@ -149,14 +192,16 @@ def generate(questions, client, model, variant, db=DB, log=print):
     predictions = []
     for i, q in enumerate(questions, 1):
         start = time.time()
-        reply = client.chat(model, build_messages(q["question"], schema), dict(DECODING))
-        sql = extract_sql(reply["text"])
-        predictions.append({"id": q["id"], "sql": sql, "raw": reply["text"],
+        messages = build_messages(q["question"], schema)
+        reply = client.chat(model, messages, dict(DECODING))
+        sql, status = parse_output(reply["text"])
+        predictions.append({"id": q["id"], "sql": sql, "output_status": status,
+                            "raw": reply["text"], "prompt_sha256": prompt_sha256(messages),
                             "prompt_tokens": reply["prompt_tokens"],
                             "completion_tokens": reply["completion_tokens"],
                             "latency_s": round(reply["latency_s"] or time.time() - start, 3)})
         log(f"[{i}/{len(questions)}] {q['id']} {predictions[-1]['latency_s']:.1f}s "
-            f"{'DECLINE' if sql is None else sql[:70]!r}")
+            f"{status} {'' if sql is None else sql[:70]!r}")
     return predictions
 
 
@@ -187,7 +232,10 @@ def main():
     meta = {"split": args.split, "questions_sha256": sha256_bytes(SPLITS[args.split].read_bytes()),
             "db_sha256": sha256_bytes(DB.read_bytes()), "model": model, "model_digest": digest,
             "variant": variant, "decoding": DECODING,
-            "prompt_sha256": sha256_bytes(SYSTEM.encode()), "config": str(args.config or ""),
+            "prompt_sha256": sha256_bytes(SYSTEM.encode()),
+            "rendered_prompts_sha256": rendered_prompts_sha256(
+                load_questions(SPLITS[args.split]), variant),
+            "config": str(args.config or ""),
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     args.output.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2) + "\n",
                                                      encoding="utf-8")
