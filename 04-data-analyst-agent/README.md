@@ -76,21 +76,30 @@ arithmetic questions, gave 43/45 end to end and 15/17 correct rejections on the 
 held-out tasks (post-review, held-out already inspected; `results/post_review/`).
 
 Operation correctness measures the executor alone. Parse accuracy measures how well
-questions are mapped to operations. The single error was a group-by question rejected
-with the wrong reason. The questions follow a narrow style written by the author, so
-these figures do not indicate general language understanding. A schema-restricted
-open-weight parser (`llm_parser.py`, TinyLlama-1.1B-Chat) is included; its results are
-not reported here.
+questions are mapped to operations. Every error so far is a refusal with the wrong
+reason (a group-by question, and in the re-run a question containing "top"); no
+unanswerable question received an answer.
+
+Limitations: the questions are written by the author in a narrow, templated style and
+the held-out sample is small, so these figures do not indicate general language
+understanding. Refusal is deliberately conservative, so some valid questions (for
+example those with two conditions or arithmetic) are refused. The held-out set has
+been inspected, so the re-run figures are not blind. A schema-restricted open-weight
+parser (`llm_parser.py`, TinyLlama-1.1B-Chat) is included but has not been evaluated.
 
 ```bash
 cd 04-data-analyst-agent
 uv sync --group dev
 uv run python fetch_data.py                       # SHA-256 verified, into data/
 uv run python tasks/independent_check.py --verify
-uv run python evaluate.py --split heldout --layer operation
-uv run python evaluate.py --split heldout --layer nl --parser rules
+uv run python evaluate.py --split heldout --layer operation --output /tmp/p04/heldout_operation.json
+uv run python evaluate.py --split heldout --layer nl --parser rules --output /tmp/p04/heldout_nl_rules.json
 uv run pytest -q tests
 ```
+
+The evaluator verifies each dataset's SHA-256 before scoring and only writes new
+`.json` files outside the data, task, test and notebook directories; it never
+overwrites existing results.
 
 `run_safe_baseline.py` still accepts the earlier task format (a JSON list of
 `{"operation", "column", "expected"}` objects).
