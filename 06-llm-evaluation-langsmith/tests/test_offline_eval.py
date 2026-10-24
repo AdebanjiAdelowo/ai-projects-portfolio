@@ -215,3 +215,54 @@ def test_reference_rouge_scoring_with_paired_lead3_difference():
     rows[0]["predictions"].pop("bad")
     with pytest.raises(ValueError, match="missing predictions"):
         scorer.score(rows, n_resamples=10)
+
+
+def test_frozen_ids_select_in_order_and_reject_unknown():
+    import pandas as pd
+    gen = _script("generate_summaries")
+    frame = pd.DataFrame({"id": ["a", "b", "c"], "article": ["A.", "B.", "C."], "highlights": ["x"] * 3})
+    assert gen.select_ids(frame, ["c", "a"])["id"].tolist() == ["c", "a"]
+    with pytest.raises(ValueError, match="Frozen ids"):
+        gen.select_ids(frame, ["a", "zz"])
+    with pytest.raises(ValueError, match="Frozen ids"):
+        gen.select_ids(frame, ["a", "a"])
+
+
+def test_scoring_reports_generation_metadata_and_pairwise_difference():
+    scorer = _script("score_predictions")
+    meta = {"input_tokens": 600, "truncated": True, "output_tokens": 128, "hit_max_new_tokens": True,
+            "error": None}
+    rows = [{"id": str(i), "article": f"Alpha {i} rose. Beta fell. Gamma held.",
+             "reference": f"Alpha {i} rose.",
+             "predictions": {"good": f"Alpha {i} rose.", "empty": ""},
+             "generation": {"good": meta, "empty": {**meta, "truncated": False, "error": "OOM"}}}
+            for i in range(10)]
+    report = scorer.score(rows, n_resamples=20, status="smoke_not_evidence")
+    assert report["status"] == "smoke_not_evidence"
+    good, empty = report["models"]["good"]["generation"], report["models"]["empty"]["generation"]
+    assert good["truncated_inputs"] == 10 and good["hit_max_new_tokens"] == 10 and good["failures"] == 0
+    assert empty["failures"] == 10 and empty["empty_predictions"] == 10 and empty["truncated_inputs"] == 0
+    assert report["models"]["empty"]["rouge1"]["mean"] == 0  # failures are scored, not dropped
+    assert report["pairwise"]["empty_minus_good"]["rouge1"]["mean"] == pytest.approx(-1.0)
+    rows[0].pop("generation")
+    assert scorer.score(rows, n_resamples=5)["models"]["good"]["generation"] == "not_recorded"
+
+
+def test_split_overlap_counts_exact_and_prefix_matches(tmp_path):
+    import json
+    import pandas as pd
+    overlap = _script("cnndm_split_overlap")
+    long = " ".join(f"w{i}" for i in range(80))
+    pd.DataFrame({"id": ["t1", "t2", "t3"],
+                  "article": ["Exact copy here.", long + " test ending", "Unique story."],
+                  "highlights": ["Shared summary.", "h2", "h3"]}).to_parquet(tmp_path / "test.parquet")
+    pd.DataFrame({"id": ["r1", "r2"], "article": ["exact COPY here", long + " train ending"],
+                  "highlights": ["shared summary", "other"]}).to_parquet(tmp_path / "train.parquet")
+    (tmp_path / "ids.txt").write_text("t2\nt3\n")
+    overlap.main(["--test", str(tmp_path / "test.parquet"), "--train", str(tmp_path / "train.parquet"),
+                  "--sample-ids", str(tmp_path / "ids.txt"), "--output", str(tmp_path / "out.json")])
+    report = json.loads((tmp_path / "out.json").read_text())
+    assert report["train"]["test_articles_exact"] == 1
+    assert report["train"]["test_articles_same_first_60_tokens"] == 2
+    assert report["train"]["test_highlights_exact"] == 1
+    assert report["sample"]["flagged_vs_train"] == ["t2"]

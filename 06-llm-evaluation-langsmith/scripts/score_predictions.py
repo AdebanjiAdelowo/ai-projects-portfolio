@@ -39,7 +39,7 @@ def sentences(text):
     return "\n".join(s.strip() for s in text.split("\n") if s.strip())
 
 
-def score(rows, n_resamples=1000, seed=0):
+def score(rows, n_resamples=1000, seed=0, status="measured"):
     from rouge_score import rouge_scorer
     scorer = rouge_scorer.RougeScorer(list(METRICS), use_stemmer=True)
     models = sorted({m for r in rows for m in r.get("predictions", {})})
@@ -50,16 +50,18 @@ def score(rows, n_resamples=1000, seed=0):
         if missing:
             raise ValueError(f"{r['id']}: missing predictions for {missing}")
     per = {name: {k: [] for k in METRICS} for name in ["lead3", *models]}
+    summaries = {name: [] for name in per}
     for r in rows:
         reference = sentences(r["reference"])
         candidates = {"lead3": "\n".join(lead3_sentences(r["article"])),
                       # Abstractive outputs are one string; split on sentence ends for rougeLsum.
                       **{m: "\n".join(_split(r["predictions"][m])) for m in models}}
         for name, candidate in candidates.items():
+            summaries[name].append(candidate)
             result = scorer.score(reference, candidate)
             for k in METRICS:
                 per[name][k].append(result[k].fmeasure)
-    report = {"status": "measured", "n_articles": len(rows), "rouge": "rouge-score, use_stemmer=True",
+    report = {"status": status, "n_articles": len(rows), "rouge": "rouge-score, use_stemmer=True",
               "models": {}}
     for name, values in per.items():
         entry = {k: {"mean": sum(v) / len(v), "ci95": bootstrap_mean(v, n_resamples, seed)}
@@ -70,8 +72,31 @@ def score(rows, n_resamples=1000, seed=0):
                     "ci95": bootstrap_mean([a - b for a, b in zip(values[k], per["lead3"][k])],
                                            n_resamples, seed)}
                 for k in METRICS}
+        entry["mean_words"] = sum(len(c.split()) for c in summaries[name]) / len(rows)
+        if name != "lead3":
+            entry["generation"] = _generation_summary(rows, name)
         report["models"][name] = entry
+    # Paired model-vs-model differences (a minus b), e.g. CNN/DM-tuned minus original T5.
+    report["pairwise"] = {
+        f"{a}_minus_{b}": {k: {"mean": sum(x - y for x, y in zip(per[a][k], per[b][k])) / len(rows),
+                               "ci95": bootstrap_mean([x - y for x, y in zip(per[a][k], per[b][k])],
+                                                      n_resamples, seed)}
+                           for k in METRICS}
+        for i, a in enumerate(models) for b in models[i + 1:]}
     return report
+
+
+def _generation_summary(rows, name):
+    """Truncation, length-cap and failure counts recorded by generate_summaries.py, if present."""
+    meta = [r.get("generation", {}).get(name) for r in rows]
+    if any(m is None for m in meta):
+        return "not_recorded"
+    return {"truncated_inputs": sum(m["truncated"] for m in meta),
+            "mean_input_tokens": sum(m["input_tokens"] for m in meta) / len(meta),
+            "hit_max_new_tokens": sum(m["hit_max_new_tokens"] for m in meta),
+            "mean_output_tokens": sum(m["output_tokens"] for m in meta) / len(meta),
+            "failures": sum(m["error"] is not None for m in meta),
+            "empty_predictions": sum(not r["predictions"][name].strip() for r in rows)}
 
 
 def _split(text):
@@ -85,11 +110,12 @@ def main(argv=None):
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--bootstrap", type=int, default=1000)
+    parser.add_argument("--status", default="measured", help='e.g. "smoke_not_evidence" for tiny runs')
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.output.resolve() == args.input.resolve():
         parser.error("Output must not overwrite the input")
-    report = score(read_jsonl(args.input), args.bootstrap)
+    report = score(read_jsonl(args.input), args.bootstrap, status=args.status)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({m: {k: round(v[k]["mean"] * 100, 2) for k in METRICS}
