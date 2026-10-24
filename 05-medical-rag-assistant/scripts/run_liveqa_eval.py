@@ -63,20 +63,32 @@ def squash(text):
     return " ".join(str(text).split())
 
 
-def load_medquad(root):
-    """Return {answer_id: doc} for every non-empty answer, ids as in the qrels."""
+def load_medquad(root, corpus_version="v2"):
+    """Return {answer_id: doc} for every non-empty answer, ids as in the qrels.
+
+    Seven CancerGov files (0000013_2.xml, 0000013_2_1.xml ... _6.xml) share the
+    document id 0000013_2, so their answers collide on the qrels-style id. v1
+    let the last file overwrite the others (34 answers lost, none judged); v2
+    keeps the first file's qrels-style id and gives later files their file stem.
+    """
     docs = {}
     for xml_path in sorted(Path(root).glob("*/*.xml")):
         document = ET.parse(xml_path).getroot()
         source, doc_id = document.get("source"), document.get("id")
+        focus = squash(document.findtext("Focus") or "")
         for pair in document.iter("QAPair"):
             answer = squash(pair.findtext("Answer") or "")
             if not answer:
                 continue
             answer_id = f"{source}_{doc_id}_Sec{pair.get('pid')}.txt"
+            if corpus_version == "v2" and answer_id in docs:
+                answer_id = f"{source}_{xml_path.stem}_Sec{pair.get('pid')}.txt"
+                if answer_id in docs:
+                    raise ValueError(f"Duplicate MedQuAD answer id {answer_id}")
             docs[answer_id] = {"id": answer_id, "source_id": source,
                                "question": squash(pair.findtext("Question") or ""),
-                               "answer": answer}
+                               "answer": answer, "focus": focus,
+                               "qtype": (pair.find("Question").get("qtype") or "").strip()}
     return docs
 
 
@@ -141,9 +153,9 @@ def with_ci(result, n_resamples):
     return result
 
 
-def build_benchmark(medquad, liveqa, qrels_dir, conflict_policy="max"):
+def build_benchmark(medquad, liveqa, qrels_dir, conflict_policy="max", corpus_version="v2"):
     """Corpus, judged-answer mapping and graded qrels shared by every retriever."""
-    medquad_docs = load_medquad(medquad)
+    medquad_docs = load_medquad(medquad, corpus_version)
     pool_answers = load_pool_answers(Path(qrels_dir) / ANSWERS_NAME)
     qrels, qrels_stats = load_qrels(Path(qrels_dir) / QRELS_NAME, conflict_policy)
     questions = load_questions(Path(liveqa) / QUESTIONS_XML)
@@ -189,6 +201,7 @@ def build_benchmark(medquad, liveqa, qrels_dir, conflict_policy="max"):
         "answers_csv_sha256": sha256(Path(qrels_dir) / ANSWERS_NAME),
         "questions_xml_sha256": sha256(Path(liveqa) / QUESTIONS_XML),
         "license": "CC BY 4.0 (MedQuAD and LiveQA-Med repositories)",
+        "corpus_version": corpus_version,
         "medquad_answers_indexed": len(medquad_docs),
         "medquad_answers_by_source": dict(sorted(Counter(
             d["source_id"] for d in medquad_docs.values()).items())),
@@ -212,8 +225,8 @@ def build_benchmark(medquad, liveqa, qrels_dir, conflict_policy="max"):
             "questions": questions, "open_questions": open_questions, "data": data}
 
 
-def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max"):
-    bench = build_benchmark(medquad, liveqa, qrels_dir, conflict_policy)
+def run(medquad, liveqa, qrels_dir, n_resamples=2000, conflict_policy="max", corpus_version="v2"):
+    bench = build_benchmark(medquad, liveqa, qrels_dir, conflict_policy, corpus_version)
     medquad_docs, pool_answers, qrels = bench["docs"], bench["pool_answers"], bench["qrels"]
     questions, open_questions = bench["questions"], bench["open_questions"]
     report = {
@@ -271,13 +284,16 @@ def main():
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument("--conflict-policy", choices=("max", "min"), default="max",
                         help="Grade kept for (question, answer) pairs judged twice differently")
+    parser.add_argument("--corpus-version", choices=("v1", "v2"), default="v2",
+                        help="v1 reproduces the 2026-10-20 results (34 colliding CancerGov answers lost)")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     qrels_dir = args.qrels_dir
     nested = qrels_dir / "QA-TestSet-LiveQA-Med-Qrels-2479-Answers"
     if not (qrels_dir / QRELS_NAME).exists() and (nested / QRELS_NAME).exists():
         qrels_dir = nested
-    report = run(args.medquad, args.liveqa, qrels_dir, args.bootstrap, args.conflict_policy)
+    report = run(args.medquad, args.liveqa, qrels_dir, args.bootstrap, args.conflict_policy,
+                 args.corpus_version)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     summary = {name: {"n": r["n"], "ndcg@10": round(r["mean_ndcg_at_k"], 3),

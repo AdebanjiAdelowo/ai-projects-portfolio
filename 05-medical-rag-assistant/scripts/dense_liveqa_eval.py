@@ -16,6 +16,7 @@ a GPU host. Example:
       --output results/liveqa_dense_minilm_v1_conflict_max.json
 """
 import argparse
+import functools
 import json
 import sys
 import time
@@ -48,12 +49,20 @@ def rrf(*rankings, k=RRF_K, depth=1000):
     return [d for d, _ in sorted(scores.items(), key=lambda item: (-item[1], str(item[0])))]
 
 
-def embed(texts, model_id, revision, batch_size, max_length):
+@functools.lru_cache(maxsize=2)
+def load_encoder(model_id, revision):
+    """Load once per process; the pool protocol embeds per question."""
     import torch
     from transformers import AutoModel, AutoTokenizer
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
     model = AutoModel.from_pretrained(model_id, revision=revision).to(device).eval()
+    return tokenizer, model, device
+
+
+def embed(texts, model_id, revision, batch_size, max_length):
+    import torch
+    tokenizer, model, device = load_encoder(model_id, revision)
     chunks = []
     with torch.no_grad():
         for start in range(0, len(texts), batch_size):
@@ -82,6 +91,7 @@ def main(argv=None):
     parser.add_argument("--max-length", type=int, default=256)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--conflict-policy", choices=("max", "min"), default="max")
+    parser.add_argument("--corpus-version", choices=("v1", "v2"), default="v2")
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -91,7 +101,8 @@ def main(argv=None):
         qrels_dir = nested
 
     import torch
-    bench = build_benchmark(args.medquad, args.liveqa, qrels_dir, args.conflict_policy)
+    bench = build_benchmark(args.medquad, args.liveqa, qrels_dir, args.conflict_policy,
+                            args.corpus_version)
     docs, questions, open_q = bench["docs"], bench["questions"], bench["open_questions"]
     pool = bench["pool_answers"]
     doc_ids = list(docs)
