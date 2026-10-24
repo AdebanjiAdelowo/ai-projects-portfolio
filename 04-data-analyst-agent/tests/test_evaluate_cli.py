@@ -91,3 +91,131 @@ def test_cli_refuses_modified_dataset_and_writes_nothing(tmp_path):
     assert completed.returncode != 0
     assert "does not match" in completed.stderr
     assert not output.exists()
+
+
+# Review finding 3: the evaluator must never overwrite inputs, sources or evidence.
+
+def _digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _assert_refused(completed, fragment):
+    assert completed.returncode != 0, completed.stdout
+    assert fragment in completed.stderr, completed.stderr
+
+
+@pytest.mark.parametrize("target", ["task", "csv"])
+def test_refuses_synthetic_inputs_and_leaves_bytes_unchanged(tmp_path, target):
+    task_path, csv_path = make_project(tmp_path)
+    victim = task_path if target == "task" else csv_path
+    victim_copy = victim.with_suffix(victim.suffix + ".json") if target == "csv" else victim
+    before = _digest(victim)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", victim_copy)
+    assert completed.returncode != 0
+    assert _digest(victim) == before
+    assert not (tmp_path / "data" / "weather.csv.json").exists()
+
+
+@pytest.mark.parametrize("relative", [
+    "tasks/dev_tasks.json", "tasks/heldout_tasks.json",
+    "results/heldout_nl_rules.json", "results/dev_operation.json",
+    "pyproject.toml", "evaluate.py", "safe_baseline.py",
+])
+def test_refuses_frozen_tasks_sources_and_existing_evidence(tmp_path, relative):
+    task_path, _ = make_project(tmp_path)
+    victim = ROOT / relative
+    before = _digest(victim)
+    completed = run_cli("--tasks", task_path, "--layer", "nl", "--output", victim)
+    assert completed.returncode != 0
+    assert _digest(victim) == before
+
+
+@pytest.mark.parametrize("relative", ["data/new_result.json", "tasks/new_result.json",
+                                      "tests/new_result.json", "DATA/new_result.json"])
+def test_refuses_new_files_in_protected_directories(tmp_path, relative):
+    task_path, _ = make_project(tmp_path)
+    target = ROOT / relative
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", target)
+    _assert_refused(completed, "protected directory")
+    assert not target.exists()
+
+
+def test_refuses_symlink_alias_to_input(tmp_path):
+    task_path, csv_path = make_project(tmp_path)
+    (tmp_path / "out").mkdir()
+    alias = tmp_path / "out" / "result.json"
+    alias.symlink_to(csv_path)
+    before = _digest(csv_path)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", alias)
+    _assert_refused(completed, "symlink")
+    assert _digest(csv_path) == before
+
+
+def test_refuses_symlink_alias_to_frozen_task_file(tmp_path):
+    task_path, _ = make_project(tmp_path)
+    frozen = ROOT / "tasks" / "heldout_tasks.json"
+    alias = tmp_path / "alias.json"
+    alias.symlink_to(frozen)
+    before = _digest(frozen)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", alias)
+    _assert_refused(completed, "symlink")
+    assert _digest(frozen) == before
+
+
+def test_refuses_dangling_symlink(tmp_path):
+    task_path, _ = make_project(tmp_path)
+    target = tmp_path / "data" / "planted.json"
+    alias = tmp_path / "result.json"
+    alias.symlink_to(target)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", alias)
+    _assert_refused(completed, "symlink")
+    assert not target.exists()
+
+
+def test_refuses_directory_symlink_into_dataset_directory(tmp_path):
+    task_path, csv_path = make_project(tmp_path)
+    (tmp_path / "alias_dir").symlink_to(tmp_path / "data", target_is_directory=True)
+    target = tmp_path / "alias_dir" / "new.json"
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", target)
+    _assert_refused(completed, "protected directory")
+    assert sorted(p.name for p in (tmp_path / "data").iterdir()) == ["weather.csv"]
+
+
+def test_refuses_dot_dot_path_to_input(tmp_path):
+    task_path, csv_path = make_project(tmp_path)
+    (tmp_path / "out").mkdir()
+    target = tmp_path / "out" / ".." / "tasks" / "tasks.json"
+    before = _digest(task_path)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", target)
+    _assert_refused(completed, "existing file")
+    assert _digest(task_path) == before
+
+
+def test_refuses_hard_link_to_input(tmp_path):
+    task_path, csv_path = make_project(tmp_path)
+    link = tmp_path / "hard.json"
+    link.hardlink_to(csv_path)
+    before = _digest(csv_path)
+    completed = run_cli("--tasks", task_path, "--layer", "operation", "--output", link)
+    _assert_refused(completed, "existing file")
+    assert _digest(csv_path) == before
+
+
+def test_output_validated_before_dataset_or_model_load(tmp_path):
+    # Bad dataset and bad output together: the output error is reported first,
+    # and the LLM path exits without loading a model.
+    task_path, _ = make_project(tmp_path, csv_bytes=b"changed\n")
+    completed = run_cli("--tasks", task_path, "--layer", "nl", "--parser", "llm",
+                        "--output", ROOT / "tasks" / "dev_tasks.json")
+    _assert_refused(completed, "existing file")
+    assert "does not match" not in completed.stderr
+
+
+def test_new_results_are_labelled_post_review(tmp_path):
+    task_path, _ = make_project(tmp_path)
+    output = tmp_path / "result.json"
+    assert run_cli("--tasks", task_path, "--layer", "operation",
+                   "--output", output).returncode == 0
+    assert json.loads(output.read_text())["evidence_label"] == evaluate.EVIDENCE_LABEL
+    assert run_cli("--tasks", task_path, "--layer", "operation",
+                   "--output", output).returncode != 0  # never overwritten

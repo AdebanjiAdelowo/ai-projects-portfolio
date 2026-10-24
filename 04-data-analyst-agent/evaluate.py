@@ -13,7 +13,12 @@ Two layers are reported separately:
     uv run python evaluate.py --split dev --layer nl --parser rules
 
 The dataset bytes are hashed and compared with the task file's SHA-256 before
-anything is scored.
+anything is scored. The output path is validated before any data or model is
+loaded: it must be a new ``.json`` file outside the input, source and test
+directories, must not be a symlink, and is created exclusively.
+
+Results written after the 2026-10-25 review carry ``evidence_label``; the
+held-out set had already been inspected, so they are not blind evidence.
 """
 from __future__ import annotations
 
@@ -21,8 +26,9 @@ import argparse
 import hashlib
 import io
 import json
-import re
 import math
+import os
+import re
 import time
 from collections import Counter
 from pathlib import Path
@@ -31,6 +37,56 @@ from safe_baseline import load_csv, outcomes_match, run_spec
 
 ROOT = Path(__file__).resolve().parent
 TASK_FILES = {"dev": ROOT / "tasks/dev_tasks.json", "heldout": ROOT / "tasks/heldout_tasks.json"}
+EVIDENCE_LABEL = "post-review (held-out already inspected)"
+POST_REVIEW_DIR = ROOT / "results" / "post_review"
+PROTECTED_DIRS = [ROOT / name for name in ("data", "tasks", "tests", "notebooks", ".venv")]
+
+
+class UnsafeOutputError(ValueError):
+    pass
+
+
+def _inside(path: Path, directory: Path) -> bool:
+    # casefold: the default macOS filesystem is case-insensitive.
+    p, d = str(path).casefold(), str(directory.resolve()).casefold()
+    return p == d or p.startswith(d.rstrip(os.sep) + os.sep)
+
+
+def validate_output(output: Path, task_path: Path) -> Path:
+    """Reject destinations that could alias inputs, sources or existing evidence.
+
+    Runs before the dataset or any model is loaded. Existing files are never
+    replaced (this also covers hard links and every existing result), symlinks
+    are refused even when dangling, and resolved paths inside protected
+    directories (data, tasks, tests, notebooks, the custom task file's and its
+    dataset's directories) are refused.
+    """
+    output = Path(output)
+    if output.suffix.lower() != ".json":
+        raise UnsafeOutputError(f"{output}: output must be a .json file")
+    if output.is_symlink():
+        raise UnsafeOutputError(f"{output}: output must not be a symlink")
+    resolved = output.resolve()
+    if os.path.lexists(output) or os.path.lexists(resolved):
+        raise UnsafeOutputError(f"{output}: refusing to overwrite an existing file")
+    protected = list(PROTECTED_DIRS)
+    task_path = Path(task_path).resolve()
+    protected.append(task_path.parent)
+    try:
+        payload = json.loads(task_path.read_text(encoding="utf-8"))
+        protected.append(dataset_path(task_path, payload).parent)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # load_tasks reports unreadable task files after this check
+    for directory in protected:
+        if _inside(resolved, directory):
+            raise UnsafeOutputError(f"{output}: inside protected directory {directory}")
+    return resolved
+
+
+def write_result(path: Path, result: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch(exist_ok=False)  # O_CREAT | O_EXCL: fails on any existing path or symlink
+    path.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 class DatasetIntegrityError(ValueError):
@@ -167,9 +223,12 @@ def main() -> None:
     args = parser.parse_args()
 
     task_path = TASK_FILES[args.split] if args.split else args.tasks
+    default_name = (f"{args.split or Path(args.tasks).stem}_{args.layer}"
+                    + (f"_{args.parser}" if args.layer == "nl" else "") + ".json")
     try:
+        output = validate_output(args.output or POST_REVIEW_DIR / default_name, task_path)
         payload, frame = load_tasks(task_path)
-    except DatasetIntegrityError as exc:
+    except (UnsafeOutputError, DatasetIntegrityError) as exc:
         parser.error(str(exc))
     split = args.split or payload.get("split", "custom")
     if args.layer == "operation":
@@ -188,11 +247,8 @@ def main() -> None:
         result["model"] = llm.describe()
     result["split"] = split
     result["dataset"] = dict(payload["dataset"], verified_sha256=True)
-    output = args.output or ROOT / "results" / (
-        f"{split}_{args.layer}" + (f"_{result['parser']}" if args.layer == "nl" else "")
-        + ".json")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    result["evidence_label"] = EVIDENCE_LABEL
+    write_result(output, result)
     summary = {k: v for k, v in result.items() if k not in {"tasks", "dataset"}}
     print(json.dumps(summary, indent=2))
 
