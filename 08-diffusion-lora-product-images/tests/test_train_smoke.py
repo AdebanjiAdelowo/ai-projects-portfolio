@@ -43,8 +43,11 @@ def setup(tmp_path_factory):
     cfg["model"]["base_model_id"] = str(work / "model")
     cfg["dataset"].update(metadata_file=str(work / "data" / "metadata.csv"), resolution=32)
     cfg["lora"]["target_modules"] = ["to_q", "to_k", "to_v", "to_out.0"]
-    cfg["training"].update(output_dir=str(work / "out"), max_train_steps=4, gradient_accumulation_steps=2,
-                           lr_warmup_steps=1, checkpointing_steps=2, gradient_checkpointing=False)
+    # 8 training images at accumulation 2 give 4 optimizer steps per epoch, so 6 steps
+    # need a second epoch that num_train_epochs=1 would cut off (it used to stop at 4).
+    cfg["training"].update(output_dir=str(work / "out"), max_train_steps=6, num_train_epochs=1,
+                           gradient_accumulation_steps=2, lr_warmup_steps=1, checkpointing_steps=2,
+                           gradient_checkpointing=False)
     cfg["validation"].update(validation_steps=2, num_inference_steps=2, num_validation_images=1)
     cfg["logging"]["report_to"] = None
     config = work / "config.yaml"
@@ -63,12 +66,14 @@ def test_train_resume_and_infer(setup):
     full = work / "full"
     shutil.copytree(work / "out", full)
     state = json.loads((full / "train_state.json").read_text())
-    assert state["final_step"] == 4 and state["best"]["step"] is not None
+    assert state["final_step"] == 6 and state["best"]["step"] is not None
+    assert [r["step"] for r in state["history"]] == [2, 4, 6]
     assert state["history"][-1]["lr"] == pytest.approx(0.0, abs=1e-12)  # cosine reaches zero
     assert (full / "pytorch_lora_weights.safetensors").exists()
 
-    for name in ("checkpoint-4", "best", "adapter_model.safetensors", "train_state.json",
-                 "pytorch_lora_weights.safetensors"):
+    # Resume mid-epoch from step 2 and run across the epoch boundary.
+    for name in ("checkpoint-4", "checkpoint-6", "best", "adapter_model.safetensors",
+                 "train_state.json", "pytorch_lora_weights.safetensors"):
         target = work / "out" / name
         shutil.rmtree(target) if target.is_dir() else target.unlink()
     cfg["training"]["resume_from_checkpoint"] = "latest"
@@ -80,6 +85,16 @@ def test_train_resume_and_infer(setup):
     run(ROOT / "scripts" / "infer.py", "--base_model", work / "model", "--lora_weights", full,
         "--output", work / "infer" / "grid.png", "--num_images", "1", "--steps", "2", "--device", "cpu")
     assert (work / "infer" / "grid.png").exists()
+    pairs = json.loads((work / "infer" / "pairs.json").read_text())
+    assert len(pairs["pairs"]) == 4 and {p["seed"] for p in pairs["pairs"]} == {42}
+    assert all(p["base_prompt"] == p["lora_prompt"] for p in pairs["pairs"])
+    # Same prompt and noise: any difference comes from the loaded adapter.
+    import numpy as np
+    from PIL import Image
+    first = pairs["pairs"][0]
+    base, lora = (np.asarray(Image.open(work / "infer" / first[k]))
+                  for k in ("base_image", "lora_image"))
+    assert not np.array_equal(base, lora), "LoRA images must differ from base images"
 
 
 def test_infer_loading_path_reproduces_trained_adapter(setup):

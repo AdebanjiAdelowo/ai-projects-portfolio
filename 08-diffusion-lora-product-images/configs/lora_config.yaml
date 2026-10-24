@@ -46,10 +46,11 @@ training:
   output_dir: "outputs/lora_weights/"
   seed: 42
 
+  # Ignored by train.py: the epoch count is derived from max_train_steps, which also
+  # sizes the LR schedule. One optimizer step = train_batch_size × accumulation images,
+  # so 2000 steps on 100 images at batch 1 × accumulation 4 is 80 epochs.
   num_train_epochs: 10
   max_train_steps: 2000     # 1000–3000 is the practical range for 100 images
-  # Steps to reach: num_images × epochs / batch_size
-  # 100 images × 10 epochs / 1 batch = 1000 steps
 
   train_batch_size: 1       # 2 on A100
   gradient_accumulation_steps: 4  # effective batch = 4

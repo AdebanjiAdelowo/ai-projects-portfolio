@@ -282,6 +282,8 @@ def main():
         resolution=cfg["dataset"]["resolution"],
         train_batch_size=cfg["training"]["train_batch_size"],
         seed=cfg["training"]["seed"],
+        center_crop=cfg["dataset"].get("center_crop", True),
+        random_flip=cfg["dataset"].get("random_flip", True),
     )
 
     optimizer = torch.optim.AdamW(
@@ -309,6 +311,14 @@ def main():
     text_encoder_2.to(device)
 
     updates_per_epoch = math.ceil(len(train_loader) / cfg["training"]["gradient_accumulation_steps"])
+    # max_train_steps is authoritative, as in diffusers' trainers: the LR schedule is
+    # sized for it, so the epoch count must cover it. Previously the loop stopped at
+    # num_train_epochs (250 of 2000 steps for 100 images at accumulation 4), leaving
+    # the cosine LR at 0.985 of peak.
+    num_epochs = math.ceil(cfg["training"]["max_train_steps"] / updates_per_epoch)
+    if num_epochs != cfg["training"].get("num_train_epochs"):
+        print(f"Training for {num_epochs} epochs to reach max_train_steps="
+              f"{cfg['training']['max_train_steps']} (config num_train_epochs is ignored)")
     output_dir = Path(cfg["training"]["output_dir"])
     state_file = output_dir / "train_state.json"
 
@@ -333,7 +343,7 @@ def main():
         disable=not accelerator.is_local_main_process,
     )
 
-    for epoch in range(first_epoch, cfg["training"]["num_train_epochs"]):
+    for epoch in range(first_epoch, num_epochs):
         unet.train()
         if hasattr(train_loader, "set_epoch"):
             train_loader.set_epoch(epoch)

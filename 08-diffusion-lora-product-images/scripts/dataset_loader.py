@@ -127,11 +127,18 @@ def build_dataloaders(
     val_batch_size: int = 1,
     num_workers: int = 2,
     seed: int = 0,
+    center_crop: bool = True,
+    random_flip: bool = True,
 ) -> tuple:
-    """Returns (train_loader, val_loader). val_loader is None if no val split exists."""
+    """Returns (train_loader, val_loader). val_loader is None if no val split exists.
+
+    center_crop and random_flip come from the config's dataset section; they were
+    previously hard-coded to True, so random_flip: false (needed when logos or text
+    must not be mirrored) had no effect.
+    """
     train_ds = ProductImageDataset(
         metadata_csv, tokenizer, tokenizer_2, resolution,
-        split="train", center_crop=True, random_flip=True, seed=seed,
+        split="train", center_crop=center_crop, random_flip=random_flip, seed=seed,
     )
     # A dedicated generator keeps iterator creation from consuming the global RNG,
     # which would otherwise shift noise sampling after a resume.
@@ -144,7 +151,7 @@ def build_dataloaders(
     try:
         val_ds = ProductImageDataset(
             metadata_csv, tokenizer, tokenizer_2, resolution,
-            split="val", center_crop=True, random_flip=False, seed=seed,
+            split="val", center_crop=center_crop, random_flip=False, seed=seed,
         )
         val_loader = DataLoader(
             val_ds, batch_size=val_batch_size,
