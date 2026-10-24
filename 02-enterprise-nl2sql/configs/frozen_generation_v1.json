@@ -1,0 +1,38 @@
+{
+  "name": "frozen_generation_v1",
+  "status": "frozen",
+  "frozen": "2026-10-24, after dev selection, before any held-out generation",
+  "model": "llama3.2:latest",
+  "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+  "model_description": "Meta Llama 3.2 3B Instruct, Q4_K_M GGUF (Ollama library tag), Llama 3.2 Community License",
+  "variant": "schema_rows",
+  "decoding": {
+    "temperature": 0.0,
+    "top_k": 1,
+    "seed": 0,
+    "num_predict": 256,
+    "num_ctx": 8192,
+    "num_gpu": 0,
+    "num_thread": 6
+  },
+  "prompt_sha256": "1b9f8489de695add51a5f5d6aef0b6c38a0b602e8af7ff88471ee73f0c0bfd76",
+  "heldout_questions_sha256": "a7ac91dd7966624a59ca49160f33e34faeae09ff2e64f76f95dc6828dd53c732",
+  "selection": {
+    "protocol": "configs/selection_protocol_v1.json",
+    "dev_scores": {
+      "schema": {
+        "execution_matches": 8,
+        "explicit_declines": 2,
+        "total": 10,
+        "of": 19
+      },
+      "schema_rows": {
+        "execution_matches": 10,
+        "explicit_declines": 2,
+        "total": 12,
+        "of": 19
+      }
+    },
+    "evidence": "results/dev/"
+  }
+}
