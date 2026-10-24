@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.metrics import roc_auc_score
 
 spec = importlib.util.spec_from_file_location(
     "raw_feature_baseline",
@@ -66,7 +67,7 @@ def test_non_binary_target_rejected(tmp_path):
 
 def test_holdout_reports_calibration_and_tree_baselines(tmp_path):
     scores = baseline.run(make_data(tmp_path), "approved", "customer_id")["scores"]
-    assert set(scores) == {"majority", "raw_logistic", "raw_tree_depth4", "raw_hist_gbm"}
+    assert set(scores) == {"majority", "prior", "raw_logistic", "raw_tree_depth4", "raw_hist_gbm"}
     for name in ("raw_logistic", "raw_hist_gbm"):
         assert 0 <= scores[name]["brier"] <= 1 and 0 <= scores[name]["ece_10_bins"] <= 1
     # The label is a single credit-score threshold, which a shallow tree recovers.
@@ -83,3 +84,26 @@ def test_grouped_cv_is_deterministic(tmp_path):
 def test_expected_calibration_error():
     assert baseline.expected_calibration_error([0, 1], [0.0, 1.0]) == 0
     assert baseline.expected_calibration_error([0, 0], [0.9, 0.9]) == pytest.approx(0.9)
+
+
+def test_prior_is_the_calibrated_reference(tmp_path):
+    scores = baseline.run(make_data(tmp_path), "approved", "customer_id")["scores"]
+    # Base-rate probabilities score p(1-p)-ish Brier; hard majority votes score the error rate.
+    assert scores["prior"]["brier"] < scores["majority"]["brier"]
+    assert scores["prior"]["roc_auc"] is None
+
+
+def test_cluster_bootstrap_keeps_groups_together():
+    y = np.array([0, 1] * 20)
+    groups = np.repeat(np.arange(20), 2)  # each group holds one negative and one positive
+    low, high = baseline.cluster_bootstrap_ci(y, y * 0.8 + 0.1, groups, roc_auc_score, 200)
+    assert low == high == 1.0
+
+
+def test_grouped_cv_bootstrap_intervals(tmp_path):
+    result = baseline.run_grouped_cv(make_data(tmp_path), "approved", "customer_id",
+                                     repeats=1, bootstrap=50)
+    ci = result["customer_bootstrap_95ci_fold_seed_0"]
+    assert ci["resamples"] == 50 and ci["prior"]["roc_auc"] is None
+    low, high = ci["raw_logistic"]["roc_auc"]
+    assert 0 <= low <= high <= 1

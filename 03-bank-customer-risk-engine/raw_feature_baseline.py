@@ -38,6 +38,9 @@ from sklearn.tree import DecisionTreeClassifier
 # Substrings that usually mark post-decision outcomes or rule outputs.
 SUSPECT_WORDS = ("approved", "approval", "default_prob", "recommended_rate", "adj_rate",
                  "adjusted_rate", "decision", "label")
+# Baselines that use no features: per-fold base rates differ slightly, which would give them a
+# spurious ranking, so their ROC-AUC is undefined and average precision is the prevalence.
+NO_INFORMATION = ("majority", "prior")
 # Identifier-like columns let a model memorise rows or customers.
 IDENTIFIER = re.compile(r"(^|_)(id|idx|index)$", re.IGNORECASE)
 
@@ -50,9 +53,11 @@ def expected_calibration_error(y, probability, bins=10):
                      for b in range(bins) if (index == b).any()))
 
 
-def score(y, probability):
+def score(y, probability, ranks=True):
     probability = np.clip(probability, 1e-6, 1 - 1e-6)
     pred = (probability >= 0.5).astype(int)
+    if not ranks:
+        return {**score(y, probability), "roc_auc": None, "average_precision": float(np.mean(y))}
     return {
         "balanced_accuracy": float(balanced_accuracy_score(y, pred)),
         "approved_f1": float(f1_score(y, pred, pos_label=1, zero_division=0)),
@@ -62,6 +67,20 @@ def score(y, probability):
         "log_loss": float(log_loss(y, probability, labels=[0, 1])),
         "ece_10_bins": expected_calibration_error(y, probability),
     }
+
+
+def cluster_bootstrap_ci(y, probability, groups, metric, resamples=1000, seed=0):
+    """Percentile 95% CI resampling whole groups (customers), so repeated rows stay together."""
+    y, probability, groups = np.asarray(y), np.asarray(probability), np.asarray(groups)
+    unique, inverse = np.unique(groups, return_inverse=True)
+    members = [np.flatnonzero(inverse == g) for g in range(len(unique))]
+    rng = np.random.default_rng(seed)
+    values = []
+    for _ in range(resamples):
+        rows = np.concatenate([members[g] for g in rng.integers(0, len(unique), len(unique))])
+        if len(set(y[rows])) == 2:
+            values.append(metric(y[rows], probability[rows]))
+    return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
 
 
 def load(csv, target, group, exclude):
@@ -108,7 +127,10 @@ def models(features, seed):
          categorical),
     ])
     return {
+        # Hard 0/1 probabilities: the accuracy reference, not a calibration reference.
         "majority": DummyClassifier(strategy="most_frequent"),
+        # Training-fold base rate: the reference for Brier, log loss and ECE.
+        "prior": DummyClassifier(strategy="prior"),
         "raw_logistic": Pipeline([("preprocess", linear_prep),
                                   ("classifier", LogisticRegression(max_iter=2000, random_state=seed))]),
         # Shallow tree: can represent threshold rules like the synthetic labeller.
@@ -135,7 +157,8 @@ def run(csv, target, group, exclude=(), seed=42):
     for name, model in models(features, seed).items():
         model.fit(features.iloc[train_idx], y.iloc[train_idx])
         scores[name] = score(y.iloc[test_idx].to_numpy(),
-                             positive_probability(model, features.iloc[test_idx]))
+                             positive_probability(model, features.iloc[test_idx]),
+                             ranks=name not in NO_INFORMATION)
     return {
         "status": "measured", "protocol": "customer_disjoint_holdout_80_20", "seed": seed,
         "train_rows": len(train_idx), "test_rows": len(test_idx),
@@ -145,10 +168,16 @@ def run(csv, target, group, exclude=(), seed=42):
     }
 
 
-def run_grouped_cv(csv, target, group, exclude=(), repeats=10, folds=5):
-    """Repeated StratifiedGroupKFold with out-of-fold probabilities (fold seeds 0..repeats-1)."""
+def run_grouped_cv(csv, target, group, exclude=(), repeats=10, folds=5, bootstrap=0):
+    """Repeated StratifiedGroupKFold with out-of-fold probabilities (fold seeds 0..repeats-1).
+
+    The spread over fold seeds only reflects how customers were assigned to folds. With
+    bootstrap > 0, fold seed 0's out-of-fold predictions also get a customer-level cluster
+    bootstrap 95% CI, which reflects sampling of customers.
+    """
     features, y, groups = load(csv, target, group, exclude)
     per_repeat = {name: [] for name in models(features, 0)}
+    intervals = {}
     for fold_seed in range(repeats):
         cv = StratifiedGroupKFold(folds, shuffle=True, random_state=fold_seed)
         for train, test in cv.split(features, y, groups):
@@ -157,7 +186,14 @@ def run_grouped_cv(csv, target, group, exclude=(), repeats=10, folds=5):
         for name, model in models(features, fold_seed).items():
             probability = cross_val_predict(clone(model), features, y, cv=cv, groups=groups,
                                             method="predict_proba")[:, 1]
-            per_repeat[name].append(score(y.to_numpy(), probability))
+            per_repeat[name].append(score(y.to_numpy(), probability,
+                                          ranks=name not in NO_INFORMATION))
+            if bootstrap and fold_seed == 0:
+                intervals[name] = {
+                    "roc_auc": (cluster_bootstrap_ci(y, probability, groups, roc_auc_score, bootstrap)
+                                if name not in NO_INFORMATION else None),
+                    "brier": cluster_bootstrap_ci(y, probability, groups, brier_score_loss, bootstrap),
+                }
 
     def aggregate(records):
         out = {}
@@ -168,13 +204,16 @@ def run_grouped_cv(csv, target, group, exclude=(), repeats=10, folds=5):
                         if values else None)
         return out
 
-    return {
+    result = {
         "status": "measured", "protocol": f"stratified_group_{folds}fold_x{repeats}",
         "fold_seeds": list(range(repeats)), "rows": len(y),
         "customers": int(groups.nunique()), "positive_rate": float(y.mean()),
         "features": features.columns.tolist(),
         "scores": {name: aggregate(records) for name, records in per_repeat.items()},
     }
+    if bootstrap:
+        result["customer_bootstrap_95ci_fold_seed_0"] = {"resamples": bootstrap, **intervals}
+    return result
 
 
 def main():
@@ -187,12 +226,15 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--cv-repeats", type=int, default=0,
                         help="Use repeated customer-grouped 5-fold CV instead of one holdout")
+    parser.add_argument("--bootstrap", type=int, default=0,
+                        help="With --cv-repeats: customer cluster-bootstrap resamples for 95%% CIs")
     parser.add_argument("--output", type=Path, default=Path("outputs/raw_baseline.json"))
     args = parser.parse_args()
     if args.output.resolve() == args.csv.resolve():
         parser.error("Output must not overwrite the input CSV")
     if args.cv_repeats:
-        result = run_grouped_cv(args.csv, args.target, args.group, args.exclude, args.cv_repeats)
+        result = run_grouped_cv(args.csv, args.target, args.group, args.exclude, args.cv_repeats,
+                                bootstrap=args.bootstrap)
     else:
         result = run(args.csv, args.target, args.group, args.exclude, args.seed)
     args.output.parent.mkdir(parents=True, exist_ok=True)

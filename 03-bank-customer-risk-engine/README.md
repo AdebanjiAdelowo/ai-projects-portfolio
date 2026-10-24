@@ -96,6 +96,7 @@ script refuses to run if they are left in. Mean ± standard deviation over the 1
 | Model (customer-grouped 5-fold × 10) | Balanced accuracy | ROC-AUC | Brier | ECE (10 bins) |
 |---|---|---|---|---|
 | Always "Rejected" | 0.500 ± 0.000 | n/a | 0.334 | 0.334 |
+| Training-fold base rate (prior) | 0.500 ± 0.000 | n/a | 0.222 | 0.000 |
 | Embeddings + logistic regression (notebook 03, above) | 0.736 ± 0.019 | 0.813 ± 0.015 | not reported | not reported |
 | Embeddings + XGBoost (notebook 03, above) | 0.637 ± 0.023 | 0.770 ± 0.019 | not reported | not reported |
 | Raw fields + logistic regression | 0.846 ± 0.009 | 0.942 ± 0.003 | 0.091 ± 0.002 | 0.035 ± 0.010 |
@@ -108,13 +109,24 @@ the same fields as text and embedding them loses most of the information the rul
 embedding rows are the notebook's reported values and were not re-run here (that needs the
 sentence-transformer); the raw-feature rows were.
 
-Reproduce (CPU, about 20 s):
+Two reading notes (`results/raw_baseline_grouped_cv_v2.json`, measured 2026-10-24; the v1 rows are
+reproduced exactly):
+
+- "Always Rejected" outputs hard 0/1 probabilities, so its Brier and ECE are its error rate. The
+  calibration reference is the training-fold base rate (prior row), Brier 0.222.
+- The ± values are the spread over fold assignments of the same 500 rows, not sampling uncertainty.
+  A customer-level cluster bootstrap (1,000 resamples, fold seed 0) gives much wider 95% intervals:
+  ROC-AUC [0.913, 0.963] for logistic regression, [0.930, 0.981] for the depth-4 tree and
+  [0.991, 0.999] for gradient boosting; Brier [0.071, 0.117], [0.018, 0.059] and [0.013, 0.047].
+
+Reproduce (CPU, about 2 min):
 
 ```bash
 python scripts/make_synthetic_dataset.py --output data/synthetic_pairs_v1.csv
 python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --target approved \
     --group customer_id --exclude default_prob adj_rate client_idx txn_idx \
-    transaction_id product_id --cv-repeats 10 --output results/raw_baseline_grouped_cv_v1.json
+    transaction_id product_id --cv-repeats 10 --bootstrap 1000 \
+    --output results/raw_baseline_grouped_cv_v2.json
 ```
 
 ---

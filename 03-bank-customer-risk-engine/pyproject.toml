@@ -1,0 +1,23 @@
+[project]
+name = "bank-customer-risk-engine-cpu-eval"
+version = "0.1.0"
+description = "CPU-only evaluation environment for project 03 (raw-feature baselines, no sentence-transformer)"
+requires-python = ">=3.11,<3.13"
+# Pinned to the versions in .github/workflows/audit-cpu-requirements.lock.txt so local and CI results match.
+dependencies = [
+    "numpy==2.4.6",
+    "pandas==2.3.3",
+    "scikit-learn==1.9.1",
+    "scipy==1.17.1",
+]
+
+[project.optional-dependencies]
+data = [
+    "xlrd==2.0.2",
+]
+
+[dependency-groups]
+dev = ["pytest==9.1.1"]
+
+[tool.uv]
+package = false
