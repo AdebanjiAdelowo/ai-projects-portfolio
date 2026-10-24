@@ -108,6 +108,17 @@ def bootstrap_ci(values, n_resamples=2000, seed=0, alpha=0.05):
             means[int(math.ceil((1 - alpha / 2) * (n_resamples - 1)))]]
 
 
+def paired_bootstrap_ci(per_query_a, per_query_b, key="ndcg_at_k", n_resamples=2000, seed=0):
+    """Mean and percentile CI of a minus b over the same queries ({id: row} or row lists)."""
+    a = {r["id"]: r[key] for r in per_query_a}
+    b = {r["id"]: r[key] for r in per_query_b}
+    if a.keys() != b.keys():
+        raise ValueError("Paired comparison needs the same query ids on both sides")
+    diffs = [a[q] - b[q] for q in sorted(a)]
+    return {"n": len(diffs), "mean_difference": sum(diffs) / len(diffs),
+            "bootstrap_95ci": bootstrap_ci(diffs, n_resamples, seed)}
+
+
 def question_fingerprint(text):
     return hashlib.sha256(" ".join(tokenize(text)).encode()).hexdigest()
 
