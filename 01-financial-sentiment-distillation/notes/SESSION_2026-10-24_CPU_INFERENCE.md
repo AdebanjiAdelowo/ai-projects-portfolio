@@ -80,6 +80,28 @@ both kernels' outputs on 2026-10-24.
 - 21 benchmark tests, 52 in total for the project. Run against the previous script, 18 of the
   21 fail, so they cover the old behaviour.
 
+Follow-up (2026-10-25): required reference coverage and preflight.
+
+- Every reference run must be a non-empty mapping with exactly the `test` and `external`
+  splits, each a non-empty list. Validation has no committed reference, so a `validation`
+  (or any other) split is rejected. For `teacher`, every run in the reference must meet this,
+  as well as having identical teacher columns. Previously an empty run (`{}`) passed with
+  `verified: true` and no splits checked.
+- `--reference-predictions` now requires `--external-csv`.
+- Coverage, row counts, IDs, order and labels are checked against the regenerated splits
+  before any model is loaded (exit code 2, nothing written). Only the prediction comparison
+  happens after inference.
+- Smoke runs keep prefix behaviour: the first n reference rows must match exactly, both
+  required splits must still be evaluated, and a reference shorter than n is rejected.
+- Tests: 89 in the project, 58 in `tests/test_cpu_benchmark.py`. CLI rejection tests use model
+  specs that cannot be loaded offline, so exit code 2 shows the check ran before loading.
+  Against the previous script 18 of the 20 CLI rejection cases fail; the 2 that pass are the
+  teacher case with a structurally different sibling run (smoke and full), which the earlier
+  consistency check already caught.
+- The committed reference (`results/kd_vs_ce_2026-10-22/compact_predictions.json.gz`) passes
+  the new structure checks for `teacher` and all six runs (453 test, 2,388 external rows each),
+  so the existing evidence is unaffected.
+
 Status of the existing evidence: `results/cpu_2026-10-24/teacher_accuracy.json` (code `96b5a31`)
 is unchanged. It predates the ID check and the `verified` field, but it meets the new rule:
 labels were already checked against the regenerated splits, it recorded 0 disagreements on all
