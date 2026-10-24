@@ -115,7 +115,9 @@ reproduced exactly):
 - "Always Rejected" outputs hard 0/1 probabilities, so its Brier and ECE are its error rate. The
   calibration reference is the training-fold base rate (prior row), Brier 0.222.
 - The ± values are the spread over fold assignments of the same 500 rows, not sampling uncertainty.
-  A customer-level cluster bootstrap (1,000 resamples, fold seed 0) gives much wider 95% intervals:
+  A customer-level cluster bootstrap (1,000 resamples of fold seed 0's out-of-fold predictions,
+  holding the fitted models fixed, so refitting variability is not included) gives much wider
+  95% intervals:
   ROC-AUC [0.913, 0.963] for logistic regression, [0.930, 0.981] for the depth-4 tree and
   [0.991, 0.999] for gradient boosting; Brier [0.071, 0.117], [0.018, 0.059] and [0.013, 0.047].
 

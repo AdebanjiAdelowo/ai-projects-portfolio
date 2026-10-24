@@ -173,7 +173,8 @@ def run_grouped_cv(csv, target, group, exclude=(), repeats=10, folds=5, bootstra
 
     The spread over fold seeds only reflects how customers were assigned to folds. With
     bootstrap > 0, fold seed 0's out-of-fold predictions also get a customer-level cluster
-    bootstrap 95% CI, which reflects sampling of customers.
+    bootstrap 95% CI, which reflects sampling of customers around those fixed predictions. It
+    does not include the variability from refitting the models on resampled data.
     """
     features, y, groups = load(csv, target, group, exclude)
     per_repeat = {name: [] for name in models(features, 0)}

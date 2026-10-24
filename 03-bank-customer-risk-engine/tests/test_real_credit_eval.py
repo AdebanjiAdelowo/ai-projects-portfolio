@@ -23,6 +23,9 @@ def taiwan_like(n=400, seed=0):
                           "MARRIAGE": rng.integers(0, 4, n), "AGE": rng.integers(21, 70, n)})
     for k in ("0", "2", "3", "4", "5", "6"):
         frame[f"PAY_{k}"] = rng.integers(-2, 4, n)
+    for prefix in ("BILL_AMT", "PAY_AMT"):
+        for i in range(1, 7):
+            frame[f"{prefix}{i}"] = rng.integers(0, 50_000, n)
     risk = 1 / (1 + np.exp(-(frame["PAY_0"] - 1)))
     frame["default payment next month"] = (rng.random(n) < risk).astype(int)
     # Two rows with identical features must land in the same partition.
@@ -137,3 +140,134 @@ def test_unpinned_source_rejected(tmp_path):
     path.write_bytes(buffer.getvalue())
     with pytest.raises(ValueError, match="pinned"):
         real.read_member("south_german", path)
+
+
+def frozen(dataset, raw, tmp_path):
+    _, y, row_id, groups = real.prepare(dataset, raw)
+    manifest = tmp_path / "split.json"
+    real.frozen_split(manifest, dataset, y, row_id, groups)
+    return manifest, y, row_id, groups
+
+
+def rewrite(manifest, edit):
+    saved = json.loads(manifest.read_text())
+    edit(saved["row_ids"])
+    manifest.write_text(json.dumps(saved))
+
+
+def test_replacing_a_test_id_with_another_existing_id_rejected(tmp_path):
+    manifest, y, row_id, groups = frozen("south_german", south_german_like(), tmp_path)
+
+    def replace(ids):
+        ids["test"][0] = ids["train"][0]  # an existing id, now in two partitions; one row dropped
+    rewrite(manifest, replace)
+    with pytest.raises(ValueError, match="shares row ids"):
+        real.frozen_split(manifest, "south_german", y, row_id, groups)
+
+
+@pytest.mark.parametrize("edit, message", [
+    (lambda ids: ids.pop("validation"), "exactly"),
+    (lambda ids: ids.update(holdout=[1]), "exactly"),
+    (lambda ids: ids.update(validation=[]), "nonempty"),
+    (lambda ids: ids["test"].append(10**9), "not in the data"),
+    (lambda ids: ids["test"].__setitem__(0, True), "non-integer"),
+    (lambda ids: ids["test"].__setitem__(0, str(ids["test"][0])), "non-integer"),
+    (lambda ids: ids["test"].append(ids["test"][0]), "repeats"),
+    (lambda ids: ids["test"].pop(), "unassigned"),
+])
+def test_malformed_manifest_rejected(tmp_path, edit, message):
+    manifest, y, row_id, groups = frozen("south_german", south_german_like(), tmp_path)
+    rewrite(manifest, edit)
+    with pytest.raises(ValueError, match=message):
+        real.frozen_split(manifest, "south_german", y, row_id, groups)
+
+
+def test_manifest_splitting_a_duplicate_group_rejected(tmp_path):
+    raw = taiwan_like()  # IDs 1 and 2 have identical features
+    manifest, y, row_id, groups = frozen("taiwan", raw, tmp_path)
+
+    def separate(ids):
+        home = next(name for name in ids if 1 in ids[name])
+        other = next(name for name in ids if name != home)
+        ids[home].remove(2) if 2 in ids[home] else None
+        ids[other].append(2) if 2 not in ids[other] else None
+        # keep coverage exact: move one id the other way
+        donor = next(r for r in ids[other] if r not in (1, 2))
+        ids[other].remove(donor)
+        ids[home].append(donor)
+    rewrite(manifest, separate)
+    with pytest.raises(ValueError, match="group split"):
+        real.frozen_split(manifest, "taiwan", y, row_id, groups)
+
+
+def test_categories_are_learned_from_training_rows_only(tmp_path):
+    raw = south_german_like()
+    manifest, y, row_id, groups = frozen("south_german", raw, tmp_path)
+    parts = real.frozen_split(manifest, "south_german", y, row_id, groups)
+    raw.loc[parts["test"][:5], "verw"] = 99  # a purpose code that only the test rows have
+    result = real.run("south_german", raw, manifest, resamples=20)
+    assert result["unseen_category_rows"] == {"validation": 0, "test": 5}
+    features, y, _, _ = real.prepare("south_german", raw)
+    family, params, model = next(c for c in real.candidates(features) if c[0] == "hist_gbm")
+    fitted = model.fit(features.iloc[parts["train"]], y.iloc[parts["train"]])
+    encoder = fitted.named_steps["preprocess"].named_transformers_["nominal"]
+    assert "99" not in encoder.categories_[encoder.feature_names_in_.tolist().index("verw")]
+    probability = real.baseline.positive_probability(fitted, features.iloc[parts["test"]])
+    assert np.isfinite(probability).all()
+
+
+def test_test_only_feature_values_do_not_change_selection(tmp_path):
+    raw = south_german_like()
+    manifest, y, row_id, groups = frozen("south_german", raw, tmp_path)
+    parts = real.frozen_split(manifest, "south_german", y, row_id, groups)
+    first = real.run("south_german", raw, manifest, resamples=20)["results"]
+    changed = raw.copy()
+    changed.loc[parts["test"], "verw"] = 99
+    second = real.run("south_german", changed, manifest, resamples=20)["results"]
+    for family in ("logistic", "hist_gbm"):
+        assert first[family]["validation_log_loss"] == second[family]["validation_log_loss"]
+
+
+def full_size(dataset):
+    spec = real.DATASETS[dataset]
+    raw = (taiwan_like(spec["rows"]) if dataset == "taiwan" else south_german_like(spec["rows"]))
+    target = raw[spec["target"]]
+    raw[spec["target"]] = 1 - spec["positive_value"]
+    raw.loc[raw.index[:spec["positives"]], spec["target"]] = spec["positive_value"]
+    assert target.dtype == raw[spec["target"]].dtype
+    return raw
+
+
+@pytest.mark.parametrize("dataset", ["taiwan", "south_german"])
+def test_declared_counts_enforced(dataset):
+    spec = real.DATASETS[dataset]
+    raw = full_size(dataset)
+    real.validate_source(dataset, raw)
+    raw.loc[raw.index[0], spec["target"]] = 1 - spec["positive_value"]
+    with pytest.raises(ValueError, match="positives"):
+        real.validate_source(dataset, raw)
+    with pytest.raises(ValueError, match="positives"):
+        real.validate_source(dataset, full_size(dataset).iloc[:-1])
+
+
+@pytest.mark.parametrize("dataset, make", [("taiwan", taiwan_like),
+                                           ("south_german", south_german_like)])
+def test_schema_enforced(dataset, make):
+    raw = make()
+    with pytest.raises(ValueError, match="schema"):
+        real.prepare(dataset, raw.drop(columns=raw.columns[3]))
+    with pytest.raises(ValueError, match="schema"):
+        real.prepare(dataset, raw.assign(extra=0))
+    with pytest.raises(ValueError, match="schema"):
+        real.prepare(dataset, raw[list(reversed(raw.columns))])
+    with pytest.raises(ValueError, match="missing values"):
+        missing = raw.astype(float)
+        missing.iloc[0, 1] = np.nan
+        real.prepare(dataset, missing)
+    with pytest.raises(ValueError, match="integer"):
+        real.prepare(dataset, raw.astype({raw.columns[2]: float}))
+
+
+def test_interval_scope_reported(tmp_path):
+    result = real.run("south_german", south_german_like(), tmp_path / "split.json", resamples=20)
+    assert "excludes refitting and hyperparameter-selection" in result["interval_scope"]

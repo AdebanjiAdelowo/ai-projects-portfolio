@@ -16,7 +16,9 @@ Datasets (UCI Machine Learning Repository, CC BY 4.0, verified 2026-10-24):
 Protocol: one stratified 60/20/20 train/validation/test split, frozen to a manifest of source row
 ids. Rows with identical features share a group and stay in one partition. Hyperparameters are
 chosen by validation log loss only; the test partition is scored once, with a group bootstrap 95%
-CI and a paired bootstrap for model differences.
+CI and a paired bootstrap for model differences. Those intervals resample test rows around fixed,
+already fitted predictions: they cover test-sample variability only, not the variability from
+refitting the models on another training sample or from hyperparameter selection.
 
 Example:
     python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip \
@@ -42,7 +44,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 spec = importlib.util.spec_from_file_location(
     "raw_feature_baseline", Path(__file__).resolve().parents[1] / "raw_feature_baseline.py")
@@ -50,6 +52,9 @@ baseline = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(baseline)
 
 SPLIT_SEED = 20261024
+PARTITIONS = ("train", "validation", "test")
+INTERVAL_SCOPE = ("test-set group bootstrap conditional on the fitted models and selected "
+                  "hyperparameters; excludes refitting and hyperparameter-selection uncertainty")
 LOGISTIC_C = (0.01, 0.1, 1.0, 10.0)
 # learning_rate, max_leaf_nodes, min_samples_leaf, l2_regularization
 GBM_GRID = list(itertools.product((0.05, 0.1), (15, 31), (20, 100), (0.0, 1.0)))
@@ -60,6 +65,11 @@ DATASETS = {
         "member": "default of credit card clients.xls",
         "member_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
         "rows": 30000, "positives": 6636,
+        "columns": (["ID", "LIMIT_BAL", "SEX", "EDUCATION", "MARRIAGE", "AGE",
+                     "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"]
+                    + [f"BILL_AMT{i}" for i in range(1, 7)] + [f"PAY_AMT{i}" for i in range(1, 7)]
+                    + ["default payment next month"]),
+        "target": "default payment next month", "positive_value": 1,
         "nominal": ["SEX", "EDUCATION", "MARRIAGE"],
         "protected": ["SEX", "MARRIAGE", "AGE"],
     },
@@ -68,6 +78,10 @@ DATASETS = {
         "member": "SouthGermanCredit.asc",
         "member_sha256": "5f363343f356ca38a0236baab849e472846399b2176ccc5bd686483dd8a7562f",
         "rows": 1000, "positives": 300,
+        "columns": ["laufkont", "laufzeit", "moral", "verw", "hoehe", "sparkont", "beszeit", "rate",
+                    "famges", "buerge", "wohnzeit", "verm", "alter", "weitkred", "wohn",
+                    "bishkred", "beruf", "pers", "telef", "gastarb", "kredit"],
+        "target": "kredit", "positive_value": 0,  # kredit 0 = bad: contract not complied with
         # Codes are Haeussler (1979) scores; these have no order, the rest are ordinal or numeric.
         "nominal": ["moral", "verw", "famges", "buerge", "verm", "weitkred", "wohn", "beruf"],
         "protected": ["famges", "alter", "gastarb"],
@@ -93,9 +107,36 @@ def parse(dataset, member):
     return pd.read_csv(io.BytesIO(member), sep=r"\s+")
 
 
+def check_schema(dataset, raw):
+    """Exact column names and order, integer values, no missing cells, binary target."""
+    spec = DATASETS[dataset]
+    if list(raw.columns) != spec["columns"]:
+        raise ValueError(f"{dataset} columns differ from the expected schema: "
+                         f"missing {sorted(set(spec['columns']) - set(raw.columns))}, "
+                         f"unexpected {sorted(set(raw.columns) - set(spec['columns']))}")
+    if raw.isna().any().any():
+        raise ValueError(f"{dataset} has missing values")
+    non_integer = [c for c in raw if not pd.api.types.is_integer_dtype(raw[c])]
+    if non_integer:
+        raise ValueError(f"{dataset} columns must be integer codes or amounts: {non_integer}")
+    if not set(raw[spec["target"]].unique()) <= {0, 1}:
+        raise ValueError(f"{dataset} target {spec['target']} must be 0/1")
+
+
+def validate_source(dataset, raw):
+    """Schema plus the published row and positive-class counts of the pinned release."""
+    check_schema(dataset, raw)
+    spec = DATASETS[dataset]
+    positives = int((raw[spec["target"]] == spec["positive_value"]).sum())
+    if len(raw) != spec["rows"] or positives != spec["positives"]:
+        raise ValueError(f"{dataset}: expected {spec['rows']} rows / {spec['positives']} positives, "
+                         f"found {len(raw)} / {positives}")
+
+
 def prepare(dataset, raw, drop_protected=False):
     """Map a parsed source table to (features, target with 1 = default, row ids, groups)."""
     spec = DATASETS[dataset]
+    check_schema(dataset, raw)
     if dataset == "taiwan":
         if not raw["ID"].is_unique:
             raise ValueError("Taiwan IDs must be unique (one row per card holder)")
@@ -104,7 +145,7 @@ def prepare(dataset, raw, drop_protected=False):
         features = raw.drop(columns=["ID", "default payment next month"])
     else:
         row_id = pd.Series(np.arange(1, len(raw) + 1), index=raw.index)  # 1-based line in .asc
-        y = (raw["kredit"] == 0).astype(int)  # kredit 0 = bad: contract not complied with
+        y = (raw["kredit"] == spec["positive_value"]).astype(int)
         features = raw.drop(columns=["kredit"])
     if not set(y.unique()) == {0, 1}:
         raise ValueError("Target must contain both classes")
@@ -131,28 +172,57 @@ def make_split(y, groups, seed=SPLIT_SEED):
     return {"train": rest[train], "validation": rest[val], "test": test}
 
 
+def validate_partitions(row_ids, row_id, groups):
+    """Check a {partition: [row id, ...]} mapping and return {partition: positions}.
+
+    Requires exactly train/validation/test, nonempty partitions, integer ids that exist in the
+    data, no id repeated within or across partitions, every row covered, and no duplicate-feature
+    group split across partitions.
+    """
+    if not isinstance(row_ids, dict) or set(row_ids) != set(PARTITIONS):
+        raise ValueError(f"Manifest partitions must be exactly {list(PARTITIONS)}")
+    if not row_id.is_unique:
+        raise ValueError("Source row ids must be unique")
+    position = {int(r): i for i, r in enumerate(row_id)}
+    seen = set()
+    parts = {}
+    for name in PARTITIONS:
+        ids = row_ids[name]
+        if not isinstance(ids, list) or not ids:
+            raise ValueError(f"Partition {name} must be a nonempty list")
+        if any(isinstance(r, bool) or not isinstance(r, int) for r in ids):
+            raise ValueError(f"Partition {name} contains non-integer row ids")
+        unknown = set(ids) - set(position)
+        if unknown:
+            raise ValueError(f"Partition {name} has ids not in the data: {sorted(unknown)[:5]}")
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"Partition {name} repeats row ids")
+        if seen & set(ids):
+            raise ValueError(f"Partition {name} shares row ids with another partition")
+        seen |= set(ids)
+        parts[name] = np.array([position[r] for r in ids])
+    if seen != set(position):
+        raise ValueError(f"Manifest leaves {len(set(position) - seen)} rows unassigned")
+    for a, b in itertools.combinations(PARTITIONS, 2):
+        if set(groups.iloc[parts[a]]) & set(groups.iloc[parts[b]]):
+            raise ValueError(f"Duplicate-feature group split between {a} and {b}")
+    return parts
+
+
 def frozen_split(manifest, dataset, y, row_id, groups):
-    """Load the split from the manifest, or create and write it once."""
-    position = {rid: i for i, rid in enumerate(row_id)}
+    """Load and validate the split from the manifest, or create, validate and write it once."""
     if Path(manifest).exists():
         saved = json.loads(Path(manifest).read_text())
-        if saved["dataset"] != dataset or saved["member_sha256"] != DATASETS[dataset]["member_sha256"]:
+        if (not isinstance(saved, dict) or saved.get("dataset") != dataset
+                or saved.get("member_sha256") != DATASETS[dataset]["member_sha256"]):
             raise ValueError(f"{manifest} was frozen for different data")
-        parts = {name: np.array([position[r] for r in ids]) for name, ids in saved["row_ids"].items()}
-    else:
-        parts = make_split(y, groups)
-        Path(manifest).parent.mkdir(parents=True, exist_ok=True)
-        Path(manifest).write_text(json.dumps({
-            "dataset": dataset, "member_sha256": DATASETS[dataset]["member_sha256"],
-            "seed": SPLIT_SEED, "row_ids": {k: sorted(int(row_id.iloc[i]) for i in v)
-                                            for k, v in parts.items()},
-        }) + "\n")
-    names = list(parts)
-    for a, b in itertools.combinations(names, 2):
-        if set(groups.iloc[parts[a]]) & set(groups.iloc[parts[b]]):
-            raise AssertionError(f"Group overlap between {a} and {b}")
-    if sum(len(v) for v in parts.values()) != len(y):
-        raise AssertionError("Split does not cover every row exactly once")
+        return validate_partitions(saved.get("row_ids"), row_id, groups)
+    row_ids = {k: sorted(int(row_id.iloc[i]) for i in v) for k, v in make_split(y, groups).items()}
+    parts = validate_partitions(row_ids, row_id, groups)
+    Path(manifest).parent.mkdir(parents=True, exist_ok=True)
+    Path(manifest).write_text(json.dumps({
+        "dataset": dataset, "member_sha256": DATASETS[dataset]["member_sha256"],
+        "seed": SPLIT_SEED, "row_ids": row_ids}) + "\n")
     return parts
 
 
@@ -164,7 +234,15 @@ def candidates(features, seed=0):
                               ("scale", StandardScaler())]), numeric),
         ("nominal", OneHotEncoder(handle_unknown="ignore"), nominal),
     ])
-    nominal_mask = [c in nominal for c in features]
+    # Fitted inside the pipeline, so categories come from the training rows only. A validation or
+    # test category never seen in training becomes NaN, which the booster sends down its
+    # missing-value branch; one-hot logistic encodes it as all zeros.
+    tree_prep = ColumnTransformer([
+        ("nominal", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan),
+         nominal),
+        ("numeric", "passthrough", numeric),
+    ])
+    nominal_mask = [True] * len(nominal) + [False] * len(numeric)
     yield "majority", {}, DummyClassifier(strategy="most_frequent")
     yield "prior", {}, DummyClassifier(strategy="prior")
     for C in LOGISTIC_C:
@@ -174,17 +252,24 @@ def candidates(features, seed=0):
     for learning_rate, leaves, min_leaf, l2 in GBM_GRID:
         yield "hist_gbm", {"learning_rate": learning_rate, "max_leaf_nodes": leaves,
                            "min_samples_leaf": min_leaf, "l2_regularization": l2}, \
-            HistGradientBoostingClassifier(
+            Pipeline([("preprocess", tree_prep), ("classifier", HistGradientBoostingClassifier(
                 learning_rate=learning_rate, max_leaf_nodes=leaves, min_samples_leaf=min_leaf,
                 l2_regularization=l2, max_iter=300, early_stopping=False,
-                categorical_features=nominal_mask, random_state=seed)
+                categorical_features=nominal_mask, random_state=seed))])
 
 
-def as_model_input(features, model):
-    """HistGradientBoosting needs numeric codes for its native categorical features."""
-    if isinstance(model, HistGradientBoostingClassifier):
-        return features.apply(lambda c: c.astype("category").cat.codes if c.dtype == object else c)
-    return features
+def unseen_categories(features, parts):
+    """Rows per partition holding a nominal value absent from the training partition."""
+    nominal = [c for c in features if features[c].dtype == object]
+    train = features.iloc[parts["train"]]
+    out = {}
+    for name in ("validation", "test"):
+        rows = features.iloc[parts[name]]
+        mask = np.zeros(len(rows), dtype=bool)
+        for c in nominal:
+            mask |= ~rows[c].isin(set(train[c])).to_numpy()
+        out[name] = int(mask.sum())
+    return out
 
 
 def select_and_test(features, y, groups, parts, resamples=1000):
@@ -192,17 +277,15 @@ def select_and_test(features, y, groups, parts, resamples=1000):
     train, val, test = parts["train"], parts["validation"], parts["test"]
     best = {}
     for family, params, model in candidates(features):
-        # Category codes come from the full column, but codes carry no label information.
-        X = as_model_input(features, model)
-        fitted = clone(model).fit(X.iloc[train], y.iloc[train])
-        p = baseline.positive_probability(fitted, X.iloc[val])
+        fitted = clone(model).fit(features.iloc[train], y.iloc[train])
+        p = baseline.positive_probability(fitted, features.iloc[val])
         loss = log_loss(y.iloc[val], np.clip(p, 1e-6, 1 - 1e-6), labels=[0, 1])
         if family not in best or loss < best[family]["validation_log_loss"]:
             best[family] = {"params": params, "validation_log_loss": float(loss),
-                            "model": fitted, "X": X}
+                            "model": fitted}
     probability, report = {}, {}
     for family, entry in best.items():
-        probability[family] = baseline.positive_probability(entry["model"], entry["X"].iloc[test])
+        probability[family] = baseline.positive_probability(entry["model"], features.iloc[test])
         ranks = family not in baseline.NO_INFORMATION
         y_test = y.iloc[test].to_numpy()
         report[family] = {
@@ -225,7 +308,10 @@ def select_and_test(features, y, groups, parts, resamples=1000):
 
 
 def paired_difference(y, first, second, groups, resamples=1000, seed=0):
-    """Group bootstrap of (first - second) for ROC-AUC and Brier on the same resampled rows."""
+    """Group bootstrap of (first - second) for ROC-AUC and Brier on the same resampled rows.
+
+    Conditional on the two fitted models; see INTERVAL_SCOPE.
+    """
     unique, inverse = np.unique(groups, return_inverse=True)
     members = [np.flatnonzero(inverse == g) for g in range(len(unique))]
     rng = np.random.default_rng(seed)
@@ -252,7 +338,8 @@ def run(dataset, raw, manifest, drop_protected=False, resamples=1000):
         "features": features.columns.tolist(), "split_manifest": str(manifest),
         "partitions": {k: {"rows": len(v), "positive_rate": float(y.iloc[v].mean())}
                        for k, v in parts.items()},
-        "bootstrap_resamples": resamples,
+        "unseen_category_rows": unseen_categories(features, parts),
+        "bootstrap_resamples": resamples, "interval_scope": INTERVAL_SCOPE,
         "results": select_and_test(features, y, groups, parts, resamples),
     }
 
@@ -269,9 +356,7 @@ def main():
     parser.add_argument("--bootstrap", type=int, default=1000)
     args = parser.parse_args()
     raw = parse(args.dataset, read_member(args.dataset, args.source))
-    spec = DATASETS[args.dataset]
-    if len(raw) != spec["rows"]:
-        raise ValueError(f"Expected {spec['rows']} rows, found {len(raw)}")
+    validate_source(args.dataset, raw)
     result = run(args.dataset, raw, args.manifest, args.drop_protected, args.bootstrap)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")

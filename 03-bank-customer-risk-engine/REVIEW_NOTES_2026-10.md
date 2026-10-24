@@ -58,17 +58,34 @@ Lending Club (licence unclear, large).
 
 ## 4. Prepared, awaiting approval: `scripts/real_credit_eval.py`
 
-- Verifies the zip and member SHA-256, the row count and target counts.
+- Verifies the zip and member SHA-256, then the exact column names and order, integer values,
+  no missing cells, a 0/1 target, and the declared row and positive-class counts
+  (30,000 / 6,636 and 1,000 / 300).
 - Target 1 = default / bad. ids and target never enter features (tested).
 - One stratified 60/20/20 train/validation/test split, seed 20261024, grouped so feature-identical
   rows share a partition, frozen to `splits/<dataset>_split_v1.json` (row ids only, no data).
-- Models: majority, prior, logistic (C in {0.01, 0.1, 1, 10}), HistGradientBoosting (32-config grid,
-  native categoricals). Selection by validation log loss only; test scored once.
+  Loading a manifest is strict: exactly train/validation/test, nonempty partitions, integer ids
+  present in the data, no id repeated within or across partitions, complete coverage, and no
+  duplicate-feature group split across partitions.
+- Models: majority, prior, logistic (C in {0.01, 0.1, 1, 10}), HistGradientBoosting (16-config grid:
+  2 learning rates x 2 leaf counts x 2 minimum leaf sizes x 2 L2 values, native categoricals).
+  Selection by validation log loss only; test scored once.
+- Categorical encoders (one-hot for logistic, ordinal for boosting) are fitted inside each
+  pipeline on the training partition only. A validation/test category unseen in training becomes
+  all zeros (one-hot) or missing (boosting's missing-value branch); the result reports how many
+  validation and test rows contain one.
 - Test metrics: ROC-AUC, PR-AUC, Brier, log loss, ECE, balanced accuracy; group bootstrap 95% CI;
-  paired bootstrap of GBM minus logistic for ROC-AUC and Brier.
+  paired bootstrap of GBM minus logistic for ROC-AUC and Brier. These intervals resample test rows
+  around fixed, already fitted predictions: they cover test-sample variability only, not
+  variability from refitting on another training sample or from hyperparameter selection. The
+  output JSON states this in `interval_scope`. The same holds for the synthetic customer-bootstrap
+  intervals in section 2 (out-of-fold predictions of fold seed 0).
 - `--drop-protected` sensitivity run without sex/marital status/age (and foreign_worker).
-- Tested offline on synthetic tables in both layouts, including a test that permuting test labels
-  leaves hyperparameter selection and validation loss unchanged.
+- Tested offline on synthetic tables in both layouts: permuting test labels or changing test-only
+  feature values leaves selection and validation loss unchanged; malformed manifests (including
+  one test id replaced by an existing train id) are rejected; schema and count violations are
+  rejected. A no-fit dry run on both pinned real sources passes schema, counts and split checks
+  (Taiwan 17,999 / 6,001 / 6,000; South German 600 / 200 / 200; no unseen categories).
 
 Commands once approved (D = directory holding the two UCI zips; CPU, est. < 5 min for Taiwan):
 
