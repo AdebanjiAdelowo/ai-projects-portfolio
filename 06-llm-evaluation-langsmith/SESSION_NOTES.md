@@ -47,7 +47,7 @@ gitignored.
 2. **Frozen sample**: `results/cnndm_test_sample_seed0_n500.ids.txt` (ids only).
    It is the same ordering `generate_summaries.py --n 500 --seed 0` already produced,
    so `--n 8` smoke runs are its first 8 articles.
-3. **CPU smoke, n = 8: plumbing check only, NOT evidence.** 2 threads, load average
+3. **CPU smoke, n = 8: SMOKE ONLY, NOT evidence; no model ranking may be drawn from it.** 2 threads, load average
    ~26 on 11 cores from other sessions. Identical decoding for both models.
 
    | n = 8 smoke | R-1 | R-2 | R-Lsum | mean words | truncated | cap hits | failures |
@@ -71,8 +71,9 @@ gitignored.
 - `scripts/score_predictions.py`: `--status` label, mean summary words, generation
   summary per model, paired differences between every pair of models.
 - `scripts/cnndm_split_overlap.py`: new, no downloads.
-- Tests: 3 new (16 project tests pass; root `test_gpu_jobs.py` 12 pass;
-  `test_notebook_integrity.py` 43 pass with `uv run --with nbformat`).
+- Tests at `92c3d63`: 3 new (16 project tests pass; root `test_gpu_jobs.py` 12 pass;
+  `test_notebook_integrity.py` 43 pass with `uv run --with nbformat`). At `d47c09e`:
+  39 project tests pass (see the handoff below for the current counts).
 
 ## Review fixes (2026-10-25)
 
@@ -86,7 +87,10 @@ scripts, all pass now):
    separately (counts and ids) for the full test split and the frozen sample, and
    rejects unknown or repeated sample ids. New evidence:
    `results/cnndm_split_overlap_v2.json` (same parquet hashes, full-test counts equal to
-   v1). Sample: 0 in all four categories vs train and vs validation. v1 is kept unchanged.
+   v1). Sample: 0 measured overlaps in all four categories vs train and vs validation. v1 is
+   kept unchanged. This only rules out these four kinds of CNN/DM split overlap; it does
+   not establish that the models' pretraining or fine-tuning data excluded these test
+   articles (see Limitations).
 2. **Id integrity and coverage.** Generation rejects duplicate source ids instead of
    silently dropping them. Scoring rejects duplicate prediction ids, and with
    `--ids [--limit N]` requires exact coverage of the frozen ids (missing and unexpected
@@ -104,7 +108,10 @@ Follow-up (2026-10-25): the checkpoint config also stores `prompt_template_sha25
 (SHA-256 of the template text, not only its `--prompt` name), so editing a template
 blocks resume. Config writes, the validated-prefix rewrite, `--write-ids`, the output
 JSONL and the manifest use `atomic_write` (temporary sibling, flush, fsync, `os.replace`,
-directory fsync; the temporary file is removed on failure). Per-batch appends stay
+directory fsync). A failure before `os.replace` preserves the old file and removes the
+temporary one. If the directory fsync fails after `os.replace`, the new file is already
+installed and the error is raised; there is no rollback, and whether the rename survives
+a system crash is uncertain. Tests cover only failures before `os.replace`. Per-batch appends stay
 append-plus-fsync with torn-line recovery. 4 more tests (changed template; interrupted
 rename of the checkpoint and of its config, each leaving the original bytes and no
 temporary files and still resumable; failed fsync keeps the old file). All 4 fail
@@ -114,29 +121,70 @@ prompt hash and will be refused on resume (none exist from real runs).
 No inference was run for these fixes. The n = 8 smoke predictions predate the
 checkpoint format and are not reused.
 
-## PENDING runs (exact commands)
+## PENDING runs (exact commands; none authorized yet)
 
-Run from this directory. `D` is the cached dataset snapshot:
+Status: the 500-article comparison is **PENDING separate owner approval**. No model
+result beyond the n = 8 smoke exists.
+
+### Pre-execution checks (required; stop if any fails)
+
+```bash
+cd ~/Documents/GitHub/ai-portfolio-sessions/project-06/06-llm-evaluation-langsmith
+git status --short                      # clean tree on review/project-06
+df -h ~                                 # need >= 5 GB free (outputs are a few MB; margin for venv/cache)
+memory_pressure | tail -1               # free percentage should be >= 25%
+uptime                                  # prefer load average below the core count (11)
+sysctl -n hw.memsize                    # 19.3 GB total; estimate (not measured) ~1-2 GB per fp32 T5-base with 4 beams
+H=~/.cache/huggingface/hub
+ls $H/models--t5-base/snapshots/a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1/model.safetensors
+ls $H/models--flax-community--t5-base-cnn-dm/snapshots/ca9588f84b0269a7ba9267ebf6f5a4438e459d6e/model.safetensors
+shasum -a 256 $H/datasets--abisee--cnn_dailymail/snapshots/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0/test-00000-of-00001.parquet
+# expect 04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e
+uv sync --frozen --extra generate       # project lockfile only; no upgrades
+```
+
+If disk, memory or load is insufficient, leave the run PENDING.
+
+### A. CPU generation with cached models (needs owner approval)
+
+Models load one at a time; 4 threads keeps the run polite on the shared machine.
+Expect hours (the smoke run took 139 to 1,370 s for 8 articles per model at 2
+threads under heavy load).
 
 ```bash
 D=~/.cache/huggingface/hub/datasets--abisee--cnn_dailymail/snapshots/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0
-```
-
-A. CPU, cached models only, no approval needed but slow on the shared machine
-   (rough guess from the smoke run: hours at 2 threads under the current load).
-   Start it when load is low:
-
-```bash
-HF_HUB_OFFLINE=1 uv run --frozen python scripts/generate_summaries.py \
+HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false \
+uv run --frozen --extra generate python scripts/generate_summaries.py \
   --test $D/test-00000-of-00001.parquet --ids results/cnndm_test_sample_seed0_n500.ids.txt \
   --local-files-only --threads 4 --batch-size 4 \
   --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 \
   --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e \
   --output outputs/cnndm_test500/predictions.jsonl
-# after an interruption, rerun the same command with --resume appended
+```
+
+Resume after an interruption: the identical command plus `--resume`. Any change to
+ids, models, revisions, decoding, prompt template or batch size is refused.
+
+```bash
+HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 TOKENIZERS_PARALLELISM=false \
+uv run --frozen --extra generate python scripts/generate_summaries.py \
+  --test $D/test-00000-of-00001.parquet --ids results/cnndm_test_sample_seed0_n500.ids.txt \
+  --local-files-only --threads 4 --batch-size 4 \
+  --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 \
+  --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e \
+  --output outputs/cnndm_test500/predictions.jsonl --resume
+```
+
+Scoring (no torch needed; checks exact coverage of the 500 frozen ids):
+
+```bash
 uv run --frozen python scripts/score_predictions.py --input outputs/cnndm_test500/predictions.jsonl \
   --ids results/cnndm_test_sample_seed0_n500.ids.txt --output results/cnndm_test500_scores_v1.json
 ```
+
+Commit only `results/cnndm_test500_scores_v1.json` and the manifest
+(`outputs/cnndm_test500/predictions.manifest.json`, copied to `results/`); the
+predictions JSONL embeds article text and stays untracked.
 
 B. Needs **download approval** (~990 MB): add
    `--model flan_t5_base=google/flan-t5-base@<pinned sha>` to A. Pin the revision first.
@@ -176,11 +224,40 @@ lines. Add `--resume` to the generation command when re-launching an interrupted
 It should point to `scripts/score_predictions.py` (stemmed ROUGE-Lsum, paired CIs), and
 `offline_eval.py` should stay an unstemmed LCS cross-check.
 
+`docs/audits/NINE_PROJECT_AUDIT_2026-10-15.md`, project 06 row: under the audit's own
+definitions the project is FIXED (code committed, tests pass) but not VALIDATED (no
+frozen held-out model metrics yet). Suggested "Still needed" text: "Approved 500-article
+cached-model CPU run (or hosted SUM-06), then scores with paired Lead-3 differences".
+
 ## Limitations
 
 - ROUGE is lexical overlap only. Factual consistency, semantic similarity and human
   error review (requested in the 2026-10-15 audit) are not done.
-- The T5 pair does not isolate fine-tuning: different starting checkpoints.
+- The T5 pair does not isolate a clean fine-tuning effect: `t5_cnndm` descends from
+  `flax-community/t5-base-openwebtext`, not from `t5-base`, so any difference mixes
+  lineage, pretraining data and CNN/DM fine-tuning.
+- Zero measured split overlap for the frozen sample does not establish absence of
+  pretraining or fine-tuning contamination: `t5-base` may have seen CNN/DM in T5's
+  multi-task mixture, and the `t5_cnndm` card does not state its training split.
 - `t5-base` CNN/DM exposure is uncertain (see README provenance table).
 - n = 500 is a sample of the 11,490-article test set, so its Lead-3 will differ
   slightly from the full-test baseline. Paired differences use the same 500 articles.
+
+## Integration handoff (prepared 2026-10-25)
+
+- Branch `review/project-06`, base `d251f7e` (`origin/audit/nine-projects-2026-10`).
+  Reviewed HEAD before this note: `d47c09ebff179e8bbb029eed835edc57df637a05`; one
+  documentation-only commit follows it (atomic-write wording, run commands, checks).
+- Cherry-pick order (oldest first; all touch only `06-llm-evaluation-langsmith/`):
+  `0bb87e4`, `606e0a1`, `7364665`, `92c3d63`, `6fe0a91`, `915a535`, `6212bcb`,
+  `d47c09e`, then the documentation commit after it.
+- Evidence (SHA-256): `results/cnndm_lead3_test_v1.json` f02f956f...(unchanged since
+  `d251f7e`); `results/cnndm_split_overlap_v1.json` 9c3d2338...;
+  `results/cnndm_split_overlap_v2.json` 03cca599...;
+  `results/cnndm_test_sample_seed0_n500.ids.txt` b2ac918d... (500 ids); `uv.lock` 5a32387f....
+- Lint (first run at handoff, ruff 0.16.7 and pyflakes from the base Anaconda install,
+  not installed by this project): the only correctness finding (pyflakes / ruff F,E9) is
+  `offline_eval.py:12` unused `import math`, pre-existing and in a file this branch does
+  not change. Ruff's default style rules give 14 findings vs 9 on the base files; the 5
+  added are 3 x BLE001 (deliberate broad `except` for per-article failure capture and
+  cache lookup), 1 x TRY004 and 1 x RUF100. Not fixed (out of scope for a docs-only commit).

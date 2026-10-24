@@ -23,7 +23,10 @@ duplicate-free prefix of the frozen ids; a torn final line from a crash is
 discarded, any other inconsistency is an error. Without --resume an existing
 checkpoint is never overwritten. Whole-file writes (config, the validated checkpoint
 prefix, output, manifest) go to a temporary sibling that is flushed, fsynced and
-then renamed over the target, so an interruption leaves the previous file intact.
+then renamed over the target with os.replace. A failure before os.replace leaves the
+previous file intact. If the directory fsync after os.replace fails, the new file is
+already installed (there is no rollback), but its survival across a system crash is
+not guaranteed.
 
 Models (name=hub_id@revision, repeatable):
   t5_base=t5-base                         original T5 (multi-task pre-training, "summarize: " prefix)
@@ -80,7 +83,13 @@ def select_ids(frame, ids):
 
 
 def atomic_write(path, text):
-    """Replace path with text via a fsynced temporary sibling; the old file survives any failure."""
+    """Replace path with text via a fsynced temporary sibling and os.replace.
+
+    A failure before os.replace leaves the old file untouched and removes the temporary
+    file. If the directory fsync after os.replace fails, the error propagates with the
+    new file already in place: there is no rollback, and crash durability of the rename
+    is uncertain.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
