@@ -30,6 +30,7 @@ import importlib.util
 import io
 import itertools
 import json
+import os
 import zipfile
 from pathlib import Path
 
@@ -219,11 +220,40 @@ def frozen_split(manifest, dataset, y, row_id, groups):
         return validate_partitions(saved.get("row_ids"), row_id, groups)
     row_ids = {k: sorted(int(row_id.iloc[i]) for i in v) for k, v in make_split(y, groups).items()}
     parts = validate_partitions(row_ids, row_id, groups)
-    Path(manifest).parent.mkdir(parents=True, exist_ok=True)
-    Path(manifest).write_text(json.dumps({
+    write_new(manifest, json.dumps({
         "dataset": dataset, "member_sha256": DATASETS[dataset]["member_sha256"],
         "seed": SPLIT_SEED, "row_ids": row_ids}) + "\n")
     return parts
+
+
+def write_new(path, text):
+    """Create path exclusively: fails if it exists, including as a (dangling) symlink."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "x", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def check_paths(source, manifest, output):
+    """Refuse an output (or manifest) that would overwrite an input, before any work is done.
+
+    Paths are compared after resolving symlinks and '..' in every component, and also
+    case-insensitively, because the default macOS file system ignores case. The output must not
+    exist at all (an existing result is never replaced) and must not be a symlink.
+    """
+    source, manifest, output = Path(source), Path(manifest), Path(output)
+
+    def key(path):
+        return os.path.normcase(str(path.resolve())).casefold()
+
+    if output.is_symlink() or output.exists():
+        raise ValueError(f"Output {output} already exists or is a symlink; results are never "
+                         "overwritten, choose a new versioned file name")
+    if key(output) in (key(source), key(manifest)):
+        raise ValueError(f"Output {output} resolves to the source archive or the split manifest")
+    if key(manifest) == key(source) or (manifest.exists() and os.path.samefile(manifest, source)):
+        raise ValueError(f"Manifest {manifest} resolves to the source archive")
+    if manifest.is_symlink() and not manifest.exists():
+        raise ValueError(f"Manifest {manifest} is a dangling symlink")
 
 
 def candidates(features, seed=0):
@@ -344,7 +374,7 @@ def run(dataset, raw, manifest, drop_protected=False, resamples=1000):
     }
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", required=True, choices=sorted(DATASETS))
@@ -354,13 +384,18 @@ def main():
     parser.add_argument("--drop-protected", action="store_true",
                         help="Exclude sex, marital status and age (and foreign_worker)")
     parser.add_argument("--bootstrap", type=int, default=1000)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    try:  # before reading data or fitting anything
+        check_paths(args.source, args.manifest, args.output)
+    except ValueError as error:
+        parser.error(str(error))
     raw = parse(args.dataset, read_member(args.dataset, args.source))
     validate_source(args.dataset, raw)
     result = run(args.dataset, raw, args.manifest, args.drop_protected, args.bootstrap)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n")
-    print(json.dumps(result, indent=2))
+    text = json.dumps(result, indent=2) + "\n"
+    check_paths(args.source, args.manifest, args.output)  # again: the run created the manifest
+    write_new(args.output, text)
+    print(text, end="")
 
 
 if __name__ == "__main__":

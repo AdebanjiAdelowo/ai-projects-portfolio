@@ -271,3 +271,110 @@ def test_schema_enforced(dataset, make):
 def test_interval_scope_reported(tmp_path):
     result = real.run("south_german", south_german_like(), tmp_path / "split.json", resamples=20)
     assert "excludes refitting and hyperparameter-selection" in result["interval_scope"]
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    source = tmp_path / "data" / "south_german.zip"
+    source.parent.mkdir()
+    source.write_bytes(b"archive")
+    manifest = tmp_path / "splits" / "split.json"
+    return tmp_path, source, manifest
+
+
+def alias_cases(tmp_path, source, manifest):
+    manifest.parent.mkdir(exist_ok=True)
+    (tmp_path / "source_link").symlink_to(source)
+    (tmp_path / "data_dir_link").symlink_to(source.parent, target_is_directory=True)
+    (tmp_path / "splits_dir_link").symlink_to(manifest.parent, target_is_directory=True)
+    existing = tmp_path / "results" / "old.json"
+    existing.parent.mkdir()
+    existing.write_text("{}")
+    (tmp_path / "result_link").symlink_to(existing)
+    (tmp_path / "dangling").symlink_to(tmp_path / "nowhere.json")
+    return {
+        "source itself": source,
+        "symlink to source": tmp_path / "source_link",
+        "via symlinked directory": tmp_path / "data_dir_link" / source.name,
+        "dot-dot alias": tmp_path / "results" / ".." / "data" / source.name,
+        "case variant of source": source.with_name(source.name.upper()),
+        "manifest not yet written": manifest,
+        "manifest via symlinked directory": tmp_path / "splits_dir_link" / manifest.name,
+        "case variant of manifest": manifest.with_name("SPLIT.JSON"),
+        "existing result": existing,
+        "symlink to existing result": tmp_path / "result_link",
+        "dangling symlink": tmp_path / "dangling",
+    }
+
+
+def test_output_aliases_rejected(inputs):
+    tmp_path, source, manifest = inputs
+    for name, output in alias_cases(tmp_path, source, manifest).items():
+        with pytest.raises(ValueError):
+            real.check_paths(source, manifest, output)
+        assert source.read_bytes() == b"archive", name
+
+
+def test_output_aliasing_an_existing_manifest_rejected(inputs):
+    tmp_path, source, manifest = inputs
+    manifest.parent.mkdir()
+    manifest.write_text("{}")
+    (tmp_path / "manifest_link").symlink_to(manifest)
+    for output in (manifest, tmp_path / "manifest_link"):
+        with pytest.raises(ValueError, match="exists|resolves"):
+            real.check_paths(source, manifest, output)
+    assert manifest.read_text() == "{}"
+
+
+def test_manifest_aliasing_source_rejected(inputs):
+    tmp_path, source, manifest = inputs
+    (tmp_path / "hard").hardlink_to(source)
+    for alias in (source, tmp_path / "data" / ".." / "data" / source.name, tmp_path / "hard"):
+        with pytest.raises(ValueError, match="Manifest"):
+            real.check_paths(source, alias, tmp_path / "new.json")
+
+
+def test_fresh_output_accepted(inputs):
+    tmp_path, source, manifest = inputs
+    real.check_paths(source, manifest, tmp_path / "results" / "real_v1.json")
+
+
+def test_write_new_never_replaces(tmp_path):
+    target = tmp_path / "kept.json"
+    target.write_text("original")
+    (tmp_path / "link").symlink_to(target)
+    for path in (target, tmp_path / "link"):
+        with pytest.raises(FileExistsError):
+            real.write_new(path, "new")
+    assert target.read_text() == "original"
+
+
+def test_main_refuses_before_reading_or_fitting(inputs, monkeypatch):
+    tmp_path, source, manifest = inputs
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("work started before the output path was checked")
+    for name in ("read_member", "parse", "validate_source", "run"):
+        monkeypatch.setattr(real, name, forbidden)
+    for output in alias_cases(tmp_path, source, manifest).values():
+        with pytest.raises(SystemExit) as error:
+            real.main(["--dataset", "south_german", "--source", str(source),
+                       "--manifest", str(manifest), "--output", str(output)])
+        assert error.value.code == 2
+    assert source.read_bytes() == b"archive"
+
+
+def test_main_writes_result_once(inputs, monkeypatch):
+    tmp_path, source, manifest = inputs
+    monkeypatch.setattr(real, "read_member", lambda dataset, path: b"")
+    monkeypatch.setattr(real, "parse", lambda dataset, member: south_german_like())
+    monkeypatch.setattr(real, "validate_source", lambda dataset, raw: None)
+    output = tmp_path / "results" / "real_v1.json"
+    argv = ["--dataset", "south_german", "--source", str(source), "--manifest", str(manifest),
+            "--output", str(output), "--bootstrap", "20"]
+    real.main(argv)
+    assert json.loads(output.read_text())["status"] == "measured" and manifest.exists()
+    first = output.read_text()
+    with pytest.raises(SystemExit):
+        real.main(argv)  # rerunning into the same file is refused
+    assert output.read_text() == first and source.read_bytes() == b"archive"

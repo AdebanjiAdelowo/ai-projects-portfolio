@@ -80,6 +80,14 @@ Lending Club (licence unclear, large).
   variability from refitting on another training sample or from hyperparameter selection. The
   output JSON states this in `interval_scope`. The same holds for the synthetic customer-bootstrap
   intervals in section 2 (out-of-fold predictions of fold seed 0).
+- Output safety, checked before any data is read or model fitted and again just before writing:
+  `--output` must not exist (existing results are never replaced; use a new versioned name), must
+  not be a symlink (including a dangling one), and must not resolve to the source archive or the
+  split manifest after resolving symlinks and `..`, compared case-insensitively for the default
+  macOS file system. `--manifest` must not alias the source (including hard links). The result and
+  a new manifest are created with exclusive-create opens, so a file appearing mid-run is not
+  overwritten either. Case-insensitive matching may refuse two genuinely different paths that
+  differ only by case on a case-sensitive file system; that is deliberate.
 - `--drop-protected` sensitivity run without sex/marital status/age (and foreign_worker).
 - Tested offline on synthetic tables in both layouts: permuting test labels or changing test-only
   feature values leaves selection and validation loss unchanged; malformed manifests (including
