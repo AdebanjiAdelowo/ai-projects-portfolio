@@ -100,6 +100,17 @@ scripts, all pass now):
    existing checkpoint is never overwritten. A model that is already complete is not
    reloaded.
 
+Follow-up (2026-10-25): the checkpoint config also stores `prompt_template_sha256`
+(SHA-256 of the template text, not only its `--prompt` name), so editing a template
+blocks resume. Config writes, the validated-prefix rewrite, `--write-ids`, the output
+JSONL and the manifest use `atomic_write` (temporary sibling, flush, fsync, `os.replace`,
+directory fsync; the temporary file is removed on failure). Per-batch appends stay
+append-plus-fsync with torn-line recovery. 4 more tests (changed template; interrupted
+rename of the checkpoint and of its config, each leaving the original bytes and no
+temporary files and still resumable; failed fsync keeps the old file). All 4 fail
+against the previous generator. Checkpoints written before this change lack the
+prompt hash and will be refused on resume (none exist from real runs).
+
 No inference was run for these fixes. The n = 8 smoke predictions predate the
 checkpoint format and are not reused.
 

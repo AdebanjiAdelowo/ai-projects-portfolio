@@ -139,8 +139,10 @@ Each prediction row records the untruncated input length, truncation, output
 length, whether the 128-token cap was hit and any error. Failed articles are
 scored as empty summaries rather than dropped. Generation checkpoints every
 batch per model; `--resume` continues only when the model id, resolved model
-commit, decoding settings, batch size, test file and frozen ids all match the
-saved run. `scripts/score_predictions.py` rejects duplicate ids, checks with
+commit, decoding settings, prompt template text (by SHA-256), batch size, test
+file and frozen ids all match the saved run. Whole-file writes go through a
+fsynced temporary file and an atomic rename, so an interrupted write leaves the
+previous checkpoint intact. `scripts/score_predictions.py` rejects duplicate ids, checks with
 `--ids` that the rows cover the frozen sample exactly, and reports stemmed ROUGE-1/2/Lsum with 95% bootstrap intervals, paired
 differences against Lead-3 on the same articles, paired differences between
 every pair of models, and the truncation and failure counts. ROUGE-Lsum here
