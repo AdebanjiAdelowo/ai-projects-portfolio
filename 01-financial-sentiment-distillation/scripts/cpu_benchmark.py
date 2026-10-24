@@ -11,7 +11,13 @@ checkpoint or variant.
 
 With --reference-predictions (results/kd_vs_ce_2026-10-22/compact_predictions.json.gz),
 fp32 CPU predictions are compared one-to-one against the committed GPU predictions to
-check that the retrieved checkpoints reproduce the recorded scores.
+check that the retrieved checkpoints reproduce the recorded scores. Every model needs a
+reference run of the same name ("teacher" uses the shared teacher column), and the
+reference IDs, order and labels must match the regenerated splits, otherwise the run stops
+before writing anything. Any prediction disagreement fails verification: the report is
+written with status "reference_verification_failed", latency is skipped and the exit code is 1.
+
+With --max-eval-examples the splits are truncated and the report has status "smoke".
 
 Latency is end-to-end (tokenisation + forward), measured in rounds: in each round every
 model/variant runs once over the same texts, in a rotated order, after a warm-up pass.
@@ -110,24 +116,62 @@ def agreement(a, b):
     return sum(x == y for x, y in zip(a, b)) / len(a)
 
 
-def compare_reference(name, predictions, labels, reference):
-    """Compare fp32 CPU predictions with committed GPU predictions, in id order."""
-    key = "teacher" if name == "teacher" else "prediction"
-    run = next(iter(reference.values())) if name == "teacher" else reference.get(name)
-    if run is None:
-        return None
-    result = {}
+REFERENCE_ID_PREFIXES = {"test": "test", "external": "ext"}  # as written by distill.write_predictions
+
+
+class ReferenceError(ValueError):
+    """The reference predictions cannot be used to verify this model."""
+
+
+def reference_run(name, reference):
+    """The committed run for a model; the teacher column must be identical across runs."""
+    if not reference:
+        raise ReferenceError("Reference predictions are empty")
+    if name != "teacher":
+        if name not in reference:
+            raise ReferenceError(f"No reference run named {name!r}; available: {sorted(reference)}")
+        return reference[name], "prediction"
+    runs = list(reference.values())
+    for run in runs[1:]:
+        if set(run) != set(runs[0]) or any(
+                [(r["id"], r["label"], r["teacher"]) for r in run[split]]
+                != [(r["id"], r["label"], r["teacher"]) for r in runs[0][split]] for split in run):
+            raise ReferenceError("Teacher predictions differ between reference runs")
+    return runs[0], "teacher"
+
+
+def compare_reference(name, predictions, labels, reference, smoke=False):
+    """Compare fp32 CPU predictions with committed GPU predictions, example by example.
+
+    Raises ReferenceError if the run is missing, a reference split was not evaluated, or the
+    reference IDs, order or labels differ from the regenerated split. Prediction
+    disagreements are recorded and make ``verified`` false. Smoke runs compare a prefix.
+    """
+    run, key = reference_run(name, reference)
+    result = {"verified": True, "smoke_prefix_only": smoke, "splits": {}}
     for split, rows in run.items():
+        if split not in REFERENCE_ID_PREFIXES:
+            raise ReferenceError(f"Unexpected reference split {split!r}")
         if split not in predictions:
-            continue
+            raise ReferenceError(f"Reference split {split!r} was not evaluated")
+        n = len(predictions[split])
+        if smoke:
+            rows = rows[:n]
+        if len(rows) != n or len(labels[split]) != n:
+            raise ReferenceError(f"Reference {split} has {len(rows)} rows, regenerated split has {n}")
+        expected_ids = [f"{REFERENCE_ID_PREFIXES[split]}{i:05d}" for i in range(n)]
+        if [r["id"] for r in rows] != expected_ids:
+            raise ReferenceError(f"Reference {split} IDs are missing, duplicated or out of order")
         if [r["label"] for r in rows] != labels[split]:
-            raise ValueError(f"Reference labels differ from regenerated {split} labels")
+            raise ReferenceError(f"Reference labels differ from regenerated {split} labels")
         gpu = [r[key] for r in rows]
         cpu_m, gpu_m = score(labels[split], predictions[split]), score(labels[split], gpu)
-        result[split] = {"agreement_with_gpu": agreement(predictions[split], gpu),
-                         "n_disagreements": sum(x != y for x, y in zip(predictions[split], gpu)),
-                         "cpu_macro_f1": cpu_m["macro_f1"], "gpu_macro_f1": gpu_m["macro_f1"],
-                         "cpu_accuracy": cpu_m["accuracy"], "gpu_accuracy": gpu_m["accuracy"]}
+        mismatched = [r["id"] for r, cpu in zip(rows, predictions[split]) if r[key] != cpu]
+        result["splits"][split] = {"agreement_with_gpu": agreement(predictions[split], gpu),
+                                   "n_disagreements": len(mismatched), "disagreeing_ids": mismatched,
+                                   "cpu_macro_f1": cpu_m["macro_f1"], "gpu_macro_f1": gpu_m["macro_f1"],
+                                   "cpu_accuracy": cpu_m["accuracy"], "gpu_accuracy": gpu_m["accuracy"]}
+        result["verified"] = result["verified"] and not mismatched
     return result
 
 
@@ -191,14 +235,29 @@ def main(argv=None):
         parser.error(f"{args.output} exists; refusing to overwrite a measured result")
     if args.threads < 1 or args.repeats < 1 or args.latency_texts < 1:
         parser.error("threads, repeats and latency-texts must be positive")
+    if args.max_eval_examples is not None and args.max_eval_examples < 1:
+        parser.error("max-eval-examples must be positive")
     if "fp32" not in args.variants:
         parser.error("fp32 is required as the reference for compressed variants")
+    # fp32 is always computed first: compressed variants are compared against it.
+    variants = ["fp32", *dict.fromkeys(v for v in args.variants if v != "fp32")]
+    smoke = args.max_eval_examples is not None
     try:
         specs = [parse_model_spec(spec) for spec in args.model]
     except ValueError as error:
         parser.error(str(error))
     if len({name for name, _, _ in specs}) != len(specs):
         parser.error("Model names must be unique")
+    reference = None
+    if args.reference_predictions:
+        opener = gzip.open if args.reference_predictions.suffix == ".gz" else open
+        with opener(args.reference_predictions, "rt", encoding="utf-8") as handle:
+            reference = json.load(handle)
+        try:  # fail before loading any model if a checkpoint cannot be verified
+            for name, _, _ in specs:
+                reference_run(name, reference)
+        except ReferenceError as error:
+            parser.error(str(error))
 
     import torch
     torch.set_num_threads(args.threads)
@@ -209,16 +268,15 @@ def main(argv=None):
     data = {name: (list(splits[name][0]), list(splits[name][1])) for name in ("validation", "test")}
     if args.external_csv:
         data["external"] = load_external(args.external_csv, args.external_label_map)
-    if args.max_eval_examples:
+    if smoke:
         data = {k: (t[:args.max_eval_examples], y[:args.max_eval_examples]) for k, (t, y) in data.items()}
     gold = {split: y for split, (_, y) in data.items()}
-    reference = None
-    if args.reference_predictions:
-        opener = gzip.open if args.reference_predictions.suffix == ".gz" else open
-        with opener(args.reference_predictions, "rt", encoding="utf-8") as handle:
-            reference = json.load(handle)
 
-    report = {"job": "FIN-01-cpu-benchmark", "status": "measured", "environment": environment(args.threads),
+    report = {"job": "FIN-01-cpu-benchmark", "status": "smoke" if smoke else "measured",
+              "smoke": {"max_eval_examples": args.max_eval_examples,
+                        "warning": "Truncated splits; not a measured result. Do not cite these scores."}
+              if smoke else None,
+              "environment": environment(args.threads),
               "phrasebank_zip_sha256": hashlib.sha256(args.phrasebank_zip.read_bytes()).hexdigest(),
               "external_csv_sha256": hashlib.sha256(args.external_csv.read_bytes()).hexdigest()
               if args.external_csv else None,
@@ -226,14 +284,14 @@ def main(argv=None):
               "acceptance_rule": {"decided_on": "validation", "max_macro_f1_drop": MAX_VALIDATION_MACRO_F1_DROP,
                                   "min_agreement_with_fp32": MIN_VALIDATION_AGREEMENT},
               "models": {}}
-    runners = {}
+    runners, unverified = {}, []
     for name, source, revision in specs:
         model, tokenizer = load_model(source, revision)
         entry = {"source": source, "revision": revision, "weights_sha256": weights_sha256(source),
                  "layers": model.config.num_hidden_layers,
                  "params_M": round(sum(p.numel() for p in model.parameters()) / 1e6, 2), "variants": {}}
         fp32_predictions = None
-        for variant in args.variants:
+        for variant in variants:
             runner = make_variant(model, variant)
             predictions = {split: predict(runner, tokenizer, t, "cpu")[0] for split, (t, _) in data.items()}
             result = {"serialized_state_dict_mb": serialized_mb(runner),
@@ -242,7 +300,13 @@ def main(argv=None):
             if variant == "fp32":
                 fp32_predictions = predictions
                 if reference is not None:
-                    result["reference_check"] = compare_reference(name, predictions, gold, reference)
+                    try:
+                        check = compare_reference(name, predictions, gold, reference, smoke)
+                    except ReferenceError as error:
+                        parser.error(f"{name}: {error}")
+                    result["reference_check"] = check
+                    if not check["verified"]:
+                        unverified.append(name)
             else:
                 fidelity = {split: {"agreement_with_fp32": agreement(p, fp32_predictions[split]),
                                     "macro_f1_delta": result["scores"][split]["macro_f1"]
@@ -257,8 +321,13 @@ def main(argv=None):
             entry["variants"][variant] = result
             runners[f"{name}/{variant}"] = (runner, tokenizer)
         report["models"][name] = entry
-    if not args.skip_latency:
-        latency_texts = data["test"][0][:args.latency_texts]
+    if reference is not None:
+        report["reference_verification"] = {"source": str(args.reference_predictions),
+                                            "verified": not unverified, "failed_models": unverified}
+    if unverified:
+        report["status"] = "reference_verification_failed"
+    if not args.skip_latency and not unverified:
+        latency_texts = list(splits["test"][0])[:args.latency_texts]  # never truncated by smoke runs
         report["latency"] = {"texts": "PhraseBank test, first n", "n_texts": len(latency_texts),
                              "repeats": args.repeats, "includes_tokenization": True,
                              "results": measure_latency(runners, latency_texts, args.latency_batch_sizes,
@@ -268,6 +337,10 @@ def main(argv=None):
     print(json.dumps({name: {v: {s: round(r["scores"][s]["macro_f1"], 4) for s in r["scores"]}
                              for v, r in m["variants"].items()} for name, m in report["models"].items()},
                      indent=1))
+    if unverified:
+        print(f"Checkpoint verification FAILED for {unverified}: fp32 CPU predictions differ from the "
+              f"reference; see {args.output}", file=sys.stderr)
+        return 1
     return 0
 
 
