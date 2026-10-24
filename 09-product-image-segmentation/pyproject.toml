@@ -32,11 +32,17 @@ dependencies = [
 model = [
     "torch>=2.1",
     "torchvision>=0.16",
-    "transformers>=4.40,<5",
+    "transformers>=4.56,<5",  # `dtype=` keyword
     "huggingface-hub>=0.22",
     "timm>=0.9",
     "einops>=0.7",
     "kornia>=0.7",
+]
+
+# Reads the pinned Finegrain evaluation parquet (scripts/prepare_finegrain.py).
+data = [
+    "pyarrow>=15",
+    "huggingface-hub>=0.22",
 ]
 
 [dependency-groups]
