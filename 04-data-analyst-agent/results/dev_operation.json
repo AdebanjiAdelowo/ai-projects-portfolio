@@ -1,0 +1,473 @@
+{
+  "layer": "operation",
+  "count": 35,
+  "accuracy": 1.0,
+  "by_category": {
+    "numeric": {
+      "count": 10,
+      "correct": 10
+    },
+    "categorical": {
+      "count": 3,
+      "correct": 3
+    },
+    "filter": {
+      "count": 6,
+      "correct": 6
+    },
+    "missing": {
+      "count": 5,
+      "correct": 5
+    },
+    "invalid": {
+      "count": 5,
+      "correct": 5
+    },
+    "malformed_spec": {
+      "count": 6,
+      "correct": 6
+    }
+  },
+  "tasks": [
+    {
+      "id": "d01",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 344
+      },
+      "actual": {
+        "status": "ok",
+        "value": 344
+      },
+      "correct": true
+    },
+    {
+      "id": "d02",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 4201.754385964912
+      },
+      "actual": {
+        "status": "ok",
+        "value": 4201.754385964912
+      },
+      "correct": true
+    },
+    {
+      "id": "d03",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 197.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 197.0
+      },
+      "correct": true
+    },
+    {
+      "id": "d04",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 1437000.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 1437000.0
+      },
+      "correct": true
+    },
+    {
+      "id": "d05",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 13.1
+      },
+      "actual": {
+        "status": "ok",
+        "value": 13.1
+      },
+      "correct": true
+    },
+    {
+      "id": "d06",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 59.6
+      },
+      "actual": {
+        "status": "ok",
+        "value": 59.6
+      },
+      "correct": true
+    },
+    {
+      "id": "d07",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 801.9545356980955
+      },
+      "actual": {
+        "status": "ok",
+        "value": 801.9545356980955
+      },
+      "correct": true
+    },
+    {
+      "id": "d08",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 0.8712017673060114
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0.8712017673060113
+      },
+      "correct": true
+    },
+    {
+      "id": "d09",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 17.151169590643274
+      },
+      "actual": {
+        "status": "ok",
+        "value": 17.151169590643274
+      },
+      "correct": true
+    },
+    {
+      "id": "d10",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 231.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 231.0
+      },
+      "correct": true
+    },
+    {
+      "id": "d11",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": 3
+      },
+      "actual": {
+        "status": "ok",
+        "value": 3
+      },
+      "correct": true
+    },
+    {
+      "id": "d12",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": "Adelie"
+      },
+      "actual": {
+        "status": "ok",
+        "value": "Adelie"
+      },
+      "correct": true
+    },
+    {
+      "id": "d13",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": "male"
+      },
+      "actual": {
+        "status": "ok",
+        "value": "male"
+      },
+      "correct": true
+    },
+    {
+      "id": "d14",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 168
+      },
+      "actual": {
+        "status": "ok",
+        "value": 168
+      },
+      "correct": true
+    },
+    {
+      "id": "d15",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 5076.016260162602
+      },
+      "actual": {
+        "status": "ok",
+        "value": 5076.016260162602
+      },
+      "correct": true
+    },
+    {
+      "id": "d16",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 210.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 210.0
+      },
+      "correct": true
+    },
+    {
+      "id": "d17",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 114
+      },
+      "actual": {
+        "status": "ok",
+        "value": 114
+      },
+      "correct": true
+    },
+    {
+      "id": "d18",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 42.8
+      },
+      "actual": {
+        "status": "ok",
+        "value": 42.8
+      },
+      "correct": true
+    },
+    {
+      "id": "d19",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 2700.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 2700.0
+      },
+      "correct": true
+    },
+    {
+      "id": "d20",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 11
+      },
+      "actual": {
+        "status": "ok",
+        "value": 11
+      },
+      "correct": true
+    },
+    {
+      "id": "d21",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 2
+      },
+      "actual": {
+        "status": "ok",
+        "value": 2
+      },
+      "correct": true
+    },
+    {
+      "id": "d22",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 2
+      },
+      "actual": {
+        "status": "ok",
+        "value": 2
+      },
+      "correct": true
+    },
+    {
+      "id": "d23",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0
+      },
+      "correct": true
+    },
+    {
+      "id": "d24",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 43.9219298245614
+      },
+      "actual": {
+        "status": "ok",
+        "value": 43.9219298245614
+      },
+      "correct": true
+    },
+    {
+      "id": "d25",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d26",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d27",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d28",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d29",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d38",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "unsupported"
+      },
+      "actual": {
+        "status": "unsupported"
+      },
+      "correct": true
+    },
+    {
+      "id": "d39",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d40",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d41",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d42",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "d43",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    }
+  ],
+  "split": "dev",
+  "dataset": {
+    "file": "data/penguins.csv",
+    "source": "Palmer Penguins (allisonhorst/palmerpenguins@8957207, inst/extdata/penguins.csv)",
+    "license": "CC0-1.0",
+    "sha256": "f204db2c753b0937caac3cb35258562c14f073e4bbc76be24b4c51ce22767a93"
+  }
+}

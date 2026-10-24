@@ -117,7 +117,8 @@ def interpret(text: str) -> dict:
 
 
 class LLMParser:
-    def __init__(self, model_id: str = MODEL_ID, revision: str = MODEL_REVISION):
+    def __init__(self, model_id: str = MODEL_ID, revision: str = MODEL_REVISION,
+                 dtype: str = "float32"):
         os.environ.setdefault("HF_HUB_OFFLINE", "1")
         os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
         import torch
@@ -126,16 +127,16 @@ class LLMParser:
         torch.manual_seed(0)
         torch.set_num_threads(CPU_THREADS)
         self._torch = torch
-        self.model_id, self.revision = model_id, revision
+        self.model_id, self.revision, self.dtype = model_id, revision, dtype
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_id, revision=revision, local_files_only=True)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id, revision=revision, local_files_only=True,
-            torch_dtype=torch.bfloat16).to("cpu")  # from_pretrained returns eval mode
+            dtype={"float32": torch.float32, "bfloat16": torch.bfloat16}[dtype]).to("cpu")  # from_pretrained returns eval mode
 
     def describe(self) -> dict:
         return {"id": self.model_id, "revision": self.revision, "device": "cpu",
-                "dtype": "bfloat16", "decoding": "greedy",
+                "dtype": self.dtype, "decoding": "greedy",
                 "max_new_tokens": MAX_NEW_TOKENS, "few_shot_ids": list(FEW_SHOT_IDS)}
 
     def _messages(self, frame: pd.DataFrame, question: str) -> list[dict]:

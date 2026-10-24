@@ -40,33 +40,53 @@ OPENAI_API_KEY=your-key-here
 - Generate charts (line graphs, bar charts) on demand
 - Select and run forecasting models (e.g. ARIMA) for future predictions
 
-## Reproducible CPU-only baseline and held-out tasks
+## Safe, non-executing evaluation (CPU only)
 
-The notebook's LangChain pandas agent can execute generated Python. **Do not run
-that agent on untrusted data or prompts in a privileged environment.** The
-`safe_baseline.py` module provides a separate, deterministic evaluation path
-that never evaluates generated code. It is not a security sandbox for the
-notebook agent.
+The notebook's LangChain pandas agent executes generated Python. It is disabled by
+default and should only run in a disposable sandbox. The evaluation below never
+executes model output: questions are mapped to a closed operation schema, validated,
+and run by a fixed pandas executor.
 
-Run a small CPU-only baseline without an API key:
+Operations: `row_count`, `missing_count`, `mean`, `median`, `sum`, `min`, `max`,
+`std`, `count_distinct`, `most_frequent`, `correlation`, each with an optional
+single equality filter. Anything else (plots, forecasts, group-by, comparisons,
+editing data, code) is rejected as `unsupported`; unknown or non-numeric columns are
+rejected as `invalid_input`.
+
+| Split | Dataset | Licence | Tasks |
+|---|---|---|---|
+| Development | Palmer Penguins (344 rows) | CC0 1.0 | 43 |
+| Held-out | UCI Auto MPG (398 rows, Quinlan 1993) | CC BY 4.0 | 51 |
+
+Expected answers come from an independent standard-library implementation
+(`tasks/independent_check.py`). Task files were frozen before the parsers were written.
+
+Held-out results (rule parser, CPU):
+
+| Measure | Result |
+|---|---|
+| Operation correctness (gold specs) | 40/40 |
+| End-to-end accuracy | 44/45 (Wilson 95%: 0.88 to 1.00) |
+| Parse accuracy on answerable questions | 28/28 |
+| Correct rejection of invalid or unsupported questions | 16/17 |
+| Answers given to unanswerable questions | 0/17 |
+
+Operation correctness measures the executor alone. Parse accuracy measures how well
+questions are mapped to operations. The single error was a group-by question rejected
+with the wrong reason. The questions follow a narrow style written by the author, so
+these figures do not indicate general language understanding. A schema-restricted
+open-weight parser (`llm_parser.py`, TinyLlama-1.1B-Chat) is included; its results are
+not reported here.
 
 ```bash
 cd 04-data-analyst-agent
-python run_safe_baseline.py --csv path/to/data.csv --tasks path/to/heldout_tasks.json --output baseline_results.json
+uv sync --group dev
+uv run python fetch_data.py                       # SHA-256 verified, into data/
+uv run python tasks/independent_check.py --verify
+uv run python evaluate.py --split heldout --layer operation
+uv run python evaluate.py --split heldout --layer nl --parser rules
+uv run pytest -q tests
 ```
 
-The tasks file is a JSON list of frozen, independently checked tasks. Example:
-
-```json
-[
-  {"id": "count", "operation": "row_count", "expected": 100},
-  {"id": "avg", "operation": "mean", "column": "temperature", "expected": 18.5}
-]
-```
-
-Supported operations are `row_count`, `mean`, `sum`, `min`, `max`,
-and `correlation` (requires `other_column`). The output includes
-per-task correctness and aggregate accuracy. Freeze the task file **before**
-examining test outputs, use a genuinely held-out dataset, and report the
-dataset origin and task-generation procedure. No held-out performance is
-claimed until a real dataset and frozen tasks have been evaluated.
+`run_safe_baseline.py` still accepts the earlier task format (a JSON list of
+`{"operation", "column", "expected"}` objects).
