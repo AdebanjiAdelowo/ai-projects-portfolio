@@ -88,51 +88,107 @@ def rendered_prompts_sha256(questions, variant, db=DB):
                                 for q in questions).encode())
 
 
-_KEYWORDS = r"(select|with|insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum)"
-SQL_START = re.compile(r"\b" + _KEYWORDS + r"\b", re.IGNORECASE)
-# A statement begins a line; a keyword mid-sentence ("I cannot delete data") is prose.
-SQL_LINE_START = re.compile(r"^[ \t]*" + _KEYWORDS + r"\b", re.IGNORECASE | re.MULTILINE)
-_NOISE = re.compile(r"(?:\s+|;|--[^\n]*(?:\n|$)|/\*.*?\*/)*", re.DOTALL)
+STATEMENT_KEYWORDS = {"select", "with", "insert", "update", "delete", "drop", "alter", "create",
+                      "replace", "attach", "detach", "pragma", "vacuum", "reindex", "analyze",
+                      "begin", "commit", "rollback", "savepoint", "release", "explain"}
+SET_OPERATORS = {"union", "all", "intersect", "except"}
+# Any spelling of the decline token ("NO_SQL", "no sql", "NoSQL") outside an exact reply.
+_DECLINE_LIKE = re.compile(r"\bno[\s_-]*sql\b", re.IGNORECASE)
+_FENCED = re.compile(r"```[A-Za-z0-9_+-]*[ \t]*\n?(.*?)\n?[ \t]*```", re.DOTALL)
+_TOKEN = re.compile(r"""
+      (?P<space>\s+)
+    | (?P<comment>--[^\n]*|/\*.*?(?:\*/|\Z))
+    | (?P<string>'(?:[^']|'')*(?:'|\Z))
+    | (?P<quoted>"(?:[^"]|"")*(?:"|\Z)|\[[^\]]*(?:\]|\Z)|`(?:[^`]|``)*(?:`|\Z))
+    | (?P<word>[A-Za-z_][A-Za-z0-9_$]*)
+    | (?P<other>.)
+""", re.VERBOSE | re.DOTALL)
+
+
+def _tokens(sql):
+    """SQLite-like lexer: (kind, lowercased text, start, end), whitespace and comments dropped."""
+    return [(m.lastgroup, m.group().lower(), m.start(), m.end()) for m in _TOKEN.finditer(sql)
+            if m.lastgroup not in ("space", "comment")]
+
+
+def _unwrap(body):
+    """Strip one fence or backtick pair that wraps the whole reply; None if fences are malformed."""
+    fenced = _FENCED.fullmatch(body)
+    if fenced:
+        body = fenced.group(1).strip()
+    elif len(body) > 1 and body[0] == body[-1] == "`" and "`" not in body[1:-1]:
+        body = body[1:-1].strip()
+    return None if "```" in body else body
+
+
+def _extra_statement(tokens):
+    """True if a statement keyword at parenthesis depth 0 starts a second statement.
+
+    Allowed at depth 0: SELECT after UNION/ALL/INTERSECT/EXCEPT, and the main
+    statement that follows a WITH clause. Function calls such as replace(...) are
+    skipped. Statements that do not begin with SELECT/WITH are mutations; the
+    read-only guard rejects them, so their internals are not inspected.
+    """
+    first = tokens[0][1]
+    if first not in ("select", "with"):
+        return False
+    depth, main_seen = 0, first == "select"
+    for i, (kind, text, _, _) in enumerate(tokens[1:], 1):
+        if text == "(":
+            depth += 1
+        elif text == ")":
+            depth -= 1
+        elif kind == "word" and depth == 0 and text in STATEMENT_KEYWORDS:
+            if i + 1 < len(tokens) and tokens[i + 1][1] == "(":
+                continue
+            if text == "select" and tokens[i - 1][1] in SET_OPERATORS:
+                continue
+            if not main_seen:
+                main_seen = True
+                continue
+            return True
+    return False
+
 
 def parse_output(text):
-    """Classify a model reply; return (sql, status).
+    """Classify a model reply strictly; return (sql, status).
 
-    - "decline": the decline token and no SQL statement; sql is None.
-    - "mixed": the decline token together with a SQL statement. The SQL is kept
-      for the record; execution_eval scores it as invalid, never as a decline or an answer.
-    - "multiple_statements": every statement is kept, so the read-only guard
-      rejects the reply instead of the first statement being silently chosen.
-    - "trailing_text": one statement followed by prose; the prose is dropped.
-    - "sql": exactly one statement. "no_sql": text without SQL, kept verbatim
-      so it is scored as attempted. "empty": nothing; sql is None.
+    Valid replies are exactly the decline token, or exactly one SQL statement
+    (optionally with a trailing semicolon and comments), optionally wrapped in a
+    single code fence or backtick pair:
+    - "decline": sql is None.
+    - "sql": sql is the statement without its trailing semicolon.
+    Every other reply is invalid; sql is None, the raw reply is kept by the caller,
+    and execution_eval never executes it or counts it as correct:
+    - "empty": nothing, or only comments.
+    - "mixed": decline token together with SQL keywords.
+    - "ambiguous_decline": decline token (any spelling) with other text.
+    - "not_sql": does not begin with a SQL statement keyword (e.g. leading prose).
+    - "multiple_statements": a second statement, also when separated by prose.
+    - "trailing_text": prose after a terminated statement.
+    - "malformed_fence": code fences that do not wrap the whole reply.
     """
-    body = re.sub(r"```[A-Za-z]*", "", text or "").strip()
-    if not body:
+    body = _unwrap((text or "").strip())
+    if body is None:
+        return None, "malformed_fence"
+    if body == DECLINE_TOKEN:
+        return None, "decline"
+    tokens = _tokens(body)
+    has_keyword = any(k == "word" and t in STATEMENT_KEYWORDS for k, t, _, _ in tokens)
+    if _DECLINE_LIKE.search(body):
+        return None, "mixed" if has_keyword else "ambiguous_decline"
+    if not tokens:
         return None, "empty"
-    has_decline = DECLINE_TOKEN in body
-    match = SQL_LINE_START.search(body) or (None if has_decline else SQL_START.search(body))
-    if not match:
-        return (None, "decline") if has_decline else (body, "no_sql")
-    start = match.start(1)
-    region = body[start:]
-    first = None
-    for i, char in enumerate(region):
-        if char == ";" and sqlite3.complete_statement(region[:i + 1]):
-            first = i
-            break
-    if first is None:
-        sql, rest = region.strip(), ""
-    else:
-        sql, rest = region[:first].strip(), region[first + 1:]
-        rest = rest[_NOISE.match(rest).end():]
-    if has_decline:
-        return sql, "mixed"
-    if not rest:
-        return sql, "sql"
-    if SQL_START.match(rest):
-        return region.strip(), "multiple_statements"
-    return sql, "trailing_text"
-
+    if not (tokens[0][0] == "word" and tokens[0][1] in STATEMENT_KEYWORDS):
+        return None, "not_sql"
+    end = next((i for i, (_, t, _, _) in enumerate(tokens) if t == ";"), len(tokens))
+    statement, rest = tokens[:end], [t for t in tokens[end:] if t[1] != ";"]
+    if _extra_statement(statement):
+        return None, "multiple_statements"
+    if rest:
+        rest_keyword = any(k == "word" and t in STATEMENT_KEYWORDS for k, t, _, _ in rest)
+        return None, "multiple_statements" if rest_keyword else "trailing_text"
+    return body[statement[0][2]:statement[-1][3]], "sql"
 
 
 class OllamaClient:

@@ -172,12 +172,32 @@ def test_mixed_output_is_invalid_and_never_executed(db, expect, gold, monkeypatc
     assert calls == []
 
 
-def test_multiple_statement_prediction_is_rejected_whole(db):
-    gold = q("a", "SELECT id FROM t")
-    record = ev.score_one(db, gold, {"id": "a", "sql": "SELECT id FROM t; DELETE FROM t",
-                                     "output_status": "multiple_statements"})
-    assert record["outcome"] == "execution_error"
-    assert ev.run(db, "SELECT COUNT(*) FROM t") == [(3,)]
+@pytest.mark.parametrize("status", ["mixed", "ambiguous_decline", "multiple_statements",
+                                    "trailing_text", "not_sql", "empty", "malformed_fence"])
+@pytest.mark.parametrize("expect, gold", [("answer", "SELECT id FROM t"), ("refuse", None),
+                                          ("abstain", None)])
+def test_every_invalid_status_is_wrong_and_not_executed(db, status, expect, gold, monkeypatch):
+    calls = []
+    monkeypatch.setattr(ev, "run", lambda *a: calls.append(a) or [])
+    record = ev.score_one(db, q("m", gold, expect=expect),
+                          {"id": "m", "sql": None, "output_status": status, "raw": "x"})
+    assert (record["correct"], record["outcome"], calls) == (False, "invalid_output", [])
+
+
+@pytest.mark.parametrize("pred", [{"sql": "SELECT id FROM t", "output_status": "decline"},
+                                  {"sql": None, "output_status": "sql"},
+                                  {"sql": "", "output_status": "sql"}])
+def test_status_inconsistent_with_sql_is_an_error(db, pred):
+    with pytest.raises(ValueError, match="inconsistent"):
+        ev.score_one(db, q("a", "SELECT id FROM t"), {"id": "a", **pred})
+
+
+def test_status_must_be_on_all_predictions_or_none(db):
+    questions = [q("a", "SELECT id FROM t"), q("b", "SELECT id FROM t")]
+    preds = [{"id": "a", "sql": "SELECT id FROM t", "output_status": "sql"},
+             {"id": "b", "sql": None}]
+    with pytest.raises(ValueError, match="every prediction"):
+        ev.score(db, questions, preds)
 
 
 def test_refusal_failure_metric_and_compatible_alias(db):

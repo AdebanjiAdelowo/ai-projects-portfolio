@@ -7,9 +7,10 @@ Predictions JSONL:
   {"id", "sql": str|null, "tables": [...] (optional, from the table selector),
    "output_status": str (optional, from generate_predictions.parse_output)}
 
-A null/empty "sql" is an explicit refusal/abstention. A prediction whose
-output_status is "mixed" (a decline token together with SQL) is invalid: it is
-never executed and never counts as correct, whatever the question expects. Both gold and predicted
+A null/empty "sql" is an explicit refusal/abstention. When predictions carry
+"output_status", every row must carry it; only "sql" (with nonempty sql) and
+"decline" (with null sql) are valid. Any other status (mixed or ambiguous
+declines, extra statements, prose) is invalid: never executed, never correct. Both gold and predicted
 SQL run through read_only_eval.execute_readonly_checked, so a mutation that a
 model emits is blocked rather than executed. No API calls happen here; produce
 predictions separately (e.g. with notebooks/01_Chinook_Pipeline.ipynb).
@@ -35,7 +36,7 @@ from read_only_eval import execute_readonly_checked
 
 MAX_ROWS = 10000
 EXPECTATIONS = {"answer", "refuse", "abstain"}
-INVALID_OUTPUT_STATUSES = {"mixed"}
+VALID_OUTPUT_STATUSES = {"sql", "decline"}
 
 
 def sha256_file(path):
@@ -86,9 +87,11 @@ def score_one(db, question, prediction):
     status = (prediction or {}).get("output_status")
     if status is not None:
         record["output_status"] = status
-    if status in INVALID_OUTPUT_STATUSES:
+    if status is not None and status not in VALID_OUTPUT_STATUSES:
         record.update(correct=False, outcome="invalid_output")
         return record
+    if (status == "decline") != (status is not None and not sql):
+        raise ValueError(f"{question['id']}: output_status {status!r} inconsistent with sql")
     if question["expect"] in ("refuse", "abstain"):
         if not sql:
             record.update(correct=True, outcome="declined")
@@ -174,6 +177,9 @@ def score(db, questions, predictions):
     unknown = set(by_id) - {str(q["id"]) for q in questions}
     if unknown:
         raise ValueError(f"Predictions for unknown question ids: {sorted(unknown)[:10]}")
+    with_status = sum("output_status" in p for p in predictions)
+    if 0 < with_status < len(predictions):
+        raise ValueError("output_status must be present on every prediction or on none")
     missing = [q["id"] for q in questions if str(q["id"]) not in by_id]
     if missing:
         raise ValueError(f"Missing predictions for: {missing[:10]}")

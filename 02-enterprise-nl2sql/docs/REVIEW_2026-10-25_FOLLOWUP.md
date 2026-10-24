@@ -54,3 +54,59 @@ originals.
 
 The pending items in REVIEW_2026-10-24.md section 8 are unchanged (second cached model;
 SQL-specialised model download needs approval).
+
+## Second pass, 2026-10-25: strict reply contract
+
+The first-pass parser still had loopholes: it told mixed SQL from declines by line starts
+(`"NO_SQL. Query: SELECT 1"` and `"NO_SQL SELECT 1"` were declines), accepted any reply with
+the token and no line-start SQL as a decline (`"NO_SQL."`, `"NO_SQL: no salary column"`),
+treated an empty reply as a decline, accepted lead-in prose, and missed a second statement
+after intervening prose when there was no semicolon (`"SELECT 1\nAlternatively:\nSELECT 2"`).
+
+`parse_output` now enforces a strict contract with a small SQLite-like lexer (string
+literals, quoted identifiers, comments and parentheses are respected; no line-based rule):
+
+| Reply | Status | `sql` |
+|---|---|---|
+| exactly `NO_SQL` (optionally in one wrapping fence or backtick pair) | `decline` (valid) | null |
+| exactly one statement, optional trailing `;` and comments, optional single wrapping fence | `sql` (valid) | statement |
+| decline token (any spelling: `NO_SQL`, `no sql`, `NoSQL`) with a SQL keyword | `mixed` | null |
+| decline token with any other text | `ambiguous_decline` | null |
+| empty or comments only | `empty` | null |
+| first token is not a statement keyword (lead-in prose, `(SELECT ...)`) | `not_sql` | null |
+| a second statement keyword at parenthesis depth 0 (except SELECT after UNION/ALL/INTERSECT/EXCEPT, the main statement after WITH, and function calls such as `replace(`), or any keyword after the first `;` | `multiple_statements` | null |
+| prose after a terminated statement | `trailing_text` | null |
+| fences that do not wrap the whole reply | `malformed_fence` | null |
+
+The raw reply is always stored in `raw`. `execution_eval` treats every status other than
+`sql` and `decline` as `invalid_output`: never executed, never correct for any expectation.
+It also rejects predictions whose status contradicts `sql` (for example `decline` with SQL)
+and files where only some rows carry `output_status`.
+
+Behaviour changes relative to the first pass, all stricter: multi-statement replies are now
+invalid instead of being passed whole to the guard (so a guard-blocked multi-statement reply
+on a refuse item no longer earns legacy `decline_accuracy` credit), and empty replies,
+lead-in prose and trailing prose are invalid instead of declined, attempted or truncated.
+
+Known residual (pinned by a test): an unterminated statement followed by prose that contains
+no SQL keyword (`"SELECT v FROM t\nThis returns the values"`) cannot be separated lexically.
+It is passed on as one statement; the read-only guard fails to compile it, so it scores as
+an execution error and nothing beyond a single read-only statement can run.
+
+Tests: 151 pass offline (about 40 synthetic reply cases for the parser, every invalid status
+crossed with every expectation in the scorer, status consistency checks).
+
+### Re-scoring with the strict parser
+
+Outputs in `results/rescored_2026-10-25_strict/`. Originals in `results/`, `results/dev/`
+and the first-pass `results/rescored_2026-10-25/` are unchanged (SHA-256 verified).
+
+| Run | Original | Strict re-parse | Statuses |
+|---|---|---|---|
+| held-out v1 | 9/20 EX, 4/5 decline, 4/5 explicit, 1 refusal failure | identical | 21 `sql`, 4 `decline` |
+| dev `schema` | 8/14, 2/5, 2/5, 1 | identical | 17 `sql`, 2 `decline` |
+| dev `schema_rows` | 10/14, 2/5, 2/5, 1 | identical | 17 `sql`, 2 `decline` |
+
+No per-question outcome and no `sql` value changed. Every stored reply is either a single
+statement (some wrapped in one code fence) or the bare token `NO_SQL`, so none of the
+loopholes affected any reported number.
