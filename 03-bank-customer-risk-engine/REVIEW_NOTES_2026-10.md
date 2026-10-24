@@ -108,8 +108,36 @@ uv run python scripts/real_credit_eval.py --dataset south_german --source D/sout
     --manifest splits/south_german_split_v1.json --output results/real_south_german_default_v1.json
 ```
 
-Status: **PENDING owner approval** of (a) adding a default-prediction evaluation target and
-(b) the datasets above.
+Status: **MEASURED 2026-10-25** after owner approval (default-risk task, labelled separately from
+the synthetic approval task). Run from commit `fcf1595` with the cached, SHA-verified UCI zips;
+`OMP_NUM_THREADS=2`, `nice -n 10` (machine load average ~18 from other sessions); wall time 20 s
+(South German) and ~61 s per Taiwan run, peak RSS < 240 MB. No GPU, no paid services.
+
+| File | SHA-256 |
+|---|---|
+| `splits/taiwan_split_v1.json` | `425c2431…b0049` |
+| `splits/south_german_split_v1.json` | `5a757bfc…28c8f` |
+| `results/real_taiwan_default_v1.json` | `03610fea…9df1` |
+| `results/real_taiwan_default_noprotected_v1.json` | `ffb9b5d6…78f8` |
+| `results/real_south_german_default_v1.json` | `5f727a55…6f96` |
+
+Test-set results (95% bootstrap CI conditional on the fitted models):
+
+| Dataset | Prior Brier | Logistic ROC-AUC / Brier | HistGBM ROC-AUC / Brier | Paired GBM - logistic ROC-AUC |
+|---|---|---|---|---|
+| Taiwan (6,000 test rows) | 0.172 | 0.723 [0.705, 0.741] / 0.147 | 0.771 [0.755, 0.786] / 0.136 | +0.048 [0.036, 0.059] |
+| Taiwan, no sex/marriage/age | 0.172 | 0.722 [0.705, 0.740] / 0.147 | 0.769 [0.753, 0.783] / 0.136 | +0.047 [0.035, 0.059] |
+| South German (200 test rows) | 0.210 | 0.737 [0.665, 0.810] / 0.183 | 0.727 [0.652, 0.795] / 0.193 | -0.010 [-0.051, 0.030] |
+
+Checks: rerunning South German from the frozen manifest into a scratch output gave an identical
+JSON; manifests were byte-identical before and after; 0 unseen categories in validation/test.
+
+Caveats: selected settings at grid edges (Taiwan HistGBM: smallest learning rate, leaf count and
+min leaf; Taiwan no-protected logistic C = 10, the largest; South German HistGBM min leaf 100, the
+largest). Grids were not widened after test scoring, to avoid test-influenced retuning; a wider
+grid would need a new versioned run and should be justified on validation only. Single split;
+intervals exclude refit/selection variance; no fairness assessment; Taiwan target is a one-month
+horizon; South German probabilities reflect a bad-oversampled sample.
 
 ## 5. Proposed shared-infrastructure changes (not made here)
 

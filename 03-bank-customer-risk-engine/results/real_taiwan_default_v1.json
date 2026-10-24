@@ -1,0 +1,164 @@
+{
+  "status": "measured",
+  "dataset": "taiwan",
+  "member_sha256": "30c6be3abd8dcfd3e6096c828bad8c2f011238620f5369220bd60cfc82700933",
+  "target": "1 = default / contract not complied with",
+  "drop_protected": false,
+  "features": [
+    "LIMIT_BAL",
+    "SEX",
+    "EDUCATION",
+    "MARRIAGE",
+    "AGE",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6"
+  ],
+  "split_manifest": "splits/taiwan_split_v1.json",
+  "partitions": {
+    "train": {
+      "rows": 17999,
+      "positive_rate": 0.2211789543863548
+    },
+    "validation": {
+      "rows": 6001,
+      "positive_rate": 0.22129645059156808
+    },
+    "test": {
+      "rows": 6000,
+      "positive_rate": 0.22116666666666668
+    }
+  },
+  "unseen_category_rows": {
+    "validation": 0,
+    "test": 0
+  },
+  "bootstrap_resamples": 1000,
+  "interval_scope": "test-set group bootstrap conditional on the fitted models and selected hyperparameters; excludes refitting and hyperparameter-selection uncertainty",
+  "results": {
+    "majority": {
+      "selected_params": {},
+      "validation_log_loss": 3.0573242282917668,
+      "test": {
+        "balanced_accuracy": 0.5,
+        "approved_f1": 0.0,
+        "roc_auc": null,
+        "average_precision": 0.22116666666666668,
+        "brier": 0.2211662243343333,
+        "log_loss": 3.0555311972368218,
+        "ece_10_bins": 0.22116566666666668
+      },
+      "test_95ci": {
+        "roc_auc": null,
+        "brier": [
+          0.21096330907725228,
+          0.23255300926921463
+        ]
+      }
+    },
+    "prior": {
+      "selected_params": {},
+      "validation_log_loss": 0.5285439849107801,
+      "test": {
+        "balanced_accuracy": 0.5,
+        "approved_f1": 0.0,
+        "roc_auc": null,
+        "average_precision": 0.22116666666666668,
+        "brier": 0.17225197237321027,
+        "log_loss": 0.5283806117154687,
+        "ece_10_bins": 1.2287719688086618e-05
+      },
+      "test_95ci": {
+        "roc_auc": null,
+        "brier": [
+          0.16656215070950936,
+          0.1786014762735255
+        ]
+      }
+    },
+    "logistic": {
+      "selected_params": {
+        "C": 1.0
+      },
+      "validation_log_loss": 0.4651709615987133,
+      "test": {
+        "balanced_accuracy": 0.5937451772443825,
+        "approved_f1": 0.32798165137614677,
+        "roc_auc": 0.7227200752902201,
+        "average_precision": 0.48571514523952775,
+        "brier": 0.1465070670988837,
+        "log_loss": 0.4694348507366207,
+        "ece_10_bins": 0.05044205054817683
+      },
+      "test_95ci": {
+        "roc_auc": [
+          0.7052490141616067,
+          0.7408785333875384
+        ],
+        "brier": [
+          0.14069636512338896,
+          0.15249718802373471
+        ]
+      }
+    },
+    "hist_gbm": {
+      "selected_params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 20,
+        "l2_regularization": 0.0
+      },
+      "validation_log_loss": 0.4242997627146566,
+      "test": {
+        "balanced_accuracy": 0.6516211473792188,
+        "approved_f1": 0.46199407699901285,
+        "roc_auc": 0.7707582286995263,
+        "average_precision": 0.540747235893701,
+        "brier": 0.1361483692732715,
+        "log_loss": 0.4350774557275948,
+        "ece_10_bins": 0.013491967466507623
+      },
+      "test_95ci": {
+        "roc_auc": [
+          0.7548116429102157,
+          0.7856646680672712
+        ],
+        "brier": [
+          0.13046259359576595,
+          0.14228535190019131
+        ]
+      }
+    },
+    "paired_hist_gbm_minus_logistic": {
+      "roc_auc": {
+        "point": 0.04803815340930617,
+        "95ci": [
+          0.03584950758966058,
+          0.05937696489200563
+        ]
+      },
+      "brier": {
+        "point": -0.01035869782561219,
+        "95ci": [
+          -0.012521480988872992,
+          -0.00808473426430697
+        ]
+      }
+    }
+  }
+}

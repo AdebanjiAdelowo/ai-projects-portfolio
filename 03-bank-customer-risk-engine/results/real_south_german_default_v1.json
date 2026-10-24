@@ -1,0 +1,161 @@
+{
+  "status": "measured",
+  "dataset": "south_german",
+  "member_sha256": "5f363343f356ca38a0236baab849e472846399b2176ccc5bd686483dd8a7562f",
+  "target": "1 = default / contract not complied with",
+  "drop_protected": false,
+  "features": [
+    "laufkont",
+    "laufzeit",
+    "moral",
+    "verw",
+    "hoehe",
+    "sparkont",
+    "beszeit",
+    "rate",
+    "famges",
+    "buerge",
+    "wohnzeit",
+    "verm",
+    "alter",
+    "weitkred",
+    "wohn",
+    "bishkred",
+    "beruf",
+    "pers",
+    "telef",
+    "gastarb"
+  ],
+  "split_manifest": "splits/south_german_split_v1.json",
+  "partitions": {
+    "train": {
+      "rows": 600,
+      "positive_rate": 0.3
+    },
+    "validation": {
+      "rows": 200,
+      "positive_rate": 0.3
+    },
+    "test": {
+      "rows": 200,
+      "positive_rate": 0.3
+    }
+  },
+  "unseen_category_rows": {
+    "validation": 0,
+    "test": 0
+  },
+  "bootstrap_resamples": 1000,
+  "interval_scope": "test-set group bootstrap conditional on the fitted models and selected hyperparameters; excludes refitting and hyperparameter-selection uncertainty",
+  "results": {
+    "majority": {
+      "selected_params": {},
+      "validation_log_loss": 4.144653867389632,
+      "test": {
+        "balanced_accuracy": 0.5,
+        "approved_f1": 0.0,
+        "roc_auc": null,
+        "average_precision": 0.3,
+        "brier": 0.29999940000099995,
+        "log_loss": 4.144653867389632,
+        "ece_10_bins": 0.299999
+      },
+      "test_95ci": {
+        "roc_auc": null,
+        "brier": [
+          0.235,
+          0.36
+        ]
+      }
+    },
+    "prior": {
+      "selected_params": {},
+      "validation_log_loss": 0.6108643020548934,
+      "test": {
+        "balanced_accuracy": 0.5,
+        "approved_f1": 0.0,
+        "roc_auc": null,
+        "average_precision": 0.3,
+        "brier": 0.20999999999999996,
+        "log_loss": 0.6108643020548935,
+        "ece_10_bins": 5.551115123125783e-17
+      },
+      "test_95ci": {
+        "roc_auc": null,
+        "brier": [
+          0.184,
+          0.23399999999999999
+        ]
+      }
+    },
+    "logistic": {
+      "selected_params": {
+        "C": 0.1
+      },
+      "validation_log_loss": 0.5060103164507506,
+      "test": {
+        "balanced_accuracy": 0.6404761904761905,
+        "approved_f1": 0.4807692307692308,
+        "roc_auc": 0.7374999999999999,
+        "average_precision": 0.5296962871470339,
+        "brier": 0.18260439096808462,
+        "log_loss": 0.5417499245980012,
+        "ece_10_bins": 0.08186868722683482
+      },
+      "test_95ci": {
+        "roc_auc": [
+          0.6652841736211906,
+          0.8098085317460317
+        ],
+        "brier": [
+          0.15251992722729188,
+          0.21515609958794782
+        ]
+      }
+    },
+    "hist_gbm": {
+      "selected_params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 100,
+        "l2_regularization": 0.0
+      },
+      "validation_log_loss": 0.5353810180202196,
+      "test": {
+        "balanced_accuracy": 0.6261904761904762,
+        "approved_f1": 0.46296296296296297,
+        "roc_auc": 0.7270238095238095,
+        "average_precision": 0.4933812325841507,
+        "brier": 0.19348833564781087,
+        "log_loss": 0.5719146908347129,
+        "ece_10_bins": 0.09293496339790583
+      },
+      "test_95ci": {
+        "roc_auc": [
+          0.6521425066856453,
+          0.7952832507188738
+        ],
+        "brier": [
+          0.159723812458069,
+          0.2281340315663234
+        ]
+      }
+    },
+    "paired_hist_gbm_minus_logistic": {
+      "roc_auc": {
+        "point": -0.010476190476190417,
+        "95ci": [
+          -0.051059748685159875,
+          0.029854477611940378
+        ]
+      },
+      "brier": {
+        "point": 0.010883944679726254,
+        "95ci": [
+          -0.005096020305494854,
+          0.027296637059708313
+        ]
+      }
+    }
+  }
+}

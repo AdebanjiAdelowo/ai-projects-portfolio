@@ -7,7 +7,7 @@
 
 ## Overview
 
-An embedding-based **customer risk assessment and product recommendation prototype** for retail banking, built on 500 synthetic customers. Instead of using the structured fields directly, each customer profile and loan request is written out as text and encoded with a sentence-transformer model, and the resulting vectors feed similarity search, clustering and downstream classifiers. On this data the representation does worse than the underlying numeric fields: raw-feature models evaluated under the same customer-grouped protocol score well above the embedding models (see *Raw-feature baseline* below). The approval labels are a simple rule applied to those same numbers, so none of these scores says anything about real credit risk.
+An embedding-based **customer risk assessment and product recommendation prototype** for retail banking, built on 500 synthetic customers. Instead of using the structured fields directly, each customer profile and loan request is written out as text and encoded with a sentence-transformer model, and the resulting vectors feed similarity search, clustering and downstream classifiers. On this data the representation does worse than the underlying numeric fields: raw-feature models evaluated under the same customer-grouped protocol score well above the embedding models (see *Raw-feature baseline* below). The approval labels are a simple rule applied to those same numbers, so none of these scores says anything about real credit risk. A separate task (see *Separate task: real credit-default baselines* below) reports raw-feature baselines for repayment default on two public credit datasets.
 
 The final pipeline takes a plain-text customer description as input and outputs a complete risk decision: loan approval, default probability, and adjusted interest rate.
 
@@ -133,6 +133,85 @@ python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --target approv
 
 ---
 
+## Separate task: real credit-default baselines (measured 2026-10-25, CPU)
+
+This is a different task from everything above. The synthetic task predicts a rule-based
+**approval** label; this one predicts observed **repayment default** on two public datasets. The
+scores are not comparable with the synthetic approval scores, and they do not validate the
+embedding pipeline or the approval model, which were not run on these data.
+
+| | Default of Credit Card Clients | South German Credit |
+|---|---|---|
+| Source | UCI 350, doi:10.24432/C55S3H (Yeh and Lien, 2009) | UCI 522, doi:10.24432/C5X89F (Grömping, 2019) |
+| Licence | CC BY 4.0 | CC BY 4.0 |
+| Population | 30,000 Taiwanese credit card holders, 2005 | 1,000 credits granted in Germany, 1973 to 1975 |
+| Target (1) | Default payment in October 2005 (22.1%) | Credit contract not complied with (30%) |
+| Features | Credit limit, demographics, April to September 2005 bills, payments and delay status | Application-time attributes (accounts, history, purpose, amount, duration, ...) |
+
+Both datasets contain only credit that was granted, so they measure default risk among approved
+borrowers, not approval decisions, and rejected applicants are absent. South German Credit
+oversamples bad credits, so its probabilities reflect the sample, not a lending population.
+
+Protocol (`scripts/real_credit_eval.py`): pinned source SHA-256, schema and class counts checked;
+one stratified 60/20/20 train/validation/test split frozen to `splits/*_split_v1.json` (row ids
+only), with feature-identical rows kept together; categorical encoders fitted on training rows;
+logistic regression (4 values of C) and histogram gradient boosting (16 configurations) selected
+by validation log loss; the test partition scored once. Intervals are 95% bootstrap intervals over
+test rows, holding the fitted models fixed, so they exclude variability from refitting and from
+hyperparameter selection.
+
+**Default of Credit Card Clients** (test: 6,000 rows; `results/real_taiwan_default_v1.json`)
+
+| Model | Selected on validation | ROC-AUC [95% CI] | PR-AUC | Brier [95% CI] | Log loss | ECE (10 bins) |
+|---|---|---|---|---|---|---|
+| Always "no default" | | n/a | 0.221 | 0.221 [0.211, 0.233] | 3.056 | 0.221 |
+| Training base rate (prior) | | n/a | 0.221 | 0.172 [0.167, 0.179] | 0.528 | 0.000 |
+| Logistic regression | C = 1 | 0.723 [0.705, 0.741] | 0.486 | 0.147 [0.141, 0.152] | 0.469 | 0.050 |
+| Histogram gradient boosting | lr 0.05, 15 leaves, min leaf 20, L2 0 | 0.771 [0.755, 0.786] | 0.541 | 0.136 [0.130, 0.142] | 0.435 | 0.013 |
+
+Paired on the same test rows, boosting minus logistic regression: ROC-AUC +0.048 [0.036, 0.059],
+Brier -0.010 [-0.013, -0.008]. Without sex, marital status and age
+(`results/real_taiwan_default_noprotected_v1.json`, same split), boosting scores ROC-AUC 0.769
+[0.753, 0.783] and Brier 0.136, logistic regression 0.722 [0.705, 0.740] and 0.147: removing these
+attributes lowers ROC-AUC by at most 0.002 and changes Brier by under 0.001. That says nothing about whether
+either model treats groups fairly, which was not assessed.
+
+**South German Credit** (test: 200 rows; `results/real_south_german_default_v1.json`)
+
+| Model | Selected on validation | ROC-AUC [95% CI] | PR-AUC | Brier [95% CI] | Log loss | ECE (10 bins) |
+|---|---|---|---|---|---|---|
+| Always "no default" | | n/a | 0.300 | 0.300 [0.235, 0.360] | 4.145 | 0.300 |
+| Training base rate (prior) | | n/a | 0.300 | 0.210 [0.184, 0.234] | 0.611 | 0.000 |
+| Logistic regression | C = 0.1 | 0.737 [0.665, 0.810] | 0.530 | 0.183 [0.153, 0.215] | 0.542 | 0.082 |
+| Histogram gradient boosting | lr 0.05, 15 leaves, min leaf 100, L2 0 | 0.727 [0.652, 0.795] | 0.493 | 0.193 [0.160, 0.228] | 0.572 | 0.093 |
+
+Paired difference, boosting minus logistic regression: ROC-AUC -0.010 [-0.051, 0.030], Brier
++0.011 [-0.005, 0.027]. With 200 test rows the two models cannot be told apart.
+
+Several selected settings sit at the edge of their grids (for example the smallest learning rate,
+leaf count and minimum leaf size for boosting on the card data). The grids were fixed before the
+test partition was scored and were not widened afterwards, so better-tuned models may score
+somewhat higher. Each result comes from one split; a rerun from the frozen split reproduced the
+South German result exactly.
+
+Reproduce (CPU, about 2.5 min in total; the UCI zips are small and not committed):
+
+```bash
+curl -4 -L -o D/taiwan.zip "https://archive.ics.uci.edu/static/public/350/default+of+credit+card+clients.zip"
+curl -4 -L -o D/south_german.zip "https://archive.ics.uci.edu/static/public/522/south+german+credit.zip"
+python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip \
+    --manifest splits/taiwan_split_v1.json --output results/real_taiwan_default_v1.json
+python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip --drop-protected \
+    --manifest splits/taiwan_split_v1.json --output results/real_taiwan_default_noprotected_v1.json
+python scripts/real_credit_eval.py --dataset south_german --source D/south_german.zip \
+    --manifest splits/south_german_split_v1.json --output results/real_south_german_default_v1.json
+```
+
+The script refuses to overwrite an existing result file, so a rerun needs a new output name.
+Reading the `.xls` source needs `xlrd` (`uv sync --extra data`).
+
+---
+
 ## Notebooks
 
 | Notebook | Description |
@@ -211,8 +290,15 @@ No API keys required, all models run locally.
 03-bank-customer-risk-engine/
 ├── README.md
 ├── requirements.txt
-├── tests/
-│   └── test_profile_text.py      # train/inference text consistency (pytest tests/)
+├── pyproject.toml / uv.lock      # CPU evaluation environment (no sentence-transformer)
+├── raw_feature_baseline.py       # leakage-guarded raw-feature baselines, synthetic approval task
+├── data/synthetic_pairs_v1.csv   # regenerated synthetic customer/transaction pairs
+├── scripts/
+│   ├── make_synthetic_dataset.py # replays the notebooks' seeded generators and labelling rule
+│   └── real_credit_eval.py       # frozen-split default-risk baselines on two UCI datasets
+├── splits/                       # frozen train/validation/test row ids for the UCI datasets
+├── results/                      # versioned metric JSON files
+├── tests/                        # pytest tests/ (offline, CPU)
 └── notebooks/
     ├── profile_text.py           # canonical customer/transaction text used for every embedding
     ├── 01_Client_Embeddings.ipynb
