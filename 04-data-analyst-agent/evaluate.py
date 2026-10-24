@@ -1,0 +1,163 @@
+"""Score the safe baseline on frozen task sets, CPU only, no code execution.
+
+Two layers are reported separately:
+
+* operation: gold operation specs -> ``safe_baseline.run_spec`` -> compared with
+  the independent reference answers. Measures executor correctness only.
+* nl: question text -> parser (rules or a cached LLM restricted to the
+  operation schema) -> ``run_spec``. Reports parse accuracy on answerable
+  questions, rejection accuracy on invalid/unsupported ones, end-to-end
+  accuracy and a failure taxonomy.
+
+    uv run python evaluate.py --split dev --layer operation
+    uv run python evaluate.py --split dev --layer nl --parser rules
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from collections import Counter
+from pathlib import Path
+
+from safe_baseline import load_csv, outcomes_match, run_spec
+
+ROOT = Path(__file__).resolve().parent
+TASK_FILES = {"dev": ROOT / "tasks/dev_tasks.json", "heldout": ROOT / "tasks/heldout_tasks.json"}
+
+
+def load_tasks(split: str) -> tuple[dict, object]:
+    payload = json.loads(TASK_FILES[split].read_text(encoding="utf-8"))
+    frame = load_csv(ROOT / payload["dataset"]["file"])
+    return payload, frame
+
+
+def specs_equal(a, b) -> bool:
+    if not isinstance(a, dict) or not isinstance(b, dict) or set(a) != set(b):
+        return False
+    for key in a:
+        x, y = a[key], b[key]
+        if isinstance(x, dict) or isinstance(y, dict):
+            if not specs_equal(x, y):
+                return False
+        elif (isinstance(x, (int, float)) and isinstance(y, (int, float))
+              and not isinstance(x, bool) and not isinstance(y, bool)):
+            if not math.isclose(x, y):
+                return False
+        elif x != y:
+            return False
+    return True
+
+
+def failure_type(actual: dict, expected: dict) -> str | None:
+    if outcomes_match(actual, expected):
+        return None
+    got, want = actual["status"], expected["status"]
+    if want == "ok":
+        return "wrong_value" if got == "ok" else "false_rejection"
+    if got == "ok":
+        return "answered_unanswerable"
+    return "wrong_rejection_type"
+
+
+def evaluate_operation(payload, frame) -> dict:
+    rows = []
+    for task in payload["tasks"]:
+        actual = run_spec(frame, task["gold"]) if task["gold"] is not None else None
+        if actual is None:  # no spec exists for out-of-scope questions
+            continue
+        rows.append({"id": task["id"], "category": task["category"],
+                     "expected": task["expected"], "actual": actual,
+                     "correct": outcomes_match(actual, task["expected"])})
+    return {"layer": "operation", "count": len(rows),
+            "accuracy": sum(r["correct"] for r in rows) / len(rows),
+            "by_category": _by_category(rows), "tasks": rows}
+
+
+def evaluate_nl(payload, frame, parse, exclude: set[str]) -> dict:
+    rows = []
+    for task in payload["tasks"]:
+        if task["question"] is None or task["id"] in exclude:
+            continue
+        start = time.perf_counter()
+        parsed = parse(frame, task["question"])
+        latency = time.perf_counter() - start
+        if "spec" in parsed:
+            actual = run_spec(frame, parsed["spec"])
+        else:
+            actual = {"status": parsed["reject"]}
+        answerable = task["expected"]["status"] == "ok"
+        row = {"id": task["id"], "category": task["category"], "question": task["question"],
+               "gold": task["gold"], "parsed": parsed, "expected": task["expected"],
+               "actual": actual, "correct": outcomes_match(actual, task["expected"]),
+               "failure": failure_type(actual, task["expected"]),
+               "latency_s": round(latency, 4)}
+        if answerable:
+            row["parse_correct"] = specs_equal(parsed.get("spec"), task["gold"])
+        rows.append(row)
+    answerable = [r for r in rows if "parse_correct" in r]
+    rejecting = [r for r in rows if "parse_correct" not in r]
+    return {
+        "layer": "nl", "count": len(rows),
+        "end_to_end_accuracy": sum(r["correct"] for r in rows) / len(rows),
+        "parse_accuracy_answerable": (sum(r["parse_correct"] for r in answerable)
+                                      / len(answerable)) if answerable else None,
+        "answer_accuracy_answerable": (sum(r["correct"] for r in answerable)
+                                       / len(answerable)) if answerable else None,
+        "rejection_accuracy": (sum(r["correct"] for r in rejecting) / len(rejecting))
+        if rejecting else None,
+        "answered_unanswerable": sum(r["failure"] == "answered_unanswerable" for r in rows),
+        "schema_violations": sum(r["actual"]["status"] == "schema_violation" for r in rows),
+        "failures": dict(Counter(r["failure"] for r in rows if r["failure"])),
+        "by_category": _by_category(rows),
+        "mean_latency_s": round(sum(r["latency_s"] for r in rows) / len(rows), 4),
+        "tasks": rows,
+    }
+
+
+def _by_category(rows) -> dict:
+    out = {}
+    for row in rows:
+        stats = out.setdefault(row["category"], {"count": 0, "correct": 0})
+        stats["count"] += 1
+        stats["correct"] += int(row["correct"])
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split", choices=sorted(TASK_FILES), required=True)
+    parser.add_argument("--layer", choices=["operation", "nl"], required=True)
+    parser.add_argument("--parser", choices=["rules", "llm"], default="rules")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    payload, frame = load_tasks(args.split)
+    if args.layer == "operation":
+        result = evaluate_operation(payload, frame)
+    elif args.parser == "rules":
+        from nl_parser import parse_question
+        result = evaluate_nl(payload, frame, parse_question, exclude=set())
+        result["parser"] = "rules"
+    else:
+        from llm_parser import FEW_SHOT_IDS, LLMParser
+        llm = LLMParser()
+        # Few-shot examples come from dev; never score them.
+        result = evaluate_nl(payload, frame, llm.parse,
+                             exclude=set(FEW_SHOT_IDS) if args.split == "dev" else set())
+        result["parser"] = "llm"
+        result["model"] = llm.describe()
+    result["split"] = args.split
+    result["dataset"] = payload["dataset"]
+    output = args.output or ROOT / "results" / (
+        f"{args.split}_{args.layer}" + (f"_{result['parser']}" if args.layer == "nl" else "")
+        + ".json")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    summary = {k: v for k, v in result.items() if k not in {"tasks", "dataset"}}
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()
