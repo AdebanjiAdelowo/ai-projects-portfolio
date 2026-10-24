@@ -7,36 +7,37 @@ Target audience: AI Engineer / CV roles in e-commerce, eyewear, or generative AI
 ## Running things
 
 ```bash
-# Install
-pip install -r requirements-dev.txt
+# Install (project uv env; add --extra model for torch/BiRefNet, --extra data for pyarrow)
+uv sync --group dev --extra model --extra data
 
 # Single image
 python scripts/run_inference.py --input product.jpg --model birefnet
 
-# Evaluate models
-python scripts/evaluate.py --image-dir data/images --mask-dir data/masks --models birefnet u2net
+# Held-out evaluation (frozen protocol: EVALUATION_PROTOCOL.md; status: SESSION_NOTES_2026-10-24.md)
+python scripts/prepare_finegrain.py --out data/finegrain_lite
+python scripts/evaluate_heldout.py --protocol box --methods grabcut birefnet --output results/<name>.json
 
 # API
 uvicorn api.main:app --reload
 
-# Tests
-pytest tests/ -v
+# Tests (CPU, no network, no weights)
+uv run pytest
 ```
 
 ## Model status
-- BiRefNet: loads from HuggingFace — no setup needed
-- U2Net: requires weights/u2net.pth (run scripts/download_weights.sh)
-- MODNet: requires weights/modnet_photographic_portrait_matting.ckpt (manual download)
-- SAM2: stretch goal, not yet wired up
+- BiRefNet: implemented; HF revision pinned in src/models/birefnet.py (cached locally, HF_HUB_OFFLINE=1 works)
+- U2Net, MODNet, SAM2: stubs, load() raises NotImplementedError. Never describe them as working.
 
 ## Architecture decisions
 - All models share BaseSegmentationModel interface — predict(image) → float32 mask
 - Pipeline handles load-once / call-many lifecycle
-- Mask refinement is optional (--no-refine flag) to isolate raw model quality
-- FastAPI caches loaded models in a module-level dict to avoid reloading per request
+- Mask refinement is optional (--no-refine flag) to isolate raw model quality; held-out eval uses raw output
+- FastAPI caches loaded models in a module-level dict (per-model load locks), bounds admitted
+  requests (503 beyond), and prunes its own outputs in outputs/api/ by TTL
 
 ## Data conventions
 - Images: RGB uint8 numpy arrays
 - Masks: float32 [0, 1] arrays, 1.0 = foreground
-- Ground truth masks: white foreground on black background (standard for DIS5K / matting datasets)
+- Ground truth masks: white foreground on black background
+- Do not evaluate BiRefNet on DIS5K/DUTS/HRSOD/UHRSD/HRS10K: they are in its training data
 - Image/mask pairs matched by filename stem
