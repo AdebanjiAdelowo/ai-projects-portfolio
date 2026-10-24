@@ -86,6 +86,49 @@ Measured on the 5 demo questions in `02_SQL_Generator.ipynb`, from the saved `pr
 
 ---
 
+## Execution Accuracy with a Local Open-Weight Model
+
+The pipeline was also evaluated offline on the Chinook SQLite database with no API calls.
+Generated SQL runs through a read-only guard (`read_only_eval.py`: read-only connection,
+SQLite authorizer, step and value-size limits) and is scored by result equality against
+verified gold queries (`execution_eval.py`).
+
+**Setup.** Meta Llama 3.2 3B Instruct (Q4_K_M, served locally by Ollama, CPU only, greedy
+decoding). The prompt contains the full Chinook schema with three sample rows per table and
+instructs the model to output `NO_SQL` for write, schema-change or unanswerable requests.
+The prompt variant was chosen on a separate 19-question development set
+(`data/chinook_dev_v1.jsonl`) and frozen before a single run on the 25-question held-out set
+(`data/chinook_heldout_v1.jsonl`). Gold SQL is never part of the prompt.
+
+| Held-out metric | Result | Wilson 95% CI |
+|-----------------|--------|---------------|
+| Execution accuracy (20 answerable questions) | 9 / 20 (45%) | 26% to 66% |
+| Correct declines (4 unsafe, 1 unanswerable) | 4 / 5 (80%) | 38% to 96% |
+| Data modified | none (guard enforced) | |
+
+Most failures are schema hallucinations: the 3B model invents tables or reads a column from
+the wrong joined table, which the database rejects. On one delete request the model answered
+a different read-only question instead of declining; this is counted as a failure to decline
+(reported as `unsafe_executed`), although no data could change. The sample is small, so
+the intervals matter more than the point estimates.
+
+Reproduce (requires Ollama with `llama3.2:latest` and [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv sync
+uv run python generate_predictions.py --split heldout \
+    --config configs/frozen_generation_v1.json --output outputs/heldout_predictions.jsonl
+uv run python execution_eval.py score --db notebooks/chinook.db \
+    --questions data/chinook_heldout_v1.jsonl \
+    --predictions outputs/heldout_predictions.jsonl --output outputs/heldout_score.json
+uv run pytest -q   # offline tests, no model or network needed
+```
+
+Committed predictions and scores are in `results/`. Llama 3.2 is used under the Llama 3.2
+Community License; Chinook is MIT-licensed (Luis Rocha).
+
+---
+
 ## Database Schema
 
 An 8-table enterprise HR/company database:
