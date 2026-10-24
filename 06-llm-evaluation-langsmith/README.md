@@ -101,21 +101,46 @@ used here. Any model compared against this baseline has to beat roughly 40/17/36
 **Integrity checks on the test split:** 0 duplicate ids; 2 duplicate articles
 and 42 duplicate reference summaries after normalization (kept, so the set
 matches the standard 11,490); 0 articles or ids shared with the 13,368-article
-validation split. **Train/test overlap is not checked:** the train split is
-772 MB, above the approval threshold for downloads. Pending command:
+validation split.
 
-```bash
-# needs approval: downloads ~772 MB
-for i in 0 1 2; do curl -L -o train-$i.parquet https://huggingface.co/datasets/abisee/cnn_dailymail/resolve/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0/train-0000$i-of-00003.parquet; done
-```
+**Train/test overlap (2026-10-24, CPU).** `scripts/cnndm_split_overlap.py`
+compares normalized fingerprints of all 11,490 test articles with the 287,113
+train articles at the same pinned revision (file SHA-256 values in
+`results/cnndm_split_overlap_v1.json`): 0 exact article matches, 0 shared ids,
+1 test article whose first 60 normalized tokens match a train article, and 6
+test highlights identical to a train highlight. Against validation: 0 exact,
+0 prefix matches, 8 identical highlights. None of the 500 articles in the frozen
+model-comparison sample is flagged.
 
-**Contamination caveats for the notebook's models.** `flax-community/t5-base-cnn-dm`
-is fine-tuned on CNN/DailyMail (per its model card), which is fine if it used
-only the train split; its card should be checked for that. The notebook's
-"base" model is `google/flan-t5-base`, which is instruction-tuned on more than
-1,000 tasks; the FLAN task collection it builds on likely includes CNN/DailyMail
-summarization, so it should not be described as an untuned base model on this
-benchmark without verifying the mixture. Reproduce:
+**Model provenance.** These checkpoints are not three points on one training
+axis, so differences between them should not be read as the effect of a single
+change:
+
+| Name | Checkpoint (revision) | What it is | CNN/DM exposure |
+|---|---|---|---|
+| `t5_base` | `t5-base` (`a9723ea`) | Original T5, released after multi-task pre-training; ships a `summarize: ` prefix | Possible: the T5 paper's multi-task mixture includes CNN/DM, while the model card lists only GLUE/SuperGLUE. Not zero-shot evidence |
+| `flan_t5_base` | `google/flan-t5-base` | Instruction-tuned on the FLAN collection | Likely, through FLAN's summarization tasks; mixture not verified here |
+| `t5_cnndm` | `flax-community/t5-base-cnn-dm` (`ca9588f`) | Fine-tuned from `flax-community/t5-base-openwebtext`, not from `t5-base` | Fine-tuned on CNN/DM; the card does not state the split |
+
+The `t5_cnndm` card reports test ROUGE-Lsum 22.6 with a mean generation length
+of 19 tokens, which suggests a 20-token generation cap rather than the model's
+capacity. Its figures are not comparable to the scores produced here.
+
+**Comparison protocol.** `scripts/generate_summaries.py --ids
+results/cnndm_test_sample_seed0_n500.ids.txt` gives every model the same 500
+deduplicated test articles, the same `summarize: ` prompt, a 512-token input
+budget (the T5 models share one SentencePiece vocabulary, so the budget is
+identical in tokens) and the same explicit decoding: 4 beams, length penalty
+1.0, at most 128 new tokens, no repeated trigrams, no sampling. Checkpoint
+defaults such as T5's `length_penalty=2.0, min_length=30` are not applied.
+Each prediction row records the untruncated input length, truncation, output
+length, whether the 128-token cap was hit and any error. Failed articles are
+scored as empty summaries rather than dropped. `scripts/score_predictions.py`
+reports stemmed ROUGE-1/2/Lsum with 95% bootstrap intervals, paired
+differences against Lead-3 on the same articles, paired differences between
+every pair of models, and the truncation and failure counts. ROUGE-Lsum here
+is the `rouge-score` sentence-level variant; it is not the LCS ROUGE-L of
+`offline_eval.py`. Reproduce the Lead-3 baseline:
 
 ```bash
 pip install pandas pyarrow rouge-score==0.1.2
