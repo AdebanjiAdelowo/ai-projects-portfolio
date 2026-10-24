@@ -133,3 +133,34 @@ test skips when `data/` is absent (as in CI).
 - No evaluation of the LangChain agent itself (needs a paid API and a sandbox).
 - No prompt-injection testing beyond the injected-instruction questions in the
   unsupported category.
+
+## Review fixes, 2026-10-25
+
+The original held-out figures above (parser at `83aeae7`, files `results/*.json`)
+are preserved unchanged. Everything below is **post-review (held-out already
+inspected)** and is not blind evidence.
+
+| Finding | Fix | Commit |
+|---|---|---|
+| 1. Extra conditions and arithmetic silently dropped ("Rome and month 2" returned the Rome count; "average temperature plus 100" returned the plain mean) | Parser collects every categorical value and number (each span once) and refuses as `unsupported` on more than one condition, an unresolvable number, or arithmetic, rounding, ratio or ranking words. Schema unchanged. | `07851fe` |
+| 2. Dataset checksum not verified when scoring | `load_tasks` hashes the CSV bytes, compares with `dataset.sha256`, fails on missing, malformed or mismatched checksum or missing file, and parses the hashed bytes. Adds `--tasks` for custom task files. | `b21f2d8` |
+| 3. Output could overwrite inputs | Output validated before data or model loading: new `.json` only, no symlinks (incl. dangling), no existing file (covers hard links, tasks, sources, all results), resolved path outside data/, tasks/, tests/, notebooks/ and custom input directories (case-insensitive); created with `O_CREAT|O_EXCL`. New runs default to `results/post_review/` with `evidence_label`. | `dd3a170` |
+
+All regression tests use synthetic frames or temporary files; none read either split.
+
+Post-review evaluation (`results/post_review/`, parser at `dd3a170`):
+
+| Split | Layer | Result |
+|---|---|---|
+| dev | operation | 35/35 |
+| dev | nl, rules | 37/37 (tuned split) |
+| held-out | operation | 40/40 |
+| held-out | nl, rules | 43/45 end to end (Wilson 0.852 to 0.988); parse accuracy 28/28; rejection 15/17; 0/17 answered unanswerable |
+
+Change versus the original run: h34 "Median top speed" moved from correct
+(`invalid_input`) to `unsupported`, because the new ranking rule matches "top".
+It still fails closed. h37 (group-by, wrong rejection type) is unchanged. Neither
+was tuned away, since the held-out set has been inspected.
+
+TinyLlama remains PENDING (commands above; outputs now default to
+`results/post_review/` and must be new files).

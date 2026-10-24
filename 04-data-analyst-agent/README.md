@@ -71,6 +71,10 @@ Held-out results (rule parser, CPU):
 | Correct rejection of invalid or unsupported questions | 16/17 |
 | Answers given to unanswerable questions | 0/17 |
 
+A later re-run after code review, with stricter refusal of multi-condition and
+arithmetic questions, gave 43/45 end to end and 15/17 correct rejections on the same
+held-out tasks (post-review, held-out already inspected; `results/post_review/`).
+
 Operation correctness measures the executor alone. Parse accuracy measures how well
 questions are mapped to operations. The single error was a group-by question rejected
 with the wrong reason. The questions follow a narrow style written by the author, so
