@@ -1,0 +1,27 @@
+# DreamBooth object prompts (Ruiz et al. 2023), from prompts_and_classes.txt in
+# https://github.com/google/dreambooth (CC BY 4.0). {token} = trigger, {cls} = class noun.
+a {token} {cls} in the jungle
+a {token} {cls} in the snow
+a {token} {cls} on the beach
+a {token} {cls} on a cobblestone street
+a {token} {cls} on top of pink fabric
+a {token} {cls} on top of a wooden floor
+a {token} {cls} with a city in the background
+a {token} {cls} with a mountain in the background
+a {token} {cls} with a blue house in the background
+a {token} {cls} on top of a purple rug in a forest
+a {token} {cls} with a wheat field in the background
+a {token} {cls} with a tree and autumn leaves in the background
+a {token} {cls} with the Eiffel Tower in the background
+a {token} {cls} floating on top of water
+a {token} {cls} floating in an ocean of milk
+a {token} {cls} on top of green grass with sunflowers around it
+a {token} {cls} on top of a mirror
+a {token} {cls} on top of the sidewalk in a crowded street
+a {token} {cls} on top of a dirt road
+a {token} {cls} on top of a white rug
+a red {token} {cls}
+a purple {token} {cls}
+a shiny {token} {cls}
+a wet {token} {cls}
+a cube shaped {token} {cls}

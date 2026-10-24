@@ -1,0 +1,77 @@
+{
+  "seed": 42,
+  "partitions": {
+    "train": {
+      "images": 202,
+      "products": 14
+    },
+    "validation": {
+      "images": 24,
+      "products": 2
+    },
+    "test": {
+      "images": 87,
+      "products": 4
+    }
+  },
+  "image_content_check": {
+    "images_checked": 313,
+    "dhash_threshold": 4,
+    "colour_threshold": 12.0,
+    "exact_duplicates_across_products": 0,
+    "near_duplicates_across_products": 71,
+    "near_duplicates_crossing_partitions": 30,
+    "examples": [
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/b9/b99c86e5.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/94/94f6dd20.jpg",
+        4
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/b9/b99c86e5.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/da/da7171a4.jpg",
+        3
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/54/5437a571.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/cc/cc295611.jpg",
+        4
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/54/5437a571.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/7d/7dcdcce7.jpg",
+        3
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/ae/aebfa0b7.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/a8/a81abc82.jpg",
+        4
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/ae/aebfa0b7.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/22/22d2a8ee.jpg",
+        3
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/e3/e3e41353.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/bc/bcc37729.jpg",
+        4
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/e3/e3e41353.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/24/240dc95a.jpg",
+        4
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/e3/e3e41353.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/a3/a3188608.jpg",
+        3
+      ],
+      [
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/e3/e3e41353.jpg",
+        "$DIFF08_DATA_ROOT/abo/eyewear_original/7f/7f0b748c.jpg",
+        3
+      ]
+    ]
+  }
+}

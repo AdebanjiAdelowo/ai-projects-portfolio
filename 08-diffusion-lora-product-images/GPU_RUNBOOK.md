@@ -88,3 +88,22 @@ TINY_SDXL_TOKENIZER_DIR=<dir with CLIP vocab.json + merges.txt> ACCELERATE_USE_C
 **Still unverified until a GPU smoke run:** real SDXL memory use at 1024 px with
 gradient checkpointing, fp16/bf16 numerics, the fp32-VAE + half-precision UNet
 combination inside the validation pipeline, and throughput.
+
+## Data validation and matched evaluation tools (2026-10-25; CPU only, no training)
+
+- `scripts/build_dreambooth_manifest.py` and `scripts/build_abo_manifest.py` build
+  curated CSVs with per-image licence, attribution and source URL. ABO
+  `product_id` is the frame design, not the listing.
+- `scripts/validate_metadata.py` rejects unlicensed, unreadable, undersized,
+  untriggered or cross-product duplicate images before splitting.
+- `scripts/make_eval_prompts.py` writes aligned LoRA/base prompt files for
+  `infer.py --prompts_file/--base_prompts_file`; `infer.py` uses seed `seed + k`
+  for image k of every prompt in both models and writes `pairs.json`.
+- `scripts/embedding_check.py` calibrates and applies an embedding-based
+  memorization screen; dHash alone gives false positives on standardized
+  catalogue poses.
+- `max_train_steps` now sets the training length; `num_train_epochs` is ignored.
+  `dataset.random_flip: false` is honoured.
+
+Measured data checks and the open task-definition question are recorded in
+`SESSION_NOTES_2026-10-25.md`. FID is not reported for these dataset sizes.

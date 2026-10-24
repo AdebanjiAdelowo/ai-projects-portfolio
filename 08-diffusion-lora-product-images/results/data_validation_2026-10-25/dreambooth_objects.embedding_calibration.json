@@ -1,0 +1,26 @@
+{
+  "within_product": {
+    "n": 236,
+    "min": 0.6752783060073853,
+    "median": 0.8968427181243896,
+    "p95": 0.9602934718132019,
+    "max": 0.9786075949668884
+  },
+  "across_products": {
+    "n": 5435,
+    "min": 0.30494898557662964,
+    "median": 0.5248479247093201,
+    "p95": 0.6504682302474976,
+    "max": 0.8454431891441345
+  },
+  "closest_different_products": [
+    "$DIFF08_DATA_ROOT/dreambooth/src/dreambooth-main/dataset/colorful_sneaker/02.jpg",
+    "$DIFF08_DATA_ROOT/dreambooth/src/dreambooth-main/dataset/shiny_sneaker/03.jpg"
+  ],
+  "threshold_identity_task": 0.9786075949668884,
+  "threshold_category_task": 0.8454431891441345,
+  "status": "measured",
+  "model": "google/siglip2-base-patch16-224",
+  "images": 107,
+  "products": 20
+}

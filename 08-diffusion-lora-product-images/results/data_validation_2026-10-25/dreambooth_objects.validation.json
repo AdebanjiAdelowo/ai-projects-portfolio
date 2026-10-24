@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "rows": 107,
+  "products": 20,
+  "images_readable": 107,
+  "views_per_product": {
+    "min": 4,
+    "max": 6
+  },
+  "distinct_captions": 12,
+  "licenses": {
+    "Unsplash": 41,
+    "CC-BY-4.0": 66
+  },
+  "sources": {
+    "DreamBooth dataset": 107
+  },
+  "near_duplicates_across_products": 0,
+  "near_duplicates_within_products": 0,
+  "errors": [],
+  "warnings": [],
+  "metadata": "$DIFF08_DATA_ROOT/manifests/dreambooth_objects.csv"
+}

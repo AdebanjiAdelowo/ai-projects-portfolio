@@ -1,0 +1,26 @@
+{
+  "within_product": {
+    "n": 3271,
+    "min": 0.4839733839035034,
+    "median": 0.8625133037567139,
+    "p95": 0.9489501714706421,
+    "max": 0.9863557815551758
+  },
+  "across_products": {
+    "n": 45557,
+    "min": 0.28641438484191895,
+    "median": 0.7465750575065613,
+    "p95": 0.8810155987739563,
+    "max": 0.9807724356651306
+  },
+  "closest_different_products": [
+    "$DIFF08_DATA_ROOT/abo/eyewear_original/1a/1a94f1d5.jpg",
+    "$DIFF08_DATA_ROOT/abo/eyewear_original/66/66f49efa.jpg"
+  ],
+  "threshold_identity_task": 0.9863557815551758,
+  "threshold_category_task": 0.9807724356651306,
+  "status": "measured",
+  "model": "google/siglip2-base-patch16-224",
+  "images": 313,
+  "products": 20
+}
