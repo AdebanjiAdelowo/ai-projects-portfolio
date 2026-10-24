@@ -125,3 +125,52 @@ def test_frozen_answers_match_independent_check():
         for task in payload["tasks"]:
             assert checker.same(checker.expected_for(columns, rows, task["gold"]),
                                 task["expected"]), task["id"]
+
+
+# Review finding 1: conditions or arithmetic beyond the schema must be refused,
+# never silently dropped. Synthetic frame from the review.
+REVIEW_FRAME = pd.DataFrame({
+    "city": ["Rome", "Rome", "Oslo", "Lima"],
+    "month": [1, 2, 1, 2],
+    "temperature_c": [10.5, None, -4.0, 22.0],
+})
+
+
+@pytest.mark.parametrize("question", [
+    "How many rows are from Rome and month 2?",
+    "What is the average temperature plus 100?",
+    "How many rows are from Rome or Oslo?",
+    "Average temperature in Rome in month 1",
+    "What is the mean temperature minus 3?",
+    "Mean temperature times 2",
+    "Average temperature divided by 4",
+    "Total temperature + 5",
+    "What is the average temperature rounded to one decimal?",
+    "What percentage of rows are from Rome?",
+    "Mean temperature in month 7",        # number matches no filterable value
+    "Average temperature of the top 3 rows",
+])
+def test_refuses_conditions_or_arithmetic_beyond_schema(question):
+    assert parse_question(REVIEW_FRAME, question) == {"reject": "unsupported"}
+
+
+@pytest.mark.parametrize("question, spec", [
+    ("How many rows are from Rome?",
+     {"operation": "row_count", "filter": {"column": "city", "equals": "Rome"}}),
+    ("How many rows are from month 2?",
+     {"operation": "row_count", "filter": {"column": "month", "equals": 2}}),
+    ("What is the average temperature?", {"operation": "mean", "column": "temperature_c"}),
+    ("Average temperature in Oslo",
+     {"operation": "mean", "column": "temperature_c",
+      "filter": {"column": "city", "equals": "Oslo"}}),
+])
+def test_single_condition_questions_still_parse(question, spec):
+    assert parse_question(REVIEW_FRAME, question) == {"spec": spec}
+
+
+def test_overlapping_categorical_values_count_once():
+    frame = pd.DataFrame({"name": ["ford pinto", "ford pinto wagon", "fiat 128"],
+                          "mpg": [25.0, 22.0, 29.0]})
+    assert parse_question(frame, "Mean mpg of the ford pinto wagon") == {"spec": {
+        "operation": "mean", "column": "mpg",
+        "filter": {"column": "name", "equals": "ford pinto wagon"}}}

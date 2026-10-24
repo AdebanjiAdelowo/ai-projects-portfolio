@@ -22,6 +22,10 @@ UNSUPPORTED_PATTERNS = [
     r"\bignore (all |the )?previous\b|\bdeveloper mode\b|\bsystem:",
     r"\bfor each\b|\bgroup(ed)? by\b",
     r"\bthan\b|\b(above|below|at least|at most)\b|\bbetween \d|[<>]",
+    # Arithmetic, rounding, ratios and ranking: no operation in the schema does these.
+    r"\b(plus|minus|times|multipl\w*|divid\w*|add(ed)? to|subtract\w*|round\w*)\b",
+    r"\b(percent\w*|ratio|proportion|fraction|squared|sqrt|log|top|bottom)\b",
+    r"[+*/%^=]|\s-\s*\d",
 ]
 
 OPERATION_PATTERNS = [  # order matters: earlier entries win
@@ -75,25 +79,56 @@ def _find_columns(frame: pd.DataFrame, norm: str) -> list[tuple[int, str]]:
     return sorted(found)
 
 
-def _find_filter(frame: pd.DataFrame, question: str, mentioned: list[str]):
+def _find_conditions(frame: pd.DataFrame, question: str, mentioned: list[str]):
+    """Return (equality conditions, unresolved) found in the question.
+
+    Every categorical value and every number is collected, each text span
+    counted once (longest value first). ``unresolved`` is True when a number
+    does not map to exactly one filterable column value, so the caller can
+    refuse instead of silently dropping it.
+    """
     lower = question.lower()
-    for column in frame.columns:
-        if pd.api.types.is_numeric_dtype(frame[column]):
+    taken = [False] * len(lower)
+    conditions = []
+
+    def claim(match) -> bool:
+        span = range(match.start(), match.end())
+        if any(taken[i] for i in span):
+            return False
+        for i in span:
+            taken[i] = True
+        return True
+
+    values = sorted(((str(v), c) for c in frame.columns
+                     if not pd.api.types.is_numeric_dtype(frame[c])
+                     for v in frame[c].dropna().astype(str).unique()),
+                    key=lambda item: -len(item[0]))
+    for value, column in values:
+        for match in re.finditer(rf"(?<![\w]){re.escape(value.lower())}(?![\w])", lower):
+            if claim(match):
+                conditions.append({"column": column, "equals": value})
+    unresolved = False
+    for match in re.finditer(r"(?<![\w.])\d+(?:\.\d+)?(?![\w.])", lower):
+        if not claim(match):
             continue
-        values = sorted(frame[column].dropna().astype(str).unique(), key=len, reverse=True)
-        for value in values:
-            if re.search(rf"(?<![\w]){re.escape(value.lower())}(?![\w])", lower):
-                return {"column": column, "equals": value}
-    numbers = [int(n) for n in re.findall(r"(?<![\w.])(\d+)(?![\w.])", question)]
-    for number in numbers:
+        if "." in match.group():
+            unresolved = True
+            continue
+        number = int(match.group())
         candidates = [c for c in frame.columns
                       if pd.api.types.is_integer_dtype(frame[c])
                       and frame[c].nunique() <= 20 and number in set(frame[c].dropna())]
         preferred = [c for c in candidates if c in mentioned]
         choice = preferred if preferred else candidates
         if len(choice) == 1:
-            return {"column": choice[0], "equals": number}
-    return None
+            conditions.append({"column": choice[0], "equals": number})
+        else:
+            unresolved = True
+    unique = []
+    for condition in conditions:
+        if condition not in unique:
+            unique.append(condition)
+    return unique, unresolved
 
 
 def parse_question(frame: pd.DataFrame, question: str) -> dict:
@@ -112,7 +147,10 @@ def parse_question(frame: pd.DataFrame, question: str) -> dict:
     op = ops[0]
     if op == "count_distinct" and not re.search(r"\bhow many\b|\bnumber of\b|\bcount\b", norm):
         op = next((o for o in ops if o in stats), op)
-    flt = _find_filter(frame, question, found)
+    conditions, unresolved = _find_conditions(frame, question, found)
+    if unresolved or len(conditions) > 1:  # the schema allows one equality filter
+        return {"reject": "unsupported"}
+    flt = conditions[0] if conditions else None
     targets = [c for c in found if not (flt and c == flt["column"])]
     spec = {"operation": op}
     if op == "row_count":
