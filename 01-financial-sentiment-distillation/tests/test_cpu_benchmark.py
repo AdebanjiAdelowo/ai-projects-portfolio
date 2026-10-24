@@ -36,38 +36,76 @@ def reference_rows(prefix, labels, predictions, teacher):
             for i, (y, p, t) in enumerate(zip(labels, predictions, teacher))]
 
 
+# Two tiny committed-style runs. External labels/teacher are shared; predictions differ by run.
+EXT_LABELS, EXT_TEACHER = [2, 0], [2, 1]
+
+
 @pytest.fixture
 def reference():
-    return {"seed42_kd": {"test": reference_rows("test", [0, 1, 2], [0, 1, 0], [1, 1, 2])},
-            "seed42_ce": {"test": reference_rows("test", [0, 1, 2], [2, 1, 2], [1, 1, 2])}}
+    return {"seed42_kd": {"test": reference_rows("test", [0, 1, 2], [0, 1, 0], [1, 1, 2]),
+                          "external": reference_rows("ext", EXT_LABELS, [2, 0], EXT_TEACHER)},
+            "seed42_ce": {"test": reference_rows("test", [0, 1, 2], [2, 1, 2], [1, 1, 2]),
+                          "external": reference_rows("ext", EXT_LABELS, [2, 2], EXT_TEACHER)}}
+
+
+GOLD = {"validation": [0], "test": [0, 1, 2], "external": EXT_LABELS}
 
 
 def test_reference_check_uses_matching_run_and_teacher_column(reference):
-    gold = {"test": [0, 1, 2], "validation": [0]}
-    student = bench.compare_reference("seed42_kd", {"test": [0, 1, 0]}, gold, reference)
-    assert student["verified"] and student["splits"]["test"]["n_disagreements"] == 0
-    teacher = bench.compare_reference("teacher", {"test": [1, 1, 2]}, gold, reference)
-    assert teacher["verified"] and teacher["splits"]["test"]["agreement_with_gpu"] == 1.0
+    student = bench.compare_reference("seed42_kd", {"test": [0, 1, 0], "external": [2, 0]}, GOLD, reference)
+    assert student["verified"] and set(student["splits"]) == {"test", "external"}
+    assert student["splits"]["test"]["n_disagreements"] == 0
+    teacher = bench.compare_reference("teacher", {"test": [1, 1, 2], "external": EXT_TEACHER}, GOLD, reference)
+    assert teacher["verified"] and teacher["splits"]["external"]["agreement_with_gpu"] == 1.0
 
 
 def test_reference_prediction_mismatch_fails_verification(reference):
-    check = bench.compare_reference("seed42_ce", {"test": [2, 1, 1]}, {"test": [0, 1, 2]}, reference)
+    check = bench.compare_reference("seed42_ce", {"test": [2, 1, 1], "external": [2, 2]}, GOLD, reference)
     assert check["verified"] is False
-    assert check["splits"]["test"]["n_disagreements"] == 1
     assert check["splits"]["test"]["disagreeing_ids"] == ["test00002"]
+    assert check["splits"]["external"]["n_disagreements"] == 0
 
 
 def test_missing_reference_run_raises(reference):
     with pytest.raises(bench.ReferenceError, match="No reference run named 'seed99_ce'"):
-        bench.compare_reference("seed99_ce", {"test": [0, 1, 2]}, {"test": [0, 1, 2]}, reference)
-    with pytest.raises(bench.ReferenceError, match="empty"):
-        bench.reference_run("teacher", {})
+        bench.compare_reference("seed99_ce", {"test": [0, 1, 2]}, GOLD, reference)
+    for empty in ({}, [], None):
+        with pytest.raises(bench.ReferenceError, match="Reference predictions are empty"):
+            bench.reference_run("teacher", empty)
+
+
+@pytest.mark.parametrize("name", ["seed42_kd", "teacher"])
+@pytest.mark.parametrize("corruption", ["empty_run", "not_a_dict", "empty_test", "empty_external",
+                                        "missing_test", "missing_external", "validation_split", "extra_split"])
+def test_empty_or_partial_reference_runs_are_rejected(reference, name, corruption):
+    run = reference["seed42_kd"]  # for the teacher, a bad sibling run must also be rejected
+    match = {"empty_run": "is empty", "not_a_dict": "is empty", "empty_test": "empty 'test' split",
+             "empty_external": "empty 'external' split", "missing_test": r"missing required split\(s\) \['test'\]",
+             "missing_external": r"missing required split\(s\) \['external'\]",
+             "validation_split": r"unexpected split\(s\) \['validation'\]",
+             "extra_split": r"unexpected split\(s\) \['train'\]"}[corruption]
+    if corruption == "empty_run":
+        reference["seed42_kd"] = {}
+    elif corruption == "not_a_dict":
+        reference["seed42_kd"] = []
+    elif corruption.startswith("empty_"):
+        run[corruption.removeprefix("empty_")] = []
+    elif corruption.startswith("missing_"):
+        del run[corruption.removeprefix("missing_")]
+    elif corruption == "validation_split":  # validation has no committed reference
+        run["validation"] = reference_rows("val", [0], [0], [0])
+    else:
+        run["train"] = reference_rows("train", [0], [0], [0])
+    with pytest.raises(bench.ReferenceError, match=match):
+        bench.reference_run(name, reference)
+    with pytest.raises(bench.ReferenceError, match=match):  # also with smoke prefix comparison
+        bench.aligned_reference_rows(name, reference, GOLD, smoke=True)
 
 
 @pytest.mark.parametrize("corruption", ["reordered", "duplicated", "renamed", "short", "labels", "split"])
 def test_reference_ids_order_labels_and_splits_are_validated(reference, corruption):
     rows = reference["seed42_kd"]["test"]
-    predictions, gold, match = {"test": [0, 1, 0]}, {"test": [0, 1, 2]}, "IDs"
+    predictions, gold, match = {"test": [0, 1, 0], "external": [2, 0]}, dict(GOLD), "IDs"
     if corruption == "reordered":  # same rows and labels, IDs swapped: order must be checked
         rows[0]["id"], rows[1]["id"] = rows[1]["id"], rows[0]["id"]
     elif corruption == "duplicated":
@@ -78,23 +116,31 @@ def test_reference_ids_order_labels_and_splits_are_validated(reference, corrupti
         rows.pop()
         match = "rows"
     elif corruption == "labels":
-        gold, match = {"test": [2, 1, 2]}, "labels differ"
-    elif corruption == "split":  # reference has an external split that was not evaluated
-        reference["seed42_kd"]["external"] = reference_rows("ext", [0], [0], [0])
-        match = "not evaluated"
+        gold["test"], match = [2, 1, 2], "labels differ"
+    elif corruption == "split":  # external split in the reference but not evaluated
+        del gold["external"]
+        match = r"'external' was not evaluated \(pass --external-csv\)"
     with pytest.raises(bench.ReferenceError, match=match):
         bench.compare_reference("seed42_kd", predictions, gold, reference)
 
 
 def test_smoke_reference_compares_prefix_only(reference):
+    gold = {"test": [0, 1], "external": [2]}
     with pytest.raises(bench.ReferenceError, match="rows"):
-        bench.compare_reference("seed42_kd", {"test": [0, 1]}, {"test": [0, 1]}, reference)
-    check = bench.compare_reference("seed42_kd", {"test": [0, 1]}, {"test": [0, 1]}, reference, smoke=True)
+        bench.compare_reference("seed42_kd", {"test": [0, 1], "external": [2]}, gold, reference)
+    check = bench.compare_reference("seed42_kd", {"test": [0, 1], "external": [2]}, gold, reference, smoke=True)
     assert check["verified"] and check["smoke_prefix_only"]
+    assert {s: len(v["disagreeing_ids"]) for s, v in check["splits"].items()} == {"test": 0, "external": 0}
+    # A prefix still has to be a prefix: a smoke run longer than the reference is rejected.
+    with pytest.raises(bench.ReferenceError, match="rows"):
+        bench.aligned_reference_rows("seed42_kd", reference, {"test": [0, 1, 2, 0], "external": [2]}, smoke=True)
+    # Smoke mode does not excuse a required split from being evaluated.
+    with pytest.raises(bench.ReferenceError, match="not evaluated"):
+        bench.aligned_reference_rows("seed42_kd", reference, {"test": [0, 1]}, smoke=True)
 
 
 def test_teacher_reference_must_be_consistent_across_runs(reference):
-    reference["seed42_ce"]["test"][0]["teacher"] = 0
+    reference["seed42_ce"]["external"][1]["teacher"] = 0
     with pytest.raises(bench.ReferenceError, match="Teacher predictions differ"):
         bench.reference_run("teacher", reference)
 
@@ -266,6 +312,75 @@ def test_reference_split_not_evaluated_fails_without_output(tiny_setup, tmp_path
     with pytest.raises(SystemExit) as caught:
         bench.main(args)
     assert caught.value.code == 2 and not output.exists()
+
+
+def label_reference(phrasebank, external, run_names):
+    """A structurally valid reference from the regenerated labels; needs no model."""
+    splits = bench.make_splits(*bench.load_phrasebank(phrasebank), 42)
+    labels = {"test": list(splits["test"][1]), "external": bench.load_external(external, "twitter-fin")[1]}
+    rows = {s: reference_rows(bench.REFERENCE_ID_PREFIXES[s], y, y, y) for s, y in labels.items()}
+    return {name: json.loads(json.dumps(rows)) for name in run_names}
+
+
+UNLOADABLE = "not/a-local-model@deadbeef"  # loading this offline would raise, not exit with code 2
+
+
+@pytest.mark.parametrize("smoke", [False, True])
+@pytest.mark.parametrize("corruption", ["empty_run", "empty_test", "missing_external", "missing_test",
+                                        "teacher_sibling_partial", "teacher_all_missing_external",
+                                        "validation_split", "no_external_csv", "short_external",
+                                        "label_mismatch"])
+def test_invalid_reference_rejected_before_loading_models(tiny_setup, tmp_path, corruption, smoke):
+    _, phrasebank, external = tiny_setup
+    reference = label_reference(phrasebank, external, ["seed42_kd", "seed42_ce"])
+    kd = reference["seed42_kd"]
+    if corruption == "empty_run":
+        reference["seed42_kd"] = {}
+    elif corruption == "empty_test":
+        kd["test"] = []
+    elif corruption == "missing_external":
+        del kd["external"]
+    elif corruption == "missing_test":
+        del kd["test"]
+    elif corruption == "teacher_sibling_partial":  # only the teacher is benchmarked; seed42_ce is broken
+        del reference["seed42_ce"]["external"]
+    elif corruption == "teacher_all_missing_external":  # consistent across runs, but incomplete
+        for run in reference.values():
+            del run["external"]
+    elif corruption == "validation_split":
+        kd["validation"] = reference_rows("val", [0], [0], [0])
+    elif corruption == "short_external":  # prefix too short even for a smoke run
+        kd["external"] = kd["external"][:1]
+    elif corruption == "label_mismatch":
+        kd["test"][0]["label"] = (kd["test"][0]["label"] + 1) % 3
+    output = tmp_path / "bench.json"
+    # Benchmark only the model whose run is corrupted, so no other check can mask the one under test.
+    name = "teacher" if corruption.startswith("teacher_") else "seed42_kd"
+    args = ["--phrasebank-zip", str(phrasebank), "--external-csv", str(external),
+            "--model", f"{name}={UNLOADABLE}",
+            "--reference-predictions", write_reference(tmp_path / "ref.json", reference),
+            "--skip-latency", "--output", str(output)]
+    if corruption == "no_external_csv":
+        del args[2:4]
+    if smoke:
+        args += ["--max-eval-examples", "2"]
+    with pytest.raises(SystemExit) as caught:
+        bench.main(args)
+    assert caught.value.code == 2 and not output.exists()
+
+
+def test_valid_reference_passes_preflight_in_smoke_and_full_runs(tiny_setup):
+    _, phrasebank, external = tiny_setup
+    reference = label_reference(phrasebank, external, ["seed42_kd", "seed42_ce"])
+    splits = bench.make_splits(*bench.load_phrasebank(phrasebank), 42)
+    gold = {"validation": list(splits["validation"][1]), "test": list(splits["test"][1]),
+            "external": bench.load_external(external, "twitter-fin")[1]}
+    for name in ("teacher", "seed42_kd", "seed42_ce"):
+        full, _ = bench.aligned_reference_rows(name, reference, gold)
+        assert {s: len(r) for s, r in full.items()} == {"test": 12, "external": 12}
+        prefix, _ = bench.aligned_reference_rows(name, reference, {k: v[:2] for k, v in gold.items()}, smoke=True)
+        assert {s: [r["id"] for r in rows] for s, rows in prefix.items()} == {
+            "test": ["test00000", "test00001"], "external": ["ext00000", "ext00001"]}
 
 
 def test_max_eval_examples_runs_are_labelled_smoke(tiny_setup, tmp_path):

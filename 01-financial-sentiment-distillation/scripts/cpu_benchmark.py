@@ -12,9 +12,10 @@ checkpoint or variant.
 With --reference-predictions (results/kd_vs_ce_2026-10-22/compact_predictions.json.gz),
 fp32 CPU predictions are compared one-to-one against the committed GPU predictions to
 check that the retrieved checkpoints reproduce the recorded scores. Every model needs a
-reference run of the same name ("teacher" uses the shared teacher column), and the
-reference IDs, order and labels must match the regenerated splits, otherwise the run stops
-before writing anything. Any prediction disagreement fails verification: the report is
+reference run of the same name ("teacher" uses the shared teacher column) with non-empty
+test and external splits and nothing else (validation has no committed reference), so
+--external-csv is required. The reference IDs, order and labels must match the regenerated
+splits. All of this is checked before any model is loaded; on failure nothing is written. Any prediction disagreement fails verification: the report is
 written with status "reference_verification_failed", latency is skipped and the exit code is 1.
 
 With --max-eval-examples the splits are truncated and the report has status "smoke".
@@ -117,53 +118,86 @@ def agreement(a, b):
 
 
 REFERENCE_ID_PREFIXES = {"test": "test", "external": "ext"}  # as written by distill.write_predictions
+# Every reference run must cover exactly these splits. Validation has no committed reference.
+REQUIRED_REFERENCE_SPLITS = tuple(REFERENCE_ID_PREFIXES)
 
 
 class ReferenceError(ValueError):
     """The reference predictions cannot be used to verify this model."""
 
 
+def check_run_structure(label, run):
+    """A run is {split: non-empty list of rows} with exactly the required splits."""
+    if not isinstance(run, dict) or not run:
+        raise ReferenceError(f"Reference run {label!r} is empty")
+    missing = [s for s in REQUIRED_REFERENCE_SPLITS if s not in run]
+    if missing:
+        raise ReferenceError(f"Reference run {label!r} is missing required split(s) {missing}")
+    unexpected = sorted(set(run) - set(REQUIRED_REFERENCE_SPLITS))
+    if unexpected:
+        raise ReferenceError(f"Reference run {label!r} has unexpected split(s) {unexpected}")
+    for split in REQUIRED_REFERENCE_SPLITS:
+        if not isinstance(run[split], list) or not run[split]:
+            raise ReferenceError(f"Reference run {label!r} has an empty {split!r} split")
+
+
 def reference_run(name, reference):
     """The committed run for a model; the teacher column must be identical across runs."""
-    if not reference:
+    if not isinstance(reference, dict) or not reference:
         raise ReferenceError("Reference predictions are empty")
     if name != "teacher":
         if name not in reference:
             raise ReferenceError(f"No reference run named {name!r}; available: {sorted(reference)}")
+        check_run_structure(name, reference[name])
         return reference[name], "prediction"
+    for run_name, run in reference.items():
+        check_run_structure(run_name, run)
     runs = list(reference.values())
     for run in runs[1:]:
-        if set(run) != set(runs[0]) or any(
-                [(r["id"], r["label"], r["teacher"]) for r in run[split]]
-                != [(r["id"], r["label"], r["teacher"]) for r in runs[0][split]] for split in run):
+        if any([(r["id"], r["label"], r["teacher"]) for r in run[split]]
+               != [(r["id"], r["label"], r["teacher"]) for r in runs[0][split]]
+               for split in REQUIRED_REFERENCE_SPLITS):
             raise ReferenceError("Teacher predictions differ between reference runs")
     return runs[0], "teacher"
 
 
-def compare_reference(name, predictions, labels, reference, smoke=False):
-    """Compare fp32 CPU predictions with committed GPU predictions, example by example.
+def aligned_reference_rows(name, reference, labels, smoke=False):
+    """Validate a run against the regenerated splits before any model is loaded.
 
-    Raises ReferenceError if the run is missing, a reference split was not evaluated, or the
-    reference IDs, order or labels differ from the regenerated split. Prediction
-    disagreements are recorded and make ``verified`` false. Smoke runs compare a prefix.
+    Each required split must have been evaluated, and its IDs, order and labels must match
+    the regenerated split exactly. Smoke runs compare a prefix of the reference.
     """
     run, key = reference_run(name, reference)
-    result = {"verified": True, "smoke_prefix_only": smoke, "splits": {}}
-    for split, rows in run.items():
-        if split not in REFERENCE_ID_PREFIXES:
-            raise ReferenceError(f"Unexpected reference split {split!r}")
-        if split not in predictions:
-            raise ReferenceError(f"Reference split {split!r} was not evaluated")
-        n = len(predictions[split])
+    aligned = {}
+    for split in REQUIRED_REFERENCE_SPLITS:
+        if split not in labels:
+            hint = " (pass --external-csv)" if split == "external" else ""
+            raise ReferenceError(f"Reference split {split!r} was not evaluated{hint}")
+        n, rows = len(labels[split]), run[split]
         if smoke:
             rows = rows[:n]
-        if len(rows) != n or len(labels[split]) != n:
+        if len(rows) != n:
             raise ReferenceError(f"Reference {split} has {len(rows)} rows, regenerated split has {n}")
         expected_ids = [f"{REFERENCE_ID_PREFIXES[split]}{i:05d}" for i in range(n)]
         if [r["id"] for r in rows] != expected_ids:
             raise ReferenceError(f"Reference {split} IDs are missing, duplicated or out of order")
         if [r["label"] for r in rows] != labels[split]:
             raise ReferenceError(f"Reference labels differ from regenerated {split} labels")
+        aligned[split] = rows
+    return aligned, key
+
+
+def compare_reference(name, predictions, labels, reference, smoke=False):
+    """Compare fp32 CPU predictions with committed GPU predictions, example by example.
+
+    Raises ReferenceError for any problem found by aligned_reference_rows. Prediction
+    disagreements are recorded and make ``verified`` false.
+    """
+    aligned, key = aligned_reference_rows(name, reference, labels, smoke)
+    result = {"verified": True, "smoke_prefix_only": smoke, "splits": {}}
+    for split, rows in aligned.items():
+        if len(predictions.get(split, [])) != len(rows):
+            raise ReferenceError(f"{split} predictions do not cover the reference split")
         gpu = [r[key] for r in rows]
         cpu_m, gpu_m = score(labels[split], predictions[split]), score(labels[split], gpu)
         mismatched = [r["id"] for r, cpu in zip(rows, predictions[split]) if r[key] != cpu]
@@ -253,6 +287,9 @@ def main(argv=None):
         opener = gzip.open if args.reference_predictions.suffix == ".gz" else open
         with opener(args.reference_predictions, "rt", encoding="utf-8") as handle:
             reference = json.load(handle)
+        if not args.external_csv:
+            parser.error("--reference-predictions requires --external-csv: every reference run must "
+                         f"be checked on {list(REQUIRED_REFERENCE_SPLITS)}")
         try:  # fail before loading any model if a checkpoint cannot be verified
             for name, _, _ in specs:
                 reference_run(name, reference)
@@ -271,6 +308,12 @@ def main(argv=None):
     if smoke:
         data = {k: (t[:args.max_eval_examples], y[:args.max_eval_examples]) for k, (t, y) in data.items()}
     gold = {split: y for split, (_, y) in data.items()}
+    if reference is not None:
+        try:  # IDs, order, labels and coverage against the regenerated splits, still before any model
+            for name, _, _ in specs:
+                aligned_reference_rows(name, reference, gold, smoke)
+        except ReferenceError as error:
+            parser.error(f"{name}: {error}")
 
     report = {"job": "FIN-01-cpu-benchmark", "status": "smoke" if smoke else "measured",
               "smoke": {"max_eval_examples": args.max_eval_examples,
