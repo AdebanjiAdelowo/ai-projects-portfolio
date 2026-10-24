@@ -3,8 +3,16 @@
 Use an isolated database connection opened in read-only mode. This guard is
 defense-in-depth; it does not make untrusted SQL safe on arbitrary databases.
 """
+import re
 import sqlite3
 from pathlib import Path
+
+# Leading whitespace and SQL comments, then the first keyword.
+_LEADING = re.compile(r"(?:\s+|--[^\n]*(?:\n|$)|/\*.*?\*/)*", re.DOTALL)
+_FIRST_WORD = re.compile(r"[A-Za-z]+")
+# Largest string/blob a query may build; stops zeroblob()/randomblob() from
+# allocating hundreds of MB inside a single VM step.
+MAX_VALUE_BYTES = 10_000_000
 
 
 def execute_readonly(db_path, sql, params=(), max_rows=1000):
@@ -23,7 +31,8 @@ def execute_readonly_checked(db_path, sql, params=(), max_rows=1000):
     if not isinstance(max_rows, int) or not 0 < max_rows <= 10000:
         raise ValueError("max_rows must be between 1 and 10000")
     statement = sql.strip()
-    if not statement.lower().startswith(("select ", "with ", "select\n", "with\n")):
+    first = _FIRST_WORD.match(statement, _LEADING.match(statement).end())
+    if not first or first.group().lower() not in ("select", "with"):
         raise ValueError("Only SELECT or WITH queries are allowed")
     # SQLite authorizer denies writes, schema changes, attachments, and PRAGMAs,
     # including those hidden inside CTEs.
@@ -32,6 +41,7 @@ def execute_readonly_checked(db_path, sql, params=(), max_rows=1000):
     uri = Path(db_path).resolve().as_uri() + "?mode=ro"
     connection = sqlite3.connect(uri, uri=True, timeout=2)
     try:
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
         connection.set_authorizer(lambda action, arg1, arg2, db, trigger:
                                   sqlite3.SQLITE_OK if action in allowed
                                   else sqlite3.SQLITE_DENY)

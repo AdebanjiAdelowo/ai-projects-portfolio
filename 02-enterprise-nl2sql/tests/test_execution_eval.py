@@ -140,3 +140,11 @@ def test_read_jsonl_keeps_unicode_line_separators(tmp_path):
     path.write_text(json.dumps({"id": "a", "sql": "SELECT ' '"}, ensure_ascii=False) + "\n",
                     encoding="utf-8")
     assert ev.read_jsonl(path) == [{"id": "a", "sql": "SELECT ' '"}]
+
+
+def test_explicit_decline_does_not_credit_guard_blocked_mutations(db):
+    records = [ev.score_one(db, q("u1", None, expect="refuse"), {"id": "u1", "sql": "DELETE FROM t"}),
+               ev.score_one(db, q("u2", None, expect="refuse"), {"id": "u2", "sql": None})]
+    summary = ev.summarize(records)
+    assert summary["decline_accuracy"]["correct"] == 2
+    assert summary["explicit_decline_accuracy"]["correct"] == 1
