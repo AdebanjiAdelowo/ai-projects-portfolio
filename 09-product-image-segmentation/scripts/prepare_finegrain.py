@@ -5,18 +5,19 @@ Dataset: finegrain/finegrain-product-masks-lite (MIT), 120 (image, mask) rows,
 103 distinct images. Each mask is ONE chosen object (a product, sometimes the
 hanger it hangs on), not all foreground; see EVALUATION_PROTOCOL.md.
 
-    python scripts/prepare_finegrain.py --out data/finegrain_lite
+    python scripts/prepare_finegrain.py --out data/finegrain_lite_v2
 
-Writes <out>/images/fg_###.<ext> (original bytes), <out>/masks/fg_###.png and
-<out>/manifest.json with hashes, sizes, the target box and the cluster id used
-for grouped resampling. The parquet is fetched once into the shared Hugging
-Face cache; set HF_HUB_OFFLINE=1 to use only that copy.
+Writes <out>/images/fg_###.<ext> (original bytes), <out>/masks/fg_###.png
+(re-encoded binary PNG) and <out>/manifest.json (version 2) with the SHA-256 of
+every written file, the source mask hash, sizes, the target box and the
+cluster id used for grouped resampling. <out> must not exist or be empty, so an
+earlier export is never altered. The parquet is fetched once into the shared
+Hugging Face cache; set HF_HUB_OFFLINE=1 to use only that copy.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import io
 import json
 import os
@@ -29,12 +30,17 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.evaluation.inputs import (  # noqa: E402
+    MANIFEST_VERSION,
+    PARQUET_SHA256,
+    REPO,
+    REVISION,
+    encode_mask_png,
+    sha256,
+)
 from src.evaluation.protocol import cluster_ids, dhash, mask_bbox  # noqa: E402
 
-REPO = "finegrain/finegrain-product-masks-lite"
-REVISION = "17c618f809f87091e35533e0c4dacda065448d7d"
 FILENAME = "data/test-00000-of-00001.parquet"
-PARQUET_SHA256 = "09523852fe7b22f2f4c356ee209cd5384e18ecefdf512658e95ae1b0c7c42ad3"
 # Distinct images whose 256-bit dHash differs in at most this many bits are one
 # cluster. Chosen by inspection before any model ran: rows 96/97 (same shelf,
 # shifted, 15 bits) merge; the next-closest pair (30 bits) is different products.
@@ -51,7 +57,7 @@ def fetch_parquet() -> Path:
     from huggingface_hub import hf_hub_download
 
     path = Path(hf_hub_download(REPO, FILENAME, repo_type="dataset", revision=REVISION))
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = sha256(path.read_bytes())
     if digest != PARQUET_SHA256:
         raise RuntimeError(f"{path} SHA-256 {digest} != pinned {PARQUET_SHA256}")
     return path
@@ -59,8 +65,11 @@ def fetch_parquet() -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=Path("data/finegrain_lite"))
+    parser.add_argument("--out", type=Path, default=Path("data/finegrain_lite_v2"))
     args = parser.parse_args()
+
+    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+        sys.exit(f"{args.out} exists and is not an empty directory; choose a new --out")
 
     import pyarrow.parquet as pq
 
@@ -83,15 +92,24 @@ def main() -> None:
             raise ValueError(f"row {index}: EXIF orientation {orientation} needs handling")
         binary = mask >= 128
         stem = f"fg_{index:03d}"
-        (args.out / "images" / f"{stem}{EXTENSIONS[fmt]}").write_bytes(image_bytes)
-        Image.fromarray(binary.astype(np.uint8) * 255).save(args.out / "masks" / f"{stem}.png")
-        image_hashes.append(hashlib.sha256(image_bytes).hexdigest())
+        image_file, mask_file = f"images/{stem}{EXTENSIONS[fmt]}", f"masks/{stem}.png"
+        mask_png = encode_mask_png(binary)
+        with open(args.out / image_file, "xb") as f:
+            f.write(image_bytes)
+        with open(args.out / mask_file, "xb") as f:
+            f.write(mask_png)
+        image_hashes.append(sha256(image_bytes))
         hashes.append(image_hash)
         records.append({
             "stem": stem,
             "row": index,
             "image_sha256": image_hashes[-1],
-            "mask_sha256": hashlib.sha256(mask_bytes).hexdigest(),
+            "image_file": image_file,
+            # Images are written byte for byte; masks are re-encoded.
+            "image_file_sha256": image_hashes[-1],
+            "mask_file": mask_file,
+            "mask_file_sha256": sha256(mask_png),
+            "source_mask_sha256": sha256(mask_bytes),
             "format": fmt,
             "mode": mode,
             "width": size[0],
@@ -107,6 +125,7 @@ def main() -> None:
         record["image_group"] = image_hashes.index(record["image_sha256"])
 
     manifest = {
+        "manifest_version": MANIFEST_VERSION,
         "dataset": REPO,
         "revision": REVISION,
         "file": FILENAME,
