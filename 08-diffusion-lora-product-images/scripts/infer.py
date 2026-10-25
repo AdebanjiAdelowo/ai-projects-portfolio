@@ -8,10 +8,15 @@ Usage:
       --base_model stabilityai/stable-diffusion-xl-base-1.0 \
       --lora_weights outputs/lora_weights/ \
       --prompts_file configs/eval_prompts.txt \
-      --output results/comparison_grid.png \
+      --run_dir results/runs/2026-10-25_pink_sunglasses_r16 \
       --num_images 4
 
 outputs/lora_weights/ should be the directory produced by train.py.
+
+Evidence protection: --run_dir must not exist. It is created before any model is
+loaded, and every file (grid.png, base_*.png, lora_*.png, pairs.json) is written
+in exclusive-create mode, so an earlier run can never be overwritten; a rejected
+run leaves the existing directory untouched. Use a new directory per run.
 
 Pairing: image k of every prompt uses seed (--seed + k) for both models, so base
 and LoRA image pairs share the initial noise. --base_prompts_file optionally gives
@@ -25,9 +30,10 @@ import hashlib
 import json
 from pathlib import Path
 
-import torch
-from diffusers import DiffusionPipeline
 from PIL import Image
+
+# torch and diffusers are imported where needed, so argument and output-directory
+# checks run (and are tested) without the generation stack.
 
 
 DEFAULT_PROMPTS = [
@@ -40,7 +46,7 @@ DEFAULT_PROMPTS = [
 NEGATIVE_PROMPT = "blurry, low quality, distorted, cartoon, painting, illustration, bokeh, grainy"
 
 
-def parse_args():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Generate base vs. LoRA comparison grid")
     parser.add_argument("--base_model", default="stabilityai/stable-diffusion-xl-base-1.0")
     parser.add_argument("--lora_weights", required=True, help="Directory with saved LoRA weights")
@@ -49,15 +55,16 @@ def parse_args():
                         help="Optional base-model prompt per line, aligned with --prompts_file")
     parser.add_argument("--weight_name", default="pytorch_lora_weights.safetensors",
                         help="Diffusers-format LoRA file inside --lora_weights (written by train.py)")
-    parser.add_argument("--output", default="results/comparison_grid.png")
+    parser.add_argument("--run_dir", required=True, type=Path,
+                        help="New directory for this run's grid, images and pairs.json; must not exist")
     parser.add_argument("--num_images", type=int, default=4, help="Images per prompt per model")
     parser.add_argument("--steps", type=int, default=30)
     parser.add_argument("--guidance_scale", type=float, default=7.5)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device", default=None, help="Default: cuda if available, else cpu")
     parser.add_argument("--dtype", choices=("float16", "bfloat16", "float32"), default=None,
                         help="Default: float16 on CUDA, float32 otherwise")
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def load_prompts(prompts_file) -> list:
@@ -67,7 +74,30 @@ def load_prompts(prompts_file) -> list:
     return [ln.strip() for ln in Path(prompts_file).read_text(encoding="utf-8").split("\n") if ln.strip()]
 
 
-def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None) -> DiffusionPipeline:
+def claim_run_dir(run_dir: Path) -> Path:
+    """Create run_dir, refusing any existing path (even an empty directory)."""
+    run_dir = Path(run_dir)
+    if run_dir.exists():
+        raise FileExistsError(f"{run_dir} already exists; infer.py never writes into an existing "
+                              "run directory. Choose a new --run_dir.")
+    run_dir.mkdir(parents=True, exist_ok=False)
+    return run_dir
+
+
+def save_new_image(image: Image.Image, path: Path) -> None:
+    with open(path, "xb") as handle:  # "x": fail rather than overwrite
+        image.save(handle, format="PNG")
+
+
+def save_new_text(text: str, path: Path) -> None:
+    with open(path, "x", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None):
+    import torch
+    from diffusers import DiffusionPipeline
+
     torch_dtype = getattr(torch, dtype) if dtype else (torch.float16 if device == "cuda" else torch.float32)
     # Try the fp16 variant first (official SDXL release); fall back to default weights
     try:
@@ -85,6 +115,8 @@ def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None) -
 
 def generate_images(pipe, prompts: list[str], num_images: int, steps: int,
                     guidance_scale: float, seed: int) -> list[Image.Image]:
+    import torch
+
     all_images = []
     for prompt in prompts:
         # One CPU generator per image (seed + k): identical noise on any device, and
@@ -126,8 +158,8 @@ def make_comparison_grid(base_imgs: list[Image.Image], lora_imgs: list[Image.Ima
     return grid
 
 
-def main():
-    args = parse_args()
+def main(argv=None):
+    args = parse_args(argv)
     prompts = load_prompts(args.prompts_file)
     base_prompts = load_prompts(args.base_prompts_file) if args.base_prompts_file else prompts
     if len(base_prompts) != len(prompts):
@@ -135,11 +167,17 @@ def main():
     lora_file = Path(args.lora_weights) / args.weight_name
     if not lora_file.exists():
         raise FileNotFoundError(f"{lora_file} not found; train.py writes it next to the PEFT adapter")
+    # Hash before generation, so the manifest names the adapter that was actually loaded.
+    lora_sha256 = hashlib.sha256(lora_file.read_bytes()).hexdigest()
+    run_dir = claim_run_dir(args.run_dir)  # before any model is loaded
+
+    import torch
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Running inference on {len(prompts)} prompts × {args.num_images} images × 2 models")
 
     # ── Base model ──────────────────────────────────────────────────────────
     print("\n[1/2] Generating base model images...")
-    base_pipe = load_base_pipeline(args.base_model, args.device, args.dtype)
+    base_pipe = load_base_pipeline(args.base_model, device, args.dtype)
     scheduler = type(base_pipe.scheduler).__name__
     base_images = generate_images(base_pipe, base_prompts, args.num_images, args.steps,
                                   args.guidance_scale, args.seed)
@@ -148,7 +186,7 @@ def main():
 
     # ── LoRA fine-tuned model ───────────────────────────────────────────────
     print("[2/2] Generating LoRA fine-tuned images...")
-    lora_pipe = load_base_pipeline(args.base_model, args.device, args.dtype)
+    lora_pipe = load_base_pipeline(args.base_model, device, args.dtype)
     lora_pipe.load_lora_weights(args.lora_weights, weight_name=args.weight_name)
     lora_images = generate_images(lora_pipe, prompts, args.num_images, args.steps,
                                   args.guidance_scale, args.seed)
@@ -157,18 +195,16 @@ def main():
 
     # ── Compose and save grid ───────────────────────────────────────────────
     grid = make_comparison_grid(base_images, lora_images, prompts, args.num_images)
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    grid.save(output_path)
-    print(f"\nComparison grid saved to {output_path}")
+    save_new_image(grid, run_dir / "grid.png")
+    print(f"\nComparison grid saved to {run_dir / 'grid.png'}")
     print("Left columns = base model | Right columns = LoRA fine-tuned")
 
     # Also save individual images for results writeup
     for i, img in enumerate(base_images):
-        img.save(output_path.parent / f"base_{i:03d}.png")
+        save_new_image(img, run_dir / f"base_{i:03d}.png")
     for i, img in enumerate(lora_images):
-        img.save(output_path.parent / f"lora_{i:03d}.png")
-    print(f"Individual images saved to {output_path.parent}/")
+        save_new_image(img, run_dir / f"lora_{i:03d}.png")
+    print(f"Individual images saved to {run_dir}/")
 
     pairs = [{"prompt_index": p, "image_index": k, "seed": args.seed + k,
               "base_prompt": base_prompts[p], "lora_prompt": prompts[p],
@@ -176,12 +212,12 @@ def main():
               "lora_image": f"lora_{p * args.num_images + k:03d}.png"}
              for p in range(len(prompts)) for k in range(args.num_images)]
     manifest = {"base_model": str(args.base_model), "lora_file": str(lora_file),
-                "lora_sha256": hashlib.sha256(lora_file.read_bytes()).hexdigest(),
+                "lora_sha256": lora_sha256,
                 "negative_prompt": NEGATIVE_PROMPT, "steps": args.steps,
                 "guidance_scale": args.guidance_scale, "scheduler": scheduler,
-                "device": args.device, "dtype": args.dtype, "torch": torch.__version__,
+                "device": device, "dtype": args.dtype, "torch": torch.__version__,
                 "pairs": pairs}
-    (output_path.parent / "pairs.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    save_new_text(json.dumps(manifest, indent=2) + "\n", run_dir / "pairs.json")
 
 
 if __name__ == "__main__":

@@ -99,9 +99,12 @@ combination inside the validation pipeline, and throughput.
 - `scripts/make_eval_prompts.py` writes aligned LoRA/base prompt files for
   `infer.py --prompts_file/--base_prompts_file`; `infer.py` uses seed `seed + k`
   for image k of every prompt in both models and writes `pairs.json`.
-- `scripts/embedding_check.py` calibrates and applies an embedding-based
-  memorization screen; dHash alone gives false positives on standardized
-  catalogue poses.
+- `scripts/embedding_check.py` is an exploratory embedding near-copy screen
+  (pinned model revision, offline by default). Choose its threshold with
+  `controls` on development products only; flags need human review, and an
+  unflagged image is not shown to be free of memorization. dHash alone gives
+  false positives on standardized catalogue poses.
+- `infer.py --run_dir` must be a new directory; earlier runs are never overwritten.
 - `max_train_steps` now sets the training length; `num_train_epochs` is ignored.
   `dataset.random_flip: false` is honoured.
 

@@ -83,7 +83,7 @@ def test_train_resume_and_infer(setup):
     assert all(torch.equal(a[k], b[k]) for k in a), "resumed run must match the uninterrupted run"
 
     run(ROOT / "scripts" / "infer.py", "--base_model", work / "model", "--lora_weights", full,
-        "--output", work / "infer" / "grid.png", "--num_images", "1", "--steps", "2", "--device", "cpu")
+        "--run_dir", work / "infer", "--num_images", "1", "--steps", "2", "--device", "cpu")
     assert (work / "infer" / "grid.png").exists()
     pairs = json.loads((work / "infer" / "pairs.json").read_text())
     assert len(pairs["pairs"]) == 4 and {p["seed"] for p in pairs["pairs"]} == {42}

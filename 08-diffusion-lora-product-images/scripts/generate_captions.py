@@ -13,21 +13,30 @@ Usage:
 
 Requires a GPU. BLIP-2 (2.7B OPT) fits in ~14GB VRAM at fp16.
 For <12GB VRAM, use --model Salesforce/blip-image-captioning-base instead.
+
+--split is required:
+  none   write captions without a split column; then assign product-disjoint
+         splits with split_products.py (needs a product_id column you add).
+  image  assign train/val per IMAGE at random. Views of one product then land in
+         both splits, so validation loss and checkpoint choice see the products
+         they were trained on. Only for quick exploration, never for held-out
+         evaluation.
 """
 
 import argparse
 import csv
-import os
+import sys
 from pathlib import Path
 
-import torch
 from PIL import Image
-from transformers import AutoProcessor, Blip2ForConditionalGeneration
+
+# torch and transformers are imported where needed, so the --split guard runs
+# before the captioning stack is loaded.
 
 SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate BLIP-2 captions for training images")
     parser.add_argument("--image_dir", required=True)
     parser.add_argument("--output", required=True, help="Path to output CSV")
@@ -37,12 +46,18 @@ def parse_args() -> argparse.Namespace:
                         help="BLIP-2 model ID from Hugging Face Hub")
     parser.add_argument("--batch_size", type=int, default=4)
     parser.add_argument("--max_new_tokens", type=int, default=50)
+    parser.add_argument("--split", choices=("none", "image"), required=True,
+                        help="none: no split column (use split_products.py); "
+                             "image: per-image random split, exploration only")
     parser.add_argument("--val_fraction", type=float, default=0.1,
-                        help="Fraction of images held out for validation")
-    return parser.parse_args()
+                        help="With --split image: fraction of images held out for validation")
+    return parser.parse_args(argv)
 
 
 def load_model(model_id: str, device: str):
+    import torch
+    from transformers import AutoProcessor, Blip2ForConditionalGeneration
+
     print(f"Loading {model_id} on {device}...")
     processor = AutoProcessor.from_pretrained(model_id)
     model = Blip2ForConditionalGeneration.from_pretrained(
@@ -55,6 +70,8 @@ def load_model(model_id: str, device: str):
 
 
 def caption_batch(images: list, processor, model, device: str, max_new_tokens: int) -> list[str]:
+    import torch
+
     dtype = torch.float16 if device == "cuda" else torch.float32
     inputs = processor(images=images, return_tensors="pt").to(device, dtype)
     with torch.no_grad():
@@ -70,8 +87,14 @@ def assign_splits(paths: list, val_fraction: float) -> dict:
     return {str(p): "val" if str(p) in val_set else "train" for p in paths}
 
 
-def main():
-    args = parse_args()
+def main(argv=None):
+    args = parse_args(argv)
+    if args.split == "image":
+        print("WARNING: --split image assigns train/val per image, not per product. Views of one "
+              "product leak across splits; do not use this file for held-out evaluation.",
+              file=sys.stderr)
+    import torch
+
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cpu":
         print("WARNING: CPU inference will be very slow. Use a GPU if possible.")
@@ -83,7 +106,7 @@ def main():
     ])
     print(f"Found {len(image_paths)} images in {image_dir}")
 
-    splits = assign_splits(image_paths, args.val_fraction)
+    splits = assign_splits(image_paths, args.val_fraction) if args.split == "image" else None
     processor, model = load_model(args.model, device)
 
     rows = []
@@ -101,7 +124,7 @@ def main():
                 "caption": full_caption,
                 "trigger_word": args.trigger_word,
                 "auto_caption": auto_caption,
-                "split": splits[str(path)],
+                **({"split": splits[str(path)]} if splits else {}),
             })
             print(f"  {path.name}: {full_caption[:80]}...")
 
@@ -112,11 +135,12 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
 
-    n_train = sum(1 for r in rows if r["split"] == "train")
-    n_val = sum(1 for r in rows if r["split"] == "val")
     print(f"\nMetadata written to {output_path}")
-    print(f"  Train: {n_train}  |  Val: {n_val}")
-    print("\nNEXT STEP: run train.py with --config configs/lora_config.yaml")
+    if splits:
+        n_train = sum(1 for r in rows if r["split"] == "train")
+        print(f"  Train: {n_train}  |  Val: {len(rows) - n_train}  (per-image split: exploration only)")
+    else:
+        print("\nNEXT STEP: add product_id, then run split_products.py for product-disjoint splits")
 
 
 if __name__ == "__main__":

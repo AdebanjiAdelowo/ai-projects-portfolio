@@ -43,11 +43,11 @@ set), plus 15 new data tests in 0.4 s. Total 31 tests.
 
 ### Defects found, not fixed (documented for the owner)
 
-- `generate_captions.py` assigns train/val **per image at random**, ignoring
+- *[Guarded in round 2, section 9.]* `generate_captions.py` assigns train/val **per image at random**, ignoring
   product identity, and the README quick start uses it. Use
   `split_products.py --training-metadata` instead. Left unchanged pending the
   task decision (it may be replaced by metadata captions).
-- `curate_dataset.py` writes outputs by bare filename from a recursive glob, so
+- *[Guarded in round 2, section 9.]* `curate_dataset.py` writes outputs by bare filename from a recursive glob, so
   same-named files in different folders overwrite each other silently; it keeps
   no provenance or licence. The new `build_*_manifest.py` + `validate_metadata.py`
   path replaces it for the candidate datasets.
@@ -143,7 +143,8 @@ similar than two views of one frame, so ABO cannot support an identity claim.
 These are descriptive statistics of one embedding model on small sets, not a
 validated identity metric; human review remains required.
 
-Memorization thresholds (`threshold_identity_task` = max same-product
+*[Superseded, section 9: these maxima are descriptive, not validated thresholds, and
+were computed with held-out products included.]* Memorization thresholds (`threshold_identity_task` = max same-product
 similarity, `threshold_category_task` = max different-product similarity):
 DreamBooth 0.979 / 0.845; ABO 0.986 / 0.981. The dHash screen
 (`memorization_check.py`) stays as a cheap exact-copy check, but its false
@@ -162,7 +163,8 @@ positives on ABO make it unsuitable as the only memorization test there.
    7.5, same negative prompt, 1024 px; record dtype/device/LoRA SHA-256.
 4. Selection: number of steps and rank chosen on dev subjects (or ABO validation
    products) only; test subjects/products scored once.
-5. Memorization: `embedding_check.py screen --threshold <task threshold>` plus
+5. *[Revised, section 9: threshold from `controls` on development products only, exploratory.]*
+   Memorization: `embedding_check.py screen --threshold <task threshold>` plus
    `memorization_check.py` against the training images; flagged images go to
    human review.
 6. FID/KID: **not reported**. With 4 to 6 reference images per subject (or 87
@@ -185,7 +187,7 @@ positives on ABO make it unsuitable as the only memorization test there.
   python scripts/infer.py --base_model stabilityai/stable-diffusion-xl-base-1.0 --lora_weights outputs/lora_weights \
       --prompts_file results/eval_prompts/pink_sunglasses/lora_prompts.txt \
       --base_prompts_file results/eval_prompts/pink_sunglasses/base_prompts.txt --seed 0 --num_images 4 \
-      --output results/pink_sunglasses/grid.png
+      --run_dir results/runs/<new_run_name>   # section 9: --output replaced
   ```
   The trainer's validation loss currently reads a `val` split from the same
   metadata file; option A needs a dev-subject val set, a small change to plan
@@ -229,3 +231,62 @@ positives on ABO make it unsuitable as the only memorization test there.
 - Tokenizer for the tiny-SDXL smoke test: CLIP BPE files read from the cached
   `dreamlike-art/dreamlike-diffusion-1.0` snapshot (read only):
   `TINY_SDXL_TOKENIZER_DIR=$(ls -d ~/.cache/huggingface/hub/models--dreamlike-art--dreamlike-diffusion-1.0/snapshots/*/tokenizer)`.
+
+## 9. Round 2 (2026-10-25): review findings addressed
+
+No training, image generation, embedding inference on images, downloads, pushes
+or shared-file changes. The cached SigLIP2 model was loaded once offline, without
+embedding any image, to check that revision pinning and provenance work with the
+real stack.
+
+1. **Thresholds are exploratory.** The committed calibration JSONs are unchanged
+   and labelled in `results/data_validation_2026-10-25/EVIDENCE_STATUS.md`:
+   descriptive maxima only, computed with ABO test products and all DreamBooth
+   subjects included, model revision inferred (`75de2d55…`, the only cached
+   snapshot). `embedding_check.py` now has:
+   - `describe`: descriptive statistics, refuses products listed in
+     `--holdout-csv` unless `--include-holdout-products`, and labels that case;
+     no field is called a threshold.
+   - `controls`: development-only (requires `--holdout-csv`, refuses overlap
+     before loading the model). It reports detection of the known copy and six
+     deterministic transforms (JPEG q60, 50% resize, 90% centre crop, flip, 5°
+     rotation, 115% brightness), a copy counting only when its nearest reference
+     is its own source. False-flag rates come from leave-one-out nearest distinct
+     images, split into same and different product. The output is a threshold
+     grid and the lowest threshold with no false flags of each kind. It is
+     labelled exploratory. **PENDING** command in `EVIDENCE_STATUS.md`.
+   - `screen`: every report states that flags are leads for human review and
+     that unflagged images are not shown to be free of memorization.
+   - Reports are written with exclusive create and never overwritten.
+2. **Pinned embedding model.** `--revision` (default
+   `75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2`), offline by default
+   (`local_files_only=True`; `--allow-download` to opt in), both passed to the
+   processor and the model. Each report records model and processor class,
+   requested and resolved commit, processor-config hash, the SHA-256 of
+   `config.json`, `preprocessor_config.json` and `model.safetensors`, and the
+   transformers/torch versions. transformers 5.19 leaves `config._commit_hash`
+   unset (observed: `null`), so the commit is resolved from the cache snapshot
+   path, and a mismatch with a full-SHA `--revision` is an error. Real offline
+   load: resolved `75de2d55…`, model.safetensors `61292338…a0b`.
+3. **Protected inference artifacts.** `infer.py --output` is replaced by a
+   required `--run_dir` that must not exist (even empty). Inputs and the adapter
+   are checked, the adapter hashed, and the directory claimed **before** any
+   model loads. All files are written in exclusive-create mode. torch/diffusers
+   are imported lazily, so the guard tests run in CI.
+4. **Quick-start hazards.** The README quick start now leads with the
+   product-disjoint path and names both hazards.
+   - `generate_captions.py` requires `--split none|image`, and `image` warns
+     before any model loads.
+   - `curate_dataset.py` refuses duplicate input filenames and existing outputs
+     before writing; its unused imports (`os`, `shutil`, `hashlib`) were removed.
+   - The README's old `infer.py --prompt` example never matched the CLI; it is
+     replaced.
+
+New tests (all synthetic, CPU, no torch needed except where noted):
+`test_infer_outputs.py` (6), `test_embedding_check.py` (13, mocked
+transformers/torch/huggingface_hub), `test_quickstart_guards.py` (5); the
+`describe` unit test replaces the old threshold test in `test_data_manifests.py`.
+
+Integration note: `docs/audits/CPU_REPRODUCTION.md` and the GPU job inventory do
+not reference `infer.py --output` for DIFF-08, so no shared doc needs updating
+for the CLI change.

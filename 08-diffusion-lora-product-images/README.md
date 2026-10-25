@@ -112,24 +112,44 @@ Recommended compute: **NVIDIA T4 16GB** (Kaggle free tier) or **A100 40GB** (Col
 
 ## Training Quick Start
 
+### Product-disjoint path (use for any held-out evaluation)
+
 ```bash
-# 1. Curate and caption dataset
-python scripts/curate_dataset.py --input data/raw/ --output data/processed/
+# 1. Manifest with product_id, licence and attribution per image, then validate it
+python scripts/build_dreambooth_manifest.py --dataset-dir <dreambooth>/dataset \
+  --subjects pink_sunglasses --output data/curated_products.csv
+python scripts/validate_metadata.py --metadata data/curated_products.csv --trigger sks --min-views 4
 
-python scripts/generate_captions.py \
-  --image_dir data/processed/ \
-  --output data/metadata.csv \
-  --trigger_word "sks eyewear"
+# 2. Split by product, never by image; write the train/val-only trainer CSV
+python scripts/split_products.py --metadata data/curated_products.csv --output-dir data/splits \
+  --training-metadata data/metadata.csv --check-image-content --seed 42
 
-# 2. Launch training
+# 3. Train on data/metadata.csv (train and validation products only)
 accelerate launch scripts/train.py --config configs/lora_config.yaml
 
-# 3. Run inference comparison
+# 4. Matched base/LoRA comparison in a new run directory
+python scripts/make_eval_prompts.py identity --class-noun glasses --output-dir results/eval_prompts/pink_sunglasses
 python scripts/infer.py \
   --base_model stabilityai/stable-diffusion-xl-base-1.0 \
   --lora_weights outputs/lora_weights/ \
-  --prompt "a product photo of sks eyewear on white background, studio lighting" \
-  --output results/comparison_grid.png
+  --prompts_file results/eval_prompts/pink_sunglasses/lora_prompts.txt \
+  --base_prompts_file results/eval_prompts/pink_sunglasses/base_prompts.txt \
+  --run_dir results/runs/<new_run_name> --seed 0 --num_images 4
+```
+
+`infer.py` refuses an existing `--run_dir`, so earlier grids, images and `pairs.json` are never overwritten.
+
+### Folder-of-images tools: known hazards
+
+`curate_dataset.py` and `generate_captions.py` work on a plain folder of images and do not know which images show the same product. Do not use their output for product-disjoint or held-out evaluation.
+
+- **Per-image caption split.** `generate_captions.py --split image` assigns train and validation per image at random, so views of one product land in both splits and validation loss sees trained products. The flag is required and prints a warning. Use `--split none`, add a `product_id` column, then run `split_products.py`.
+- **Duplicate filenames.** `curate_dataset.py` writes each output under the source file's bare name. Inputs sharing a filename in different folders, or outputs that already exist, stop the run before anything is written; rename inputs or choose a new `--output`. It also records no source or licence, and its pHash filter removes near-duplicates within a product as well as across products.
+
+```bash
+python scripts/curate_dataset.py --input data/raw/ --output data/processed/
+python scripts/generate_captions.py --image_dir data/processed/ --output data/captions.csv \
+  --trigger_word "sks eyewear" --split none
 ```
 
 ---

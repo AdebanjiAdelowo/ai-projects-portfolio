@@ -216,20 +216,23 @@ def test_category_prompts_strip_trigger_and_deduplicate():
         prompts.category_prompts(["a photo of sunglasses"])
 
 
-# ── Embedding thresholds (synthetic unit vectors) ─────────────────────────────
+# ── Embedding descriptive statistics (synthetic unit vectors) ────────────────
+# Fuller embedding_check tests, including model pinning and copy controls, are in
+# test_embedding_check.py.
 
 def unit(*v):
     v = np.asarray(v, dtype=float)
     return v / np.linalg.norm(v)
 
 
-def test_calibration_thresholds_and_screen():
+def test_describe_reports_maxima_without_deriving_thresholds():
     embeddings = np.stack([unit(1, 0.1, 0), unit(1, 0.2, 0), unit(0, 1, 0.1), unit(0.1, 1, 0)])
-    report = emb.calibrate(embeddings, ["A", "A", "B", "B"])
+    report = emb.describe(embeddings, ["A", "A", "B", "B"])
     within = embeddings @ embeddings.T
-    assert report["threshold_identity_task"] == pytest.approx(max(within[0, 1], within[2, 3]))
-    assert report["threshold_category_task"] == pytest.approx(within[[0, 0, 1, 1], [2, 3, 2, 3]].max())
-    assert report["threshold_category_task"] < report["threshold_identity_task"]
+    assert report["max_same_product_similarity"] == pytest.approx(max(within[0, 1], within[2, 3]))
+    assert report["max_different_product_similarity"] == pytest.approx(within[[0, 0, 1, 1], [2, 3, 2, 3]].max())
+    assert not any(k.startswith("threshold_") for k in report)
+    assert "exploratory" in report["thresholds_status"]
     generated = np.stack([embeddings[1], unit(1, 1, 1)])  # an exact copy, and a novel image
-    nearest, best, flagged = emb.screen(generated, embeddings, report["threshold_identity_task"])
+    nearest, best, flagged = emb.screen(generated, embeddings, report["max_same_product_similarity"])
     assert nearest[0] == 1 and flagged.tolist() == [True, False]

@@ -17,12 +17,18 @@ Usage:
       --max_aspect_ratio 1.5
 
 Adapt thresholds to your dataset before running.
+
+Known limits: outputs are written under the source file's bare name, so the run
+is refused (before anything is written) when two inputs share a filename or an
+output already exists; nothing records product identity, source or licence; and
+the pHash filter drops near-duplicates across *and within* products in input
+order. For product-disjoint evaluation use build_*_manifest.py,
+validate_metadata.py and split_products.py instead.
 """
 
 import argparse
-import hashlib
-import os
-import shutil
+import collections
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -85,14 +91,27 @@ def main():
 
     input_dir = Path(args.input)
     output_dir = Path(args.output)
-    output_dir.mkdir(parents=True, exist_ok=True)
 
-    image_paths = [
+    image_paths = sorted(
         p for p in input_dir.rglob("*")
         if p.suffix.lower() in SUPPORTED_EXTENSIONS
-    ]
+    )
     print(f"Found {len(image_paths)} candidate images in {input_dir}")
 
+    # Outputs use the bare filename; refuse rather than let one input overwrite another.
+    names = collections.Counter(p.name for p in image_paths)
+    collisions = sorted(n for n, c in names.items() if c > 1)
+    existing = sorted(p.name for p in image_paths if (output_dir / p.name).exists())
+    if collisions or existing:
+        if collisions:
+            print(f"ERROR: {len(collisions)} filenames occur in more than one input folder "
+                  f"(e.g. {collisions[0]}); rename them first.", file=sys.stderr)
+        if existing:
+            print(f"ERROR: {len(existing)} outputs already exist in {output_dir} "
+                  f"(e.g. {existing[0]}); use a new --output directory.", file=sys.stderr)
+        sys.exit(1)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
     seen_hashes = {}
     stats = {"total": len(image_paths), "kept": 0, "filtered_res": 0,
              "filtered_aspect": 0, "filtered_dup": 0, "errors": 0}
