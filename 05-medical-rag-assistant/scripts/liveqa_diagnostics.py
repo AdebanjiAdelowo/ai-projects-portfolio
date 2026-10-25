@@ -11,7 +11,11 @@ Per retriever and query variant it reports
     unjudged answers count as wrong in the headline metrics),
   - condensed nDCG@10 (unjudged answers removed before cutting at 10; Sakai 2007)
     and duplicate-credit nDCG@10 (an unjudged answer whose text equals a judged
-    answer inherits its grade) as sensitivity analyses,
+    answer inherits its grade) as sensitivity analyses. Neither is corrected
+    ground truth and the headline nDCG@10 is not a lower bound: newly found
+    relevant answers also raise the ideal DCG, so nDCG can move either way.
+    Condensed scores rank only the assessors' selected (judged) answers and
+    carry that selection bias,
   - descriptive breakdowns by LiveQA question type,
 and a near-duplicate check between LiveQA questions and MedQuAD questions.
 

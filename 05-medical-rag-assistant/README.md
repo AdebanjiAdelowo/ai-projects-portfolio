@@ -128,7 +128,8 @@ substantially, which points at question understanding as the main gap. What it
 does not support: anything about the notebook's OpenAI-embedding retriever or
 the LLM's answers, which were not run (they need API access); open-retrieval
 estimates rest on 34-39 questions and unjudged retrieved answers count as wrong,
-so they are lower bounds. One NLM summary exactly matches a MedQuAD question.
+so they are incomplete-judgment estimates, not bounds (see "How incomplete judgments affect the
+open protocol" below). One NLM summary exactly matches a MedQuAD question.
 
 **Dense and hybrid retrieval (measured 2026-10-20, CPU).** `scripts/dense_liveqa_eval.py`
 uses `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0, revision `1110a24`, mean pooling,
@@ -157,10 +158,17 @@ embedding took 141 s on CPU.
 **How incomplete judgments affect the open protocol** (`scripts/liveqa_diagnostics.py`,
 `results/liveqa_diagnostics_v1_conflict_max.json`). Only 13.6% (BM25), 17.4% (dense) and 20.8%
 (hybrid) of the top 10 answers for the original question carry any judgment, and unjudged answers
-count as wrong, so the open-protocol scores are lower bounds. Removing unjudged answers before
-cutting at 10 (condensed nDCG@10) gives BM25 0.788 [0.702, 0.862], dense 0.847 [0.764, 0.917] and
-hybrid 0.861 [0.794, 0.918]: the same order of means, with the true values somewhere between the two
-views. Crediting unjudged exact-text duplicates of judged answers changes nDCG@10 by less than 0.015.
+count as wrong. The open-protocol scores are therefore incomplete-judgment estimates. They are not
+lower bounds: if some unjudged answers are in fact relevant, DCG can rise, but the ideal ranking used
+for normalization gains those answers too, so nDCG@10 (and Recall@10, whose denominator grows) can
+move in either direction. Only MRR@10 and precision cannot fall when unjudged answers turn out
+relevant. Scoring only judged answers (condensed nDCG@10: unjudged answers removed before cutting at
+10) gives BM25 0.788 [0.702, 0.862], dense 0.847 [0.764, 0.917] and hybrid 0.861 [0.794, 0.918].
+This is a sensitivity analysis, not corrected ground truth: it ranks each retriever only among the
+answers the original assessors chose to judge, a selected subset that can favour systems resembling the
+ones that built the judgment pool. The order of means is the same in both views, but neither view
+bounds the true value. Crediting unjudged exact-text duplicates of judged answers changes nDCG@10 by
+less than 0.015.
 About 42% of the judged-correct answers (question plus answer text) are longer than MiniLM's 256-token window. The NLM summaries
 are close paraphrases of MedQuAD's templated questions (13 of 104 with token Jaccard of at least
 0.5; the original questions have none), so the summary rows describe an expert-rewritten query.
@@ -177,7 +185,9 @@ With v2, question-and-answer BM25 results are unchanged and answer-only rows mov
 retrieval settings without issuing any LiveQA query. Queries are MedQuAD questions; an answer is
 relevant when it shares the query's focus and question type; groups with any LiveQA judgment or a
 LiveQA test focus are excluded; the rest are split by group into a selection half and a confirmation
-half (400 queries each, answer-only index). nDCG@10 on the confirmation half
+half (400 queries each, answer-only index). The separation is by (focus, question type) group, not
+by source institution: the same nine NIH sources supply both halves and the LiveQA open corpus, and a
+condition can recur under a differently worded focus. nDCG@10 on the confirmation half
 (`results/medquad_dev_{select,confirm}_v1.json`):
 
 | Retriever | nDCG@10 | Recall@10 |
@@ -192,8 +202,11 @@ Re-ranking adds +0.110 [+0.083, +0.135] over the hybrid (selection half: +0.124)
 (16 settings, 0.540 to 0.550) and passage splitting gave no gain, so they stay fixed. The re-ranker is
 `cross-encoder/ms-marco-MiniLM-L6-v2` (Apache-2.0, revision `233902d`, trained on MS MARCO). These
 templated questions are easier than consumer questions and the equal-weight hybrid ranks slightly
-below dense alone on them, so the development gain is not a LiveQA estimate. The frozen configuration
-is in `scripts/rerank_liveqa_eval.py` and has not been run on LiveQA.
+below dense alone on them, so the development gain is not a LiveQA estimate. The candidates were
+chosen after the LiveQA BM25, dense and hybrid results, the judgment-coverage diagnostics and several
+failed LiveQA questions had been inspected, and keeping equal-weight fusion was argued partly from the
+LiveQA hybrid-versus-dense direction, so a LiveQA run of this configuration would not be a blind
+test. The configuration is fixed in `scripts/rerank_liveqa_eval.py` and has not been run on LiveQA.
 
 Reproduce (about 10 s per policy):
 

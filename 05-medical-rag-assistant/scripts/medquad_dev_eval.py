@@ -15,6 +15,13 @@ Separation from the LiveQA-Med test protocol:
 LiveQA files are read only to build these exclusions; LiveQA questions are never
 issued as queries and LiveQA grades never enter a score.
 
+Limits of that separation: groups are (focus, question type) pairs, not source
+institutions. The same nine NIH sources feed both halves and the LiveQA open
+corpus, and a condition can recur under a differently worded focus, so select
+and confirm are not independent samples of sources. The LiveQA BM25, dense and
+hybrid results and some LiveQA failure cases had already been inspected when the
+candidate experiments here were chosen, so later LiveQA runs are not blind.
+
 Caveat: MedQuAD questions are templated ("What are the symptoms of X ?"), unlike
 consumer questions, so corpus-side choices (BM25 parameters, fusion, document
 chunking, re-ranking depth) transfer more plausibly than query-side ones.
