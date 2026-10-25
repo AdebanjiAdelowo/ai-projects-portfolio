@@ -246,4 +246,3 @@ def test_scoring_reports_generation_metadata_and_pairwise_difference():
     assert report["pairwise"]["empty_minus_good"]["rouge1"]["mean"] == pytest.approx(-1.0)
     rows[0].pop("generation")
     assert scorer.score(rows, n_resamples=5)["models"]["good"]["generation"] == "not_recorded"
-
