@@ -50,12 +50,12 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
 | 06 | Lead-3, CNN/DailyMail test (n=11,490), stemmed `rouge-score` | R-1 39.91 [39.69, 40.12], R-2 17.38, R-Lsum 36.20 | See et al. (2017): 40.34 / 17.70 / 36.57 | `06-.../results/cnndm_lead3_test_v1.json` |
 | 06 | Project ROUGE implementation vs `rouge-score` (no stemming) | mean per-article abs. difference 0.00004 | — | same |
+| 04 | Safe baseline executor: gold operation specs on frozen UCI Auto MPG held-out tasks (CC BY 4.0), against an independent standard-library reference (measured 2026-10-24) | 40/40 [0.91, 1.00] | executor correctness only; no language understanding involved | `04-data-analyst-agent/results/heldout_operation.json` |
+| 04 | Rule parser (no LLM, no code execution), same held-out questions (n=45: 28 answerable, 17 invalid or unsupported) | historical, original parser `83aeae7`: 44/45 [0.88, 1.00]; post-review (held-out already inspected): 43/45 [0.85, 0.99]; both: 28/28 answerable parsed correctly, 0/17 unanswerable answered | both current failures are refusals with the wrong reason (h34, h37); small authored, templated tasks, not evidence of broad language reliability | `04-.../results/heldout_nl_rules.json`, `04-.../results/post_review/`; [notes](../../04-data-analyst-agent/SESSION_NOTES_2026-10-24.md) |
 | 02 | Local Llama 3.2 3B Instruct (Q4_K_M, Ollama, CPU, greedy), full schema with 3 sample rows, `chinook_heldout_v1` (single run, config frozen on a separate dev set first; measured 2026-10-24) | execution accuracy 9/20 [0.26, 0.66]; explicit declines 4/5 [0.38, 0.96]; 1 refusal failure (u01: a read-only query ran instead of a decline); 0 mutations | the read-only guard prevents mutation; it does not make answers correct | `02-.../results/heldout_score_v1.json`; [handoff](../../02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md)
 
 ## Pending results (not run)
 
-| 04 | Safe baseline executor: gold operation specs on frozen UCI Auto MPG held-out tasks (CC BY 4.0), against an independent standard-library reference (measured 2026-10-24) | 40/40 [0.91, 1.00] | executor correctness only; no language understanding involved | `04-data-analyst-agent/results/heldout_operation.json` |
-| 04 | Rule parser (no LLM, no code execution), same held-out questions (n=45: 28 answerable, 17 invalid or unsupported) | historical, original parser `83aeae7`: 44/45 [0.88, 1.00]; post-review (held-out already inspected): 43/45 [0.85, 0.99]; both: 28/28 answerable parsed correctly, 0/17 unanswerable answered | both current failures are refusals with the wrong reason (h34, h37); small authored, templated tasks, not evidence of broad language reliability | `04-.../results/heldout_nl_rules.json`, `04-.../results/post_review/`; [notes](../../04-data-analyst-agent/SESSION_NOTES_2026-10-24.md) |
 | Project | What | Why not run | How |
 |---|---|---|---|
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
@@ -128,24 +128,6 @@ through. This says nothing about real credit risk.
 nbformat (fixed). No evaluation exists: the Kaggle climate dataset's licence is unverified and
 there is no frozen task set with known answers.
 
-**05 Medical RAG.** The notebook loads an HF re-upload with no licence and no source ids; the
-original MedQuAD (CC BY 4.0) and LiveQA-Med judgments support a real external retrieval test.
-Two integrity problems in that data were found and handled: qrels section ids that do not match
-the XML for four sources (81 answers remapped by text) and 168 doubly-judged pairs with
-conflicting labels (both policies reported). Dense retrieval clearly beats BM25 and hybrid is
-best. The notebook was missing imports for its retrieval chain. Answers, grounding and safety are
-unevaluated.
-
-**06 LLM evaluation.** Lead-3 on the full test split matches the literature within ~0.5
-ROUGE; the project's own ROUGE is correct but unstemmed and not `rougeLsum`, so it is not
-comparable to papers (now stated). The notebook's "base" model is FLAN-T5, instruction-tuned and
-likely exposed to CNN/DM; its `summarize()` moved outputs rather than inputs to the GPU.
-
-**07 LoRA / QLoRA.** The notebooks train on 50 rows of a continuously edited, prompts-only
-dataset (empty responses), evaluate on a training row, sample without a seed, and compare a 1B
-Instruct LoRA with an 8B base QLoRA. `peft_job.py` replaces this with a pinned, deduplicated,
-prompt-disjoint split, matched LoRA/QLoRA on one base, exact resume, and held-out NLL with a
-paired CI. Not run on GPU.
 *Update 2026-10-24/25 (review/project-04, integrated).* The safe baseline now has a frozen
 evaluation; the LangChain agent itself is still not evaluated and arbitrary code execution
 remains disabled (no model output is ever executed). Development tasks use Palmer Penguins
@@ -164,6 +146,24 @@ Caveats: small, author-written, templated tasks, so no claim of broad language r
 refusals are conservative; the same author wrote the held-out questions and the parser.
 A schema-restricted TinyLlama parser is implemented but PENDING, with no performance claim.
 
+**05 Medical RAG.** The notebook loads an HF re-upload with no licence and no source ids; the
+original MedQuAD (CC BY 4.0) and LiveQA-Med judgments support a real external retrieval test.
+Two integrity problems in that data were found and handled: qrels section ids that do not match
+the XML for four sources (81 answers remapped by text) and 168 doubly-judged pairs with
+conflicting labels (both policies reported). Dense retrieval clearly beats BM25 and hybrid is
+best. The notebook was missing imports for its retrieval chain. Answers, grounding and safety are
+unevaluated.
+
+**06 LLM evaluation.** Lead-3 on the full test split matches the literature within ~0.5
+ROUGE; the project's own ROUGE is correct but unstemmed and not `rougeLsum`, so it is not
+comparable to papers (now stated). The notebook's "base" model is FLAN-T5, instruction-tuned and
+likely exposed to CNN/DM; its `summarize()` moved outputs rather than inputs to the GPU.
+
+**07 LoRA / QLoRA.** The notebooks train on 50 rows of a continuously edited, prompts-only
+dataset (empty responses), evaluate on a training row, sample without a seed, and compare a 1B
+Instruct LoRA with an 8B base QLoRA. `peft_job.py` replaces this with a pinned, deduplicated,
+prompt-disjoint split, matched LoRA/QLoRA on one base, exact resume, and held-out NLL with a
+paired CI. Not run on GPU.
 
 **08 Diffusion LoRA.** Nine trainer and inference defects were found by running the real
 scripts on a tiny random SDXL on CPU, including two that would have invalidated any result: the
@@ -184,6 +184,8 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 - Segmentation API suite (`segmentation-api-cpu.yml`): 15 passed.
 - Opt-in, run locally with torch 2.14.1 / diffusers 0.41.0 / peft 0.21.2: `08/tests/` 13 passed
   including the train → resume → infer smoke test; PEFT and FIN-01 CPU smoke runs passed.
+- Project 04 with its own uv lockfile (integration check, 2026-10-25): 129 passed with the
+  pinned datasets present; 128 passed, 1 skipped without them (the frozen-answer check, as in CI).
 - Lint gate: `ruff --select E9,F63,F7,F82` (syntax errors, undefined names) over code and
   notebooks: clean.
 
@@ -200,5 +202,3 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 - [ ] Owner decision on licensed image data for projects 08 and 09
 - [ ] Owner decision on API-based evaluations (02, 04, 05 generation)
 - [ ] Owner review of README wording changes, then approval to merge (not to be merged without it)
-- Project 04 with its own uv lockfile (integration check, 2026-10-25): 129 passed with the
-  pinned datasets present; 128 passed, 1 skipped without them (the frozen-answer check, as in CI).
