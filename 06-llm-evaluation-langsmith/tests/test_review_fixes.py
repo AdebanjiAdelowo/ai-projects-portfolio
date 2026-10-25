@@ -316,3 +316,11 @@ def test_atomic_write_keeps_old_file_when_writing_fails(gen, monkeypatch, tmp_pa
         gen.atomic_write(target, "new")
     assert target.read_text() == "old"
     assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".file.json")] == []
+
+
+def test_resume_without_checkpoint_starts_fresh(gen):
+    """gpu_jobs/run_job.sh always passes --resume, so a first run must not need a checkpoint."""
+    gen.main(gen.base + ["--model", f"m=org/model@{SHA_A}", "--limit", "3", "--resume"])
+    assert gen.calls["batches"] == [2, 1]
+    assert [s["resumed_at"] for s in json.loads(
+        (gen.tmp / "out" / "pred.checkpoints" / "m.config.json").read_text())["sessions"]] == [0]
