@@ -77,11 +77,19 @@ case "$JOB" in
   SUM-06)
     req sum06
     cd "$REPO/06-llm-evaluation-langsmith"
-    n=500; smoke && n=8
-    python scripts/generate_summaries.py --test "$DATA/cnndm_test.parquet" --n "$n" \
-      --model t5_base=t5-base --model flan_t5_base=google/flan-t5-base \
-      --model t5_cnndm=flax-community/t5-base-cnn-dm --output "$RUN_DIR/predictions.jsonl"
-    python scripts/score_predictions.py --input "$RUN_DIR/predictions.jsonl" --output "$RUN_DIR/scores.json" ;;
+    # Frozen 500-article sample and pinned revisions; smoke = its first 8 articles.
+    # --resume starts fresh without a checkpoint and otherwise continues only a run
+    # whose ids, models, revisions, decoding, prompt template and batch size match.
+    # ${limit[@]+...} keeps an empty array safe under set -u on bash < 4.4.
+    ids=results/cnndm_test_sample_seed0_n500.ids.txt
+    limit=(); status=measured; smoke && limit=(--limit 8) && status=smoke_not_evidence
+    python scripts/generate_summaries.py --test "$DATA/cnndm_test.parquet" --ids "$ids" ${limit[@]+"${limit[@]}"} \
+      --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 \
+      --model flan_t5_base=google/flan-t5-base@7bcac572ce56db69c1ea7c8af255c5d7c9672fc2 \
+      --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e \
+      --output "$RUN_DIR/predictions.jsonl" --resume
+    python scripts/score_predictions.py --input "$RUN_DIR/predictions.jsonl" --ids "$ids" ${limit[@]+"${limit[@]}"} \
+      --status "$status" --output "$RUN_DIR/scores.json" ;;
   MED-05)
     req med05
     cd "$REPO/05-medical-rag-assistant"

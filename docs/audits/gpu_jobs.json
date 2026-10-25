@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-10-23",
+  "updated": "2026-10-25",
   "branch": "audit/nine-projects-2026-10",
   "policy": "No job runs automatically. MODE=full requires APPROVED=yes after owner approval of job, platform, dataset and budget. Never train on the owner's laptop.",
   "readiness_levels": {
@@ -168,15 +168,41 @@
           "license": "HF card apache-2.0; article text CNN/Daily Mail copyright, research use"
         }
       ],
-      "evaluation": "stemmed ROUGE-1/2/Lsum with paired difference to Lead-3 (Lead-3 on full test already measured on CPU: 39.91/17.38/36.20)",
+      "evaluation": "stemmed ROUGE-1/2/Lsum (rouge-score) with 95% bootstrap CIs, paired differences to Lead-3 and between models, exact coverage of the frozen ids, truncation/cap/failure counts (Lead-3 on full test already measured on CPU: 39.91/17.38/36.20)",
       "estimated_resources": {
         "gpu": "T4",
         "runtime": "15-30 min for 500 articles x 3 models",
         "status": "estimate"
       },
       "blockers": [
-        "owner approval"
-      ]
+        "owner approval (hosted GPU; or the 500-article local CPU run with cached models)",
+        "host downloads ~990 MB for flan_t5_base"
+      ],
+      "frozen_ids": "06-llm-evaluation-langsmith/results/cnndm_test_sample_seed0_n500.ids.txt (500 ids; smoke = first 8)",
+      "models": [
+        {
+          "name": "t5_base",
+          "id": "t5-base",
+          "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+          "license": "apache-2.0",
+          "note": "original T5; CNN/DM exposure in its multi-task mixture possible"
+        },
+        {
+          "name": "flan_t5_base",
+          "id": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "license": "apache-2.0",
+          "note": "never run here; ~990 MB download on the host; FLAN mixture likely includes CNN/DM"
+        },
+        {
+          "name": "t5_cnndm",
+          "id": "flax-community/t5-base-cnn-dm",
+          "revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+          "license": "apache-2.0",
+          "note": "fine-tuned from t5-base-openwebtext, not t5-base; training split unstated"
+        }
+      ],
+      "readiness_note": "CPU smoke (8 articles, t5_base and t5_cnndm, cached weights) passed on 2026-10-24 with the generator before checkpoint/resume was added; the current code path is covered by fake-backend offline tests only. Reruns of the same RUN_ID resume via validated checkpoints."
     },
     {
       "id": "MED-05",
