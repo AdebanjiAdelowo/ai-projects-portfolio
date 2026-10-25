@@ -1,4 +1,6 @@
-> **2026-10-23 update:** the matched three-seed FIN-01 KD-versus-CE ablation completed. External macro-F1: KD 0.6595, CE 0.6626; paired difference −0.0032 [−0.0233, +0.0169]. No demonstrated KD advantage. See [the results](FIN01_KD_VS_CE_RESULTS_2026-10-22.md).
+> **2026-10-23 update:** the matched three-seed FIN-01 KD-versus-CE ablation completed. External macro-F1: KD 0.6595, CE 0.6626; paired difference −0.0032 [−0.0233, +0.0169]. No demonstrated KD advantage; this is not evidence of equivalence. See [the results](FIN01_KD_VS_CE_RESULTS_2026-10-22.md).
+>
+> **2026-10-25 update (FIN-01 CPU, integrated from `review/project-01`):** the teacher's fp32 CPU predictions agree with the committed T4 predictions on all 453 test and 2,388 external examples. Teacher dynamic int8 was rejected under the validation-only rule fixed beforehand. Student CPU accuracy, quantization and latency are pending (checkpoint download needs approval). Prediction agreement shows behavioural reproduction on the evaluated examples, not identical checkpoint bytes. See [FIN01_CPU_INFERENCE_2026-10-25.md](FIN01_CPU_INFERENCE_2026-10-25.md).
 
 # Nine-project audit: final report (2026-10-20)
 
@@ -17,15 +19,16 @@ and [`gpu_jobs.json`](gpu_jobs.json) (hosted GPU jobs).
   been run, with a baseline and uncertainty. Only the specific claim named is validated.
 - **Production-ready**: none of the nine projects is. They are research prototypes.
 
-One GPU job has run: FIN-01 (smoke, then one approved full run on a Kaggle T4; see
-[FIN01_RESULTS_2026-10-20.md](FIN01_RESULTS_2026-10-20.md)). Every other number marked *measured*
+GPU jobs have run only for FIN-01: a smoke run, one approved full run on a Kaggle T4 (see
+[FIN01_RESULTS_2026-10-20.md](FIN01_RESULTS_2026-10-20.md)) and the approved three-seed KD/CE
+ablation (see [FIN01_KD_VS_CE_RESULTS_2026-10-22.md](FIN01_KD_VS_CE_RESULTS_2026-10-22.md)). Every other number marked *measured*
 was produced on CPU and is reproducible from the committed scripts; everything else is *pending*.
 
 ## Per-project status
 
 | # | Project | Implemented | Tested | Scientifically validated | Production-ready |
 |---|---|---|---|---|---|
-| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set | no |
+| 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job, CPU benchmark with reference verification | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set (not equivalence). Teacher CPU reproduction measured; student CPU accuracy, quantization and latency pending | no |
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set, local-model generator with frozen config, strict reply parser | yes (CI) | **partly**: one local model (Llama 3.2 3B) on the now-inspected held-out set; paid-API pipeline components not evaluated | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
 | 04 | Data analyst agent | yes: non-executing baseline with closed operation schema, rule parser, schema-restricted LLM parser; unsafe agent gated | yes (CI) | **partly, safe baseline only**: frozen dev/held-out tasks; executor 40/40; rule parser 44/45 originally, 43/45 post-review (held-out inspected); TinyLlama pending; LangChain agent not evaluated | no |
@@ -40,7 +43,8 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | Project | Evaluation | Result (95% CI) | Reference point | File |
 |---|---|---|---|---|
 | 01 | `ProsusAI/finbert` on 2,388 independent finance tweets (no exact overlap with training text) | accuracy 0.725 [0.707, 0.742]; macro-F1 0.668 [0.646, 0.689] | README in-domain 97.57% (likely overlapping); always-neutral 0.656 / 0.264 | `01-.../results/results_external_twitter_finbert_v1.json` |
-| 01 | Full KD run, Kaggle T4, student vs teacher (paired) | in-domain 0.982 vs 0.976 (p = 0.58); external 0.730 vs 0.725 accuracy, macro-F1 0.662 vs 0.668 (diff −0.006 [−0.024, +0.013], p = 0.60) | 19.4% smaller, 1.46× faster (batch 32) | `01-.../results/fin01_full_2fbda19/` |
+| 01 | Full KD run, Kaggle T4, student vs teacher (paired) | in-domain 0.982 vs 0.976 (p = 0.58); external 0.730 vs 0.725 accuracy, macro-F1 0.662 vs 0.668 (diff −0.006 [−0.024, +0.013], p = 0.60) | 19.4% smaller, 1.46× faster (batch 32, T4 GPU; CPU latency not measured) | `01-.../results/fin01_full_2fbda19/` |
+| 01 | Teacher `ProsusAI/finbert@4556d13` fp32 on CPU (Apple M3 Pro, torch 2.14.1) vs committed T4 predictions (measured 2026-10-24) | 453/453 test and 2,388/2,388 external predictions agree; dynamic int8 **rejected** on validation (agreement with fp32 0.9725 < 0.98, rule fixed beforehand) | behavioural reproduction on evaluated examples, not a checkpoint byte check | `01-.../results/cpu_2026-10-24/teacher_accuracy.json`; [summary](FIN01_CPU_INFERENCE_2026-10-25.md) |
 | 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook) | `03-.../results/raw_baseline_grouped_cv_v1.json` |
 | 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired) | `05-.../results/liveqa_*_v1_conflict_{max,min}.json` |
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
@@ -55,6 +59,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | Project | What | Why not run | How |
 |---|---|---|---|
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
+| 01 | Student (KD/CE) CPU accuracy with reference verification, dynamic int8, CPU latency | approval to download student weights from Kaggle outputs (~706 MB for `seed42_kd`/`seed42_ce`, ~2.1 GB for six); latency also needs a quiet machine | `scripts/cpu_benchmark.py`; exact commands and resource checks in `01-.../notes/SESSION_2026-10-24_CPU_INFERENCE.md` §5 |
 | 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need OpenAI API | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
 | 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API and a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
 | 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |
@@ -74,6 +79,19 @@ same dropped layers (0, 1, 11), uses a validation split for selection, scores te
 pairs teacher and student on the external set with McNemar and bootstrap CIs.
 `pruning_results.json` stores the number of *dropped* layers under `n_layers_remaining` (notebook
 02 writes `N_DROP`); see ISSUES M10.
+
+*Update 2026-10-24/25 (review/project-01, integrated).* No training was repeated. The completed
+three-seed GPU comparison shows no demonstrated KD advantage over ordinary fine-tuning; it does
+not establish equivalence. A CPU benchmark (`scripts/cpu_benchmark.py`, project `uv.lock`)
+reproduced the teacher's committed T4 predictions on all 453 test and 2,388 external examples.
+Teacher dynamic int8 was rejected on validation under a rule fixed in code before measurement;
+its test and external changes are reported only descriptively. The benchmark refuses to report
+a checkpoint whose fp32 predictions differ from the committed reference, or whose reference is
+missing, empty, partial or misaligned. Prediction agreement verifies behaviour on the evaluated
+examples, not identical checkpoint bytes. The six 2026-10-22 ablation checkpoints have no
+recorded weight hash. `gpu_jobs/kaggle_ablation.py` now hashes `best_student/*.safetensors`
+for future runs. Student CPU accuracy, quantization and latency remain pending.
+Details: [FIN01_CPU_INFERENCE_2026-10-25.md](FIN01_CPU_INFERENCE_2026-10-25.md).
 
 **02 Enterprise NL2SQL.** The read-only guard holds (authoriser, read-only URI, step limit,
 single statement). There was no way to score generated SQL; `execution_eval.py` adds execution
