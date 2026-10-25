@@ -114,6 +114,33 @@ def test_kaggle_opaque_bundle_keeps_verifiable_archive(tmp_path):
         bootstrap.extract_source(metadata, tmp_path / 'other')
 
 
+def test_kaggle_manifest_hashes_checkpoint_weights_but_not_optimizer_state(tmp_path):
+    import hashlib
+    spec = importlib.util.spec_from_file_location('kaggle_fin01', ROOT.parent / 'gpu_jobs/kaggle_ablation.py')
+    bootstrap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bootstrap)
+    meta, out = tmp_path / 'ablation_meta', tmp_path / 'ablation_results'
+    files = {meta / 'protocol.json': b'{}', out / 'seed42_kd/fin01_report.json': b'{"a": 1}',
+             out / 'seed42_kd/best_student/config.json': b'{"layers": 9}',
+             out / 'seed42_kd/best_student/model.safetensors': b'kd weights',
+             out / 'seed42_ce/best_student/model.safetensors': b'ce weights',
+             out / 'seed42_kd/last_epoch.pt': b'optimizer state',
+             out / 'seed42_kd/scratch/model.safetensors': b'not a selected checkpoint',
+             out / 'seed42_kd/test_predictions.csv': b'id,text\n'}
+    for path, data in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    manifest = bootstrap.artifact_manifest(tmp_path, meta, out)
+    assert set(manifest) == {'ablation_meta/protocol.json', 'ablation_results/seed42_kd/fin01_report.json',
+                             'ablation_results/seed42_kd/best_student/config.json',
+                             'ablation_results/seed42_kd/best_student/model.safetensors',
+                             'ablation_results/seed42_ce/best_student/model.safetensors'}
+    for key, entry in manifest.items():
+        data = files[tmp_path / key]
+        assert entry == {'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
+    assert bootstrap.artifact_manifest(tmp_path, meta, out) == manifest  # deterministic
+
+
 def test_committed_ablation_can_be_reproduced_without_source_text():
     import gzip
     import hashlib

@@ -33,6 +33,17 @@ def digest(path):
     return h.hexdigest()
 
 
+def artifact_manifest(work=WORK, meta=META, out=OUT):
+    """SHA-256 and size of JSON artifacts and selected checkpoint weights, keyed relative to work.
+
+    best_student/*.safetensors are hashed so retrieved checkpoints can be checked byte for
+    byte; optimizer state (last_epoch.pt) is not needed for inference and is left out.
+    """
+    paths = [*meta.glob('*.json'), *out.rglob('*.json'), *out.rglob('best_student/*.safetensors')]
+    return {str(p.relative_to(work)): {'sha256': digest(p), 'bytes': p.stat().st_size}
+            for p in sorted(set(paths)) if p.is_file()}
+
+
 def extract_source(metadata_path, repo):
     source = json.loads(metadata_path.read_text())
     name = source.get('archive_name', 'source.bundle')
@@ -107,9 +118,7 @@ def main():
                    'source': source, 'budget_seconds': KERNEL_TIMEOUT_SECONDS,
                    'status': 'complete' if code == 0 else 'failed_or_incomplete'}
         (META / 'execution.json').write_text(json.dumps(summary, indent=2))
-        artifacts = {str(p.relative_to(WORK)): {'sha256': digest(p), 'bytes': p.stat().st_size}
-                     for p in [*META.glob('*.json'), *OUT.rglob('*.json')] if p.is_file()}
-        (META / 'artifact_manifest.json').write_text(json.dumps(artifacts, indent=2))
+        (META / 'artifact_manifest.json').write_text(json.dumps(artifact_manifest(), indent=2))
         print(json.dumps(summary, indent=2), flush=True)
         print((META / 'experiment.log').read_text()[-5000:], flush=True)
     return code
