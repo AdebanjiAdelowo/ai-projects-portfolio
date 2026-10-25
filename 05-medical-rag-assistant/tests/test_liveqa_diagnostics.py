@@ -68,3 +68,15 @@ def test_condensed_and_duplicate_credit_ndcg():
     assert diag.first_correct_rank(ranking, grades) == 4
     assert diag.first_correct_rank(ranking, extended) == 2
     assert diag.bucket(None) == ">1000" and diag.bucket(1) == "1" and diag.bucket(7) == "2-10"
+
+
+def test_rerank_reorders_head_only_and_is_deterministic():
+    rr = _load("rerank_liveqa_eval")
+    texts = {"a": "x", "b": "xx", "c": "xxx", "d": "xxxx"}
+
+    def scorer(query, batch):  # longer text scores higher; "b" and "c" tie on purpose
+        return [len(t) if t != "xxx" else 2 for t in batch]
+
+    assert rr.rerank("q", ["a", "b", "c", "d"], texts.get, scorer, depth=3) == ["b", "c", "a", "d"]
+    assert rr.rerank("q", [], texts.get, scorer) == []
+    assert rr.RERANK_DEPTH == 50 and rr.RERANKER_REVISION.startswith("233902d")

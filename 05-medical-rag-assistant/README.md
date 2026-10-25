@@ -145,10 +145,55 @@ over the same questions (95% bootstrap CI); `max` policy, `min` gives the same c
 | Open, NLM summary | Hybrid RRF | 39 | 0.638 [0.534, 0.744] | 0.751 | +0.204 [+0.115, +0.297] |
 | Pool re-ranking, original question | Dense (MiniLM) | 78 | 0.811 [0.765, 0.852] | 0.850 | +0.267 [+0.207, +0.328] |
 
-So a small general-purpose encoder already beats lexical retrieval on consumer health questions,
-and the hybrid is best in the open setting. This is still retrieval only, on 39 open-protocol
-questions; the notebook's OpenAI `text-embedding-ada-002` retriever and the LLM answers are not
-evaluated. Corpus embedding took 141 s on CPU.
+So a small general-purpose encoder already beats lexical retrieval on consumer health questions.
+The hybrid has the highest mean in the open setting, but its paired gain over dense retrieval alone
+is +0.066 [-0.017, +0.154] (max policy), so it is not established over dense on 39 questions; dense
+and BM25 are also indistinguishable with the NLM summary query (+0.036 [-0.037, +0.112]). All paired
+differences are regenerated from the saved per-query scores by `scripts/paired_differences.py`
+(`results/liveqa_paired_differences_v1_conflict_{max,min}.json`). This is still retrieval only; the
+notebook's OpenAI `text-embedding-ada-002` retriever and the LLM answers are not evaluated. Corpus
+embedding took 141 s on CPU.
+
+**How incomplete judgments affect the open protocol** (`scripts/liveqa_diagnostics.py`,
+`results/liveqa_diagnostics_v1_conflict_max.json`). Only 13.6% (BM25), 17.4% (dense) and 20.8%
+(hybrid) of the top 10 answers for the original question carry any judgment, and unjudged answers
+count as wrong, so the open-protocol scores are lower bounds. Removing unjudged answers before
+cutting at 10 (condensed nDCG@10) gives BM25 0.788 [0.702, 0.862], dense 0.847 [0.764, 0.917] and
+hybrid 0.861 [0.794, 0.918]: the same order of means, with the true values somewhere between the two
+views. Crediting unjudged exact-text duplicates of judged answers changes nDCG@10 by less than 0.015.
+About 42% of the judged-correct answers (question plus answer text) are longer than MiniLM's 256-token window. The NLM summaries
+are close paraphrases of MedQuAD's templated questions (13 of 104 with token Jaccard of at least
+0.5; the original questions have none), so the summary rows describe an expert-rewritten query.
+For the 10 open-protocol questions where the hybrid has no correct answer in the top 10, the gap is usually on the query side:
+abbreviations (VDRL for syphilis, DVT), misspellings and vague requests.
+
+**Corpus versions.** Seven CancerGov files share the document id `0000013_2`, so keying answers by
+the qrels-style id dropped 34 of the 16,407 open-subset answers (none of them judged). Corpus v2
+keeps them; the scripts default to v2 and `--corpus-version v1` reproduces the files above exactly.
+With v2, question-and-answer BM25 results are unchanged and answer-only rows move by at most 0.003
+(`results/liveqa_bm25_v2_conflict_{max,min}.json`).
+
+**Development experiments (MedQuAD questions only).** `scripts/medquad_dev_eval.py` chooses
+retrieval settings without issuing any LiveQA query. Queries are MedQuAD questions; an answer is
+relevant when it shares the query's focus and question type; groups with any LiveQA judgment or a
+LiveQA test focus are excluded; the rest are split by group into a selection half and a confirmation
+half (400 queries each, answer-only index). nDCG@10 on the confirmation half
+(`results/medquad_dev_{select,confirm}_v1.json`):
+
+| Retriever | nDCG@10 | Recall@10 |
+|---|---|---|
+| BM25 (k1 1.5, b 0.75) | 0.545 [0.512, 0.578] | 0.793 |
+| Dense MiniLM, 256-token truncation | 0.655 [0.619, 0.688] | 0.841 |
+| Dense MiniLM, max over 256-token passages | 0.658 [0.623, 0.692] | 0.853 |
+| Hybrid RRF (k 60) | 0.658 [0.624, 0.692] | 0.862 |
+| Hybrid RRF, cross-encoder re-ranking of the top 50 | 0.768 [0.737, 0.798] | 0.885 |
+
+Re-ranking adds +0.110 [+0.083, +0.135] over the hybrid (selection half: +0.124). BM25 parameters
+(16 settings, 0.540 to 0.550) and passage splitting gave no gain, so they stay fixed. The re-ranker is
+`cross-encoder/ms-marco-MiniLM-L6-v2` (Apache-2.0, revision `233902d`, trained on MS MARCO). These
+templated questions are easier than consumer questions and the equal-weight hybrid ranks slightly
+below dense alone on them, so the development gain is not a LiveQA estimate. The frozen configuration
+is in `scripts/rerank_liveqa_eval.py` and has not been run on LiveQA.
 
 Reproduce (about 10 s per policy):
 
@@ -158,10 +203,10 @@ git clone --depth 1 https://github.com/abachaa/LiveQA_MedicalTask_TREC2017 ../da
 unzip ../data/MedQuAD/QA-TestSet-LiveQA-Med-Qrels-2479-Answers.zip -d ../data/liveqa_qrels
 python scripts/run_liveqa_eval.py --medquad ../data/MedQuAD \
   --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
-  --conflict-policy max --output results/liveqa_bm25_v1_conflict_max.json
+  --conflict-policy max --corpus-version v1 --output results/liveqa_bm25_v1_conflict_max.json
 python scripts/dense_liveqa_eval.py --medquad ../data/MedQuAD \
   --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
-  --conflict-policy max --output results/liveqa_dense_minilm_v1_conflict_max.json   # ~3 min on CPU
+  --conflict-policy max --corpus-version v1 --output results/liveqa_dense_minilm_v1_conflict_max.json   # ~3 min on CPU
 ```
 
 **Limitations:** This measures retrieval only, not answer correctness,
