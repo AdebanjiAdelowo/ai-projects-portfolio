@@ -27,6 +27,20 @@ TINY_SDXL_TOKENIZER_DIR=<dir with vocab.json, merges.txt> ACCELERATE_USE_CPU=tru
   python -m pytest 08-diffusion-lora-product-images/tests/test_train_smoke.py
 ```
 
+## Project 06: offline checks and the pending model comparison
+
+Project 06 uses its own uv lockfile (`06-llm-evaluation-langsmith/uv.lock`). `D` is the pinned
+CNN/DM 3.0.0 snapshot (`abisee/cnn_dailymail@96df5e6`); outputs go to a fresh `OUT=$(mktemp -d)`
+and are compared with the committed files.
+
+| Check | Command | Inputs |
+|---|---|---|
+| 06 project tests (project uv lockfile; no model, network or GPU) | `cd 06-llm-evaluation-langsmith && uv sync --frozen && uv run --frozen pytest -q tests` | committed (synthetic data) |
+| 06 split overlap, full test and frozen sample | `cd 06-llm-evaluation-langsmith && uv run --frozen python scripts/cnndm_split_overlap.py --test $D/test-00000-of-00001.parquet --validation $D/validation-00000-of-00001.parquet --train $D/train-0000{0,1,2}-of-00003.parquet --sample-ids results/cnndm_test_sample_seed0_n500.ids.txt --output "$OUT/cnndm_split_overlap_v2.json"` (compare with `results/`) | test, validation and train parquet at `96df5e6` (train ~772 MB; download needs approval if not cached) |
+| 06 model comparison (**PENDING approval**; inference) | generation, resume and scoring commands with pinned revisions, frozen `--ids`, `--local-files-only`, 4 CPU threads, plus required disk/memory checks: `06-llm-evaluation-langsmith/SESSION_NOTES.md`, section "PENDING runs" | cached `t5-base@a9723ea`, `flax-community/t5-base-cnn-dm@ca9588f`; FLAN-T5 needs a download |
+
+The eight-article CPU smoke results in the session notes are not evidence.
+
 ## Measured results
 
 | Result | Command | Inputs |

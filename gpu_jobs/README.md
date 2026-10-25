@@ -46,7 +46,9 @@ a mismatch stops the job. Inputs and weights are never committed.
 Each run writes to `<root>/<JOB_ID>/<RUN_ID>`. To resume after a disconnect, rerun with the same
 `RUN_ID`: PEFT-07 resumes from its latest `checkpoint-N` (bit-exact on the CPU smoke test),
 DIFF-08 from `resume_from_checkpoint: latest` (bit-exact on CPU), FIN-01 from `last_epoch.pt`.
-SUM-06 and MED-05 are inference only and simply rerun.
+SUM-06 resumes from validated per-model checkpoints (the launcher always passes `--resume`;
+changed ids, models, revisions, decoding, prompt template or batch size are refused). MED-05 is
+inference only and simply reruns.
 
 ## Jobs
 
@@ -59,7 +61,7 @@ smoke run's `peak_vram_gb`, runtimes and disk use.
 | PEFT-07A | LoRA on `meta-llama/Llama-3.2-1B-Instruct`, held-out NLL | yes (tiny random Llama) | T4/L4; fp32 base on T4 (~5 GB weights); ~20-40 min for 300 steps | gated model access; approval |
 | PEFT-07B | QLoRA (4-bit NF4) on the same base | code path only (bitsandbytes needs CUDA) | T4/L4; ~20-40 min | bitsandbytes on host; approval |
 | PEFT-07C | 07A and 07B with identical data, steps, seed | as above | sum of the two | as above |
-| SUM-06 | T5-base, FLAN-T5-base, T5-CNN/DM on a frozen 500-article test sample | yes (3 articles) | T4; ~15-30 min | approval |
+| SUM-06 | T5-base, FLAN-T5-base, T5-CNN/DM (pinned) on the frozen 500-article test sample | yes: 8 articles with the two cached T5 models, before checkpointing was added (smoke only); FLAN-T5 never run; launcher dry-validated with stubs | T4; ~15-30 min | approval; ~990 MB FLAN-T5 download on the host |
 | MED-05 | larger dense encoders on LiveQA-Med (MiniLM already measured on CPU) | yes (full MiniLM run on CPU) | optional; T4 | choose encoder; approval |
 | DIFF-08 | SDXL LoRA, product-disjoint, validation-loss checkpointing | yes (tiny random SDXL) | 24 GB recommended (L4/A10G/A100) at 1024 px; 512-768 px on 16 GB; hours | licensed product images; approval |
 | SEG-09A/B | real-image segmentation benchmark / fine-tuning | no | T4 | no licensed, labelled product-mask set approved |
