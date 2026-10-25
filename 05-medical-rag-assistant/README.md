@@ -208,19 +208,28 @@ failed LiveQA questions had been inspected, and keeping equal-weight fusion was 
 LiveQA hybrid-versus-dense direction, so a LiveQA run of this configuration would not be a blind
 test. The configuration is fixed in `scripts/rerank_liveqa_eval.py` and has not been run on LiveQA.
 
-Reproduce (about 10 s per policy):
+Reproduce (about 10 s per policy for BM25). `run_liveqa_eval.py` and `dense_liveqa_eval.py`
+overwrite whatever `--output` names, so always write to a fresh directory outside `results/` and
+compare against the committed files; never point them at `results/`.
 
 ```bash
-git clone --depth 1 https://github.com/abachaa/MedQuAD ../data/MedQuAD
-git clone --depth 1 https://github.com/abachaa/LiveQA_MedicalTask_TREC2017 ../data/LiveQA_MedicalTask_TREC2017
+git clone https://github.com/abachaa/MedQuAD ../data/MedQuAD
+git -C ../data/MedQuAD checkout 577bd37b96c02d1833b2c9eed2de9f96964e96cb
+git clone https://github.com/abachaa/LiveQA_MedicalTask_TREC2017 ../data/LiveQA_MedicalTask_TREC2017
+git -C ../data/LiveQA_MedicalTask_TREC2017 checkout 725a2d914e9794afbb897ac2006e3b0c6a7834c4
 unzip ../data/MedQuAD/QA-TestSet-LiveQA-Med-Qrels-2479-Answers.zip -d ../data/liveqa_qrels
-python scripts/run_liveqa_eval.py --medquad ../data/MedQuAD \
+OUT=$(mktemp -d)   # fresh, untracked
+uv run --locked python scripts/run_liveqa_eval.py --medquad ../data/MedQuAD \
   --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
-  --conflict-policy max --corpus-version v1 --output results/liveqa_bm25_v1_conflict_max.json
-python scripts/dense_liveqa_eval.py --medquad ../data/MedQuAD \
+  --conflict-policy max --corpus-version v1 --output "$OUT/liveqa_bm25_v1_conflict_max.json"
+uv run --locked --group dense python scripts/dense_liveqa_eval.py --medquad ../data/MedQuAD \
   --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
-  --conflict-policy max --corpus-version v1 --output results/liveqa_dense_minilm_v1_conflict_max.json   # ~3 min on CPU
+  --conflict-policy max --corpus-version v1 \
+  --output "$OUT/liveqa_dense_minilm_v1_conflict_max.json"   # ~3 min on an idle CPU
 ```
+
+Repeat with `--conflict-policy min` for the strict-label files. Rankings, counts and intervals match
+the committed files; floating-point values agree to about 1e-15.
 
 **Limitations:** This measures retrieval only, not answer correctness,
 medical safety, clinical validity, or abstention quality. This research
