@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from retrieval_baseline import BM25, bootstrap_ci, tokenize  # noqa: E402
 from run_liveqa_eval import (K, MIN_GRADE, QRELS_NAME, QUESTIONS_XML, build_benchmark,  # noqa: E402
-                             doc_text, squash)
+                             doc_text)
 from eval_artifacts import (cache_fingerprint, check_cache_path, check_output, load_cache,  # noqa: E402
                             save_cache, write_json_exclusive)
 
