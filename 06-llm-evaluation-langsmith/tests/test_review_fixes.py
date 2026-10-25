@@ -10,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SHA_A, SHA_B = "a" * 40, "b" * 40
 
 
+@pytest.fixture(autouse=True)
+def parquet_without_engine(monkeypatch):
+    """CI installs pandas without pyarrow: store synthetic frames as pickles behind read_parquet."""
+    def read(path, columns=None, **_):
+        frame = pd.read_pickle(path)
+        return frame[columns] if columns else frame
+    monkeypatch.setattr(pd, "read_parquet", read)
+
+
 def _script(name):
     spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
@@ -25,10 +34,10 @@ def overlap_files(tmp_path):
     pd.DataFrame({"id": ["t1", "t2", "t3", "t4", "t5"],
                   "article": ["Exact copy here.", long + " test ending", "Story three.",
                               "Story four.", "Unique story."],
-                  "highlights": ["h1", "h2", "h3", "Shared summary.", "h5"]}).to_parquet(tmp_path / "test.parquet")
+                  "highlights": ["h1", "h2", "h3", "Shared summary.", "h5"]}).to_pickle(tmp_path / "test.parquet")
     pd.DataFrame({"id": ["r1", "r2", "t3", "r4"],
                   "article": ["exact COPY here", long + " train ending", "Other text.", "Different."],
-                  "highlights": ["x1", "x2", "x3", "shared summary"]}).to_parquet(tmp_path / "train.parquet")
+                  "highlights": ["x1", "x2", "x3", "shared summary"]}).to_pickle(tmp_path / "train.parquet")
     return tmp_path
 
 
@@ -121,7 +130,7 @@ def gen(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "load_backend", fake_backend)
     ids = [f"id{i}" for i in range(7)]
     pd.DataFrame({"id": ids, "article": [f"Story s{i}. More." for i in range(7)],
-                  "highlights": [f"Ref {i}." for i in range(7)]}).to_parquet(tmp_path / "test.parquet")
+                  "highlights": [f"Ref {i}." for i in range(7)]}).to_pickle(tmp_path / "test.parquet")
     (tmp_path / "ids.txt").write_text("\n".join(reversed(ids)) + "\n")
     module.calls = calls
     module.base = ["--test", str(tmp_path / "test.parquet"), "--ids", str(tmp_path / "ids.txt"),
