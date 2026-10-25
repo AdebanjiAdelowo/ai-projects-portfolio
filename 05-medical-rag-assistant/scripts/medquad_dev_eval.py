@@ -37,6 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from retrieval_baseline import BM25, bootstrap_ci, evaluate, paired_bootstrap_ci, tokenize  # noqa: E402
 from run_liveqa_eval import (QRELS_NAME, QUESTIONS_XML, load_medquad, load_pool_answers,  # noqa: E402
                              load_qrels, ANSWERS_NAME, consistent)
+from eval_artifacts import (cache_fingerprint, check_cache_path, check_output, load_cache,  # noqa: E402
+                            save_cache, write_json_exclusive)
 
 K = 10
 QUERIES_PER_SPLIT = 400
@@ -153,30 +155,30 @@ def chunk_texts(tokenizer, text, max_length, stride):
 
 
 def dense_doc_vectors(docs, args, chunked):
-    import torch
     from dense_liveqa_eval import embed, load_encoder
     doc_ids = list(docs)
     tag = f"{args.model_revision[:7]}_{args.max_length}_{'maxp' if chunked else 'trunc'}_answer_only"
     cache = args.cache_dir / f"medquad_v2_{tag}.pt" if args.cache_dir else None
-    if cache and cache.exists():
-        payload = torch.load(cache)
-        if payload["doc_ids"] == doc_ids:
-            return payload["vectors"], payload["owners"], 0.0
     started = time.time()
     if chunked:
+        stride = args.max_length // 2
         tokenizer = load_encoder(args.model, args.model_revision)[0]
         texts, owners = [], []
         for n, d in enumerate(doc_ids):
-            for chunk in chunk_texts(tokenizer, docs[d]["answer"], args.max_length, args.max_length // 2):
+            for chunk in chunk_texts(tokenizer, docs[d]["answer"], args.max_length, stride):
                 texts.append(chunk)
                 owners.append(n)
+        chunking = {"method": "maxp", "window_tokens": args.max_length - 2, "stride_tokens": stride}
     else:
-        texts, owners = [docs[d]["answer"] for d in doc_ids], list(range(len(doc_ids)))
+        texts, owners, chunking = [docs[d]["answer"] for d in doc_ids], list(range(len(doc_ids))), None
+    expected = cache_fingerprint(doc_ids, texts, args.model, args.model_revision, args.max_length,
+                                 "answer", chunking=chunking, owners=owners)
+    if cache and cache.exists():
+        return load_cache(cache, expected), owners, 0.0  # raises CacheMismatch before any scoring
     vectors, _ = embed(texts, args.model, args.model_revision, 64, args.max_length)
     seconds = time.time() - started
     if cache:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"doc_ids": doc_ids, "vectors": vectors, "owners": owners}, cache)
+        save_cache(cache, vectors, expected)
     return vectors, owners, seconds
 
 
@@ -238,6 +240,9 @@ def main(argv=None):
     nested = qrels_dir / "QA-TestSet-LiveQA-Med-Qrels-2479-Answers"
     if not (qrels_dir / QRELS_NAME).exists() and (nested / QRELS_NAME).exists():
         qrels_dir = nested
+    inputs = (args.medquad, args.liveqa, args.qrels_dir, qrels_dir)
+    check_output(args.output, inputs=inputs)
+    check_cache_path(args.cache_dir, inputs=inputs)
 
     docs = load_medquad(args.medquad, "v2")
     split_queries, stats = build_dev(docs, args.liveqa, qrels_dir)
@@ -287,8 +292,7 @@ def main(argv=None):
         if name != "bm25_k1_1.5_b_0.75":
             report["paired_vs_baseline"][name] = paired_bootstrap_ci(
                 result["per_query"], base, "ndcg_at_k", args.bootstrap)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_json_exclusive(args.output, report)
     print(json.dumps({"dev": stats, **{n: {"ndcg@10": round(r["mean_ndcg_at_k"], 3),
                                           "recall@10": round(r["mean_recall_at_k"], 3),
                                           "ci": [round(x, 3) for x in r["bootstrap_95ci"]["ndcg_at_k"]]}

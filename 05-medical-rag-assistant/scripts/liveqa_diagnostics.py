@@ -33,6 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from retrieval_baseline import BM25, bootstrap_ci, tokenize  # noqa: E402
 from run_liveqa_eval import (K, MIN_GRADE, QRELS_NAME, QUESTIONS_XML, build_benchmark,  # noqa: E402
                              doc_text, squash)
+from eval_artifacts import (cache_fingerprint, check_cache_path, check_output, load_cache,  # noqa: E402
+                            save_cache, write_json_exclusive)
 
 DEPTH = 1000
 RANK_BUCKETS = ((1, 1), (2, 10), (11, 100), (101, 1000))
@@ -145,17 +147,15 @@ def dense_rankings(args, bench, doc_ids):
     from dense_liveqa_eval import embed, rrf  # noqa: F401  (rrf re-exported for callers)
     docs, questions, open_q = bench["docs"], bench["questions"], bench["open_questions"]
     texts = [doc_text(docs[d]["question"], docs[d]["answer"], "question_and_answer") for d in doc_ids]
+    expected = cache_fingerprint(doc_ids, texts, args.model, args.model_revision, args.max_length,
+                                 "question_and_answer")
     cache = args.embedding_cache
     if cache and cache.exists():
-        payload = torch.load(cache)
-        if payload["doc_ids"] != doc_ids or payload["revision"] != args.model_revision:
-            raise ValueError(f"{cache} was built for a different corpus or model revision")
-        doc_vectors = payload["vectors"]
+        doc_vectors = load_cache(cache, expected)  # raises CacheMismatch before any scoring
     else:
         doc_vectors, _ = embed(texts, args.model, args.model_revision, 64, args.max_length)
         if cache:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"doc_ids": doc_ids, "revision": args.model_revision, "vectors": doc_vectors}, cache)
+            save_cache(cache, doc_vectors, expected)
     out = {}
     for variant in ("original", "summary"):
         qids = list(open_q)
@@ -199,6 +199,9 @@ def main(argv=None):
     nested = qrels_dir / "QA-TestSet-LiveQA-Med-Qrels-2479-Answers"
     if not (qrels_dir / QRELS_NAME).exists() and (nested / QRELS_NAME).exists():
         qrels_dir = nested
+    inputs = (args.medquad, args.liveqa, args.qrels_dir, qrels_dir)
+    check_output(args.output, inputs=inputs, caches=(args.embedding_cache,))
+    check_cache_path(args.embedding_cache, inputs=inputs)
 
     bench = build_benchmark(args.medquad, args.liveqa, qrels_dir, args.conflict_policy,
                             args.corpus_version)
@@ -224,8 +227,7 @@ def main(argv=None):
     for (name, variant), ranks in rankings.items():
         report["open"][f"{name}__{variant}_query"] = diagnose(ranks, open_q, docs, types, args.bootstrap)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_json_exclusive(args.output, report)
     print(json.dumps({"near_duplicates": report["near_duplicate_questions_vs_medquad"],
                       "truncation": report.get("dense_truncation"),
                       **{n: {k: (round(v, 3) if isinstance(v, float) else v) for k, v in r.items()

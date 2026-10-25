@@ -1,9 +1,14 @@
 """Frozen candidate: hybrid retrieval + cross-encoder re-ranking on LiveQA-Med (MED-05, v3).
 
-Every setting below was fixed on the MedQuAD development split
-(scripts/medquad_dev_eval.py, results/medquad_dev_{select,confirm}_v1.json)
-before this script touched LiveQA questions. Do not change them after looking
-at LiveQA results; a changed setting needs a new dev selection and a new version.
+Settings were chosen on the MedQuAD development split (scripts/medquad_dev_eval.py,
+results/medquad_dev_{select,confirm}_v1.json) and this script has not been run on
+LiveQA. It is not a blind pre-registration: the earlier LiveQA BM25, dense and
+hybrid results, the pool-coverage diagnostics and a reading of failed LiveQA
+questions were all inspected before the candidates were chosen, and keeping
+equal-weight fusion (rather than the dev-preferred dense weight 2) was justified
+partly by the LiveQA hybrid-versus-dense direction. Report results with that
+history. Do not change settings after seeing LiveQA output; a change needs a new
+dev selection and a new version.
 
   first stage   BM25 (k1=1.5, b=0.75) + all-MiniLM-L6-v2 (mean pooling, 256 tokens)
                 over question + answer text, fused by RRF (k=60, equal weights)
@@ -15,6 +20,11 @@ at LiveQA results; a changed setting needs a new dev selection and a new version
   python scripts/rerank_liveqa_eval.py --medquad ../data/MedQuAD \
       --liveqa ../data/LiveQA_MedicalTask_TREC2017 --qrels-dir ../data/liveqa_qrels \
       --conflict-policy max --output results/liveqa_rerank_v3_conflict_max.json
+
+The output must be a new file outside every input directory and different from the
+embedding cache; existing results are never overwritten. A cache is reused only if
+its recorded texts, ids, model, revision, pooling, max length and tokenizer library
+match this run and its vectors are finite unit rows of the recorded shape.
 """
 import argparse
 import json
@@ -27,11 +37,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from retrieval_baseline import BM25, paired_bootstrap_ci  # noqa: E402
 from run_liveqa_eval import K, MIN_GRADE, QRELS_NAME, build_benchmark, doc_text, with_ci  # noqa: E402
 from dense_liveqa_eval import rrf, score_rankings  # noqa: E402
+from eval_artifacts import (cache_fingerprint, check_cache_path, check_output, load_cache,  # noqa: E402
+                            save_cache, write_json_exclusive)
 
 RERANK_DEPTH = 50
 RERANK_MAX_LENGTH = 512
 RERANKER = "cross-encoder/ms-marco-MiniLM-L6-v2"
 RERANKER_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+MAX_LENGTH = 256
 
 
 def rerank(query, ranking, answer_text, scorer, depth=RERANK_DEPTH):
@@ -58,6 +71,26 @@ def cross_encoder_scorer(model_id=RERANKER, revision=RERANKER_REVISION):
     return score
 
 
+def resolve_qrels_dir(qrels_dir):
+    nested = qrels_dir / "QA-TestSet-LiveQA-Med-Qrels-2479-Answers"
+    if not (qrels_dir / QRELS_NAME).exists() and (nested / QRELS_NAME).exists():
+        return nested
+    return qrels_dir
+
+
+def corpus_vectors(doc_ids, texts, args, embed):
+    """Validated cached vectors, or fresh ones saved to a new cache file."""
+    expected = cache_fingerprint(doc_ids, texts, args.model, args.model_revision, MAX_LENGTH,
+                                 "question_and_answer")
+    cache = args.embedding_cache
+    if cache and cache.exists():
+        return load_cache(cache, expected)  # raises CacheMismatch before any scoring
+    vectors, _ = embed(texts, args.model, args.model_revision, 64, MAX_LENGTH)
+    if cache:
+        save_cache(cache, vectors, expected)
+    return vectors
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -72,10 +105,11 @@ def main(argv=None):
     parser.add_argument("--bootstrap", type=int, default=2000)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    qrels_dir = args.qrels_dir
-    nested = qrels_dir / "QA-TestSet-LiveQA-Med-Qrels-2479-Answers"
-    if not (qrels_dir / QRELS_NAME).exists() and (nested / QRELS_NAME).exists():
-        qrels_dir = nested
+    qrels_dir = resolve_qrels_dir(args.qrels_dir)
+    # Destination checks come first, before torch, data or any model is loaded.
+    inputs = (args.medquad, args.liveqa, args.qrels_dir, qrels_dir)
+    check_output(args.output, inputs=inputs, caches=(args.embedding_cache,))
+    check_cache_path(args.embedding_cache, inputs=inputs)
 
     import torch
     from dense_liveqa_eval import embed
@@ -83,24 +117,16 @@ def main(argv=None):
     docs, questions, open_q, pool = bench["docs"], bench["questions"], bench["open_questions"], bench["pool_answers"]
     doc_ids = list(docs)
     texts = [doc_text(docs[d]["question"], docs[d]["answer"], "question_and_answer") for d in doc_ids]
-    cache = args.embedding_cache
-    if cache and cache.exists():
-        payload = torch.load(cache)
-        if payload["doc_ids"] != doc_ids or payload["revision"] != args.model_revision:
-            raise ValueError(f"{cache} was built for a different corpus or model revision")
-        doc_vectors = payload["vectors"]
-    else:
-        doc_vectors, _ = embed(texts, args.model, args.model_revision, 64, 256)
-        if cache:
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"doc_ids": doc_ids, "revision": args.model_revision, "vectors": doc_vectors}, cache)
+    doc_vectors = corpus_vectors(doc_ids, texts, args, embed)
     bm25 = BM25([{"id": d, "text": t} for d, t in zip(doc_ids, texts)])
     scorer = cross_encoder_scorer()
-    report = {"status": "measured", "version": "v3 (frozen on MedQuAD dev, corpus v2)", "k": K,
+    report = {"status": "measured", "version": "v3, corpus v2",
+              "selection": ("chosen on MedQuAD dev; earlier LiveQA BM25/dense/hybrid results and "
+                            "failure cases had been inspected; not a blind pre-registration"), "k": K,
               "min_grade_correct": MIN_GRADE,
               "first_stage": {"bm25": {"k1": 1.5, "b": 0.75},
                               "encoder": {"model": args.model, "revision": args.model_revision,
-                                          "max_length": 256},
+                                          "max_length": MAX_LENGTH},
                               "fusion": {"method": "reciprocal_rank_fusion", "k": 60, "weights": [1, 1]}},
               "reranker": {"model": RERANKER, "revision": RERANKER_REVISION, "depth": RERANK_DEPTH,
                            "max_length": RERANK_MAX_LENGTH, "document_text": "answer"},
@@ -108,7 +134,7 @@ def main(argv=None):
     started = time.time()
     for variant in ("original", "summary"):
         qids = list(open_q)
-        query_vectors, _ = embed([questions[q][variant] for q in qids], args.model, args.model_revision, 64, 256)
+        query_vectors, _ = embed([questions[q][variant] for q in qids], args.model, args.model_revision, 64, MAX_LENGTH)
         similarity = query_vectors @ doc_vectors.T
         hybrid, reranked = {}, {}
         for n, q in enumerate(qids):
@@ -131,8 +157,7 @@ def main(argv=None):
             score_rankings(pool_rankings, questions, pool_q), args.bootstrap)
     report["seconds"] = round(time.time() - started, 1)
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_json_exclusive(args.output, report)
     print(json.dumps({f"{p}/{n}": {"n": r["n"], "ndcg@10": round(r["mean_ndcg_at_k"], 3),
                                    "ci": [round(x, 3) for x in r["bootstrap_95ci"]["ndcg_at_k"]]}
                       for p in ("open", "pool") for n, r in report[p].items()}, indent=1))
