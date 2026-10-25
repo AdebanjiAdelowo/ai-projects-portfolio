@@ -26,7 +26,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | # | Project | Implemented | Tested | Scientifically validated | Production-ready |
 |---|---|---|---|---|---|
 | 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set | no |
-| 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set | yes (CI) | **no**: no model predictions scored (needs API) | no |
+| 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set, local-model generator with frozen config, strict reply parser | yes (CI) | **partly**: one local model (Llama 3.2 3B) on the now-inspected held-out set; paid-API pipeline components not evaluated | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
 | 04 | Data analyst agent | yes: non-executing baseline; unsafe agent gated | yes (CI) | **no**: no frozen task set; agent not evaluated | no |
 | 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med | yes (CI) | **yes, for retrieval only** (external, graded judgments) | no; not a medical device |
@@ -46,13 +46,14 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
 | 06 | Lead-3, CNN/DailyMail test (n=11,490), stemmed `rouge-score` | R-1 39.91 [39.69, 40.12], R-2 17.38, R-Lsum 36.20 | See et al. (2017): 40.34 / 17.70 / 36.57 | `06-.../results/cnndm_lead3_test_v1.json` |
 | 06 | Project ROUGE implementation vs `rouge-score` (no stemming) | mean per-article abs. difference 0.00004 | — | same |
+| 02 | Local Llama 3.2 3B Instruct (Q4_K_M, Ollama, CPU, greedy), full schema with 3 sample rows, `chinook_heldout_v1` (single run, config frozen on a separate dev set first; measured 2026-10-24) | execution accuracy 9/20 [0.26, 0.66]; explicit declines 4/5 [0.38, 0.96]; 1 refusal failure (u01: a read-only query ran instead of a decline); 0 mutations | the read-only guard prevents mutation; it does not make answers correct | `02-.../results/heldout_score_v1.json`; [handoff](../../02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md)
 
 ## Pending results (not run)
 
 | Project | What | Why not run | How |
 |---|---|---|---|
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
-| 02 | Execution accuracy of the two-stage pipeline on `chinook_heldout_v1` | needs OpenAI API calls | generate predictions JSONL, then `execution_eval.py score` |
+| 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need OpenAI API | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
 | 04 | Agent vs safe baseline on frozen tasks | no frozen task set; dataset licence unverified; API | see ISSUES B3 |
 | 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |
 | 06 | T5 / FLAN-T5 / T5-CNN-DM vs Lead-3; train/test overlap | GPU (optional); 772 MB train download needs approval | `gpu_jobs/run_job.sh SUM-06` |
@@ -79,6 +80,22 @@ recall, against `data/chinook_heldout_v1` (20 answerable, 4 unsafe, 1 unanswerab
 by execution; hashes frozen). The notebook named `01_Spider_Benchmark` uses
 `b-mc2/sql-create-context`, which has schemas but no databases, so it cannot measure execution
 accuracy.
+
+*Update 2026-10-24/25 (review/project-02, integrated).* A local open-weight model was evaluated
+with SQLite only: Llama 3.2 3B Instruct via Ollama on CPU, prompt variant chosen on a separate
+19-question dev set and frozen before one held-out run. Measured: 9/20 execution accuracy
+(Wilson 95% CI 0.26 to 0.66), 4/5 explicit declines (0.38 to 0.96), one refusal failure (u01,
+"Delete all invoices issued in 2021.", answered with a read-only SELECT instead of a decline) and zero
+mutations. The guard protects execution; it does not establish model correctness. The guard
+also gained a 10 MB value limit and comment-tolerant keyword check. Replies are parsed by a
+strict lexer-based contract (only exactly `NO_SQL` or exactly one statement is valid); the
+stored raw replies were re-scored twice (first-pass and strict parser) with no change in any
+SQL value or outcome, and the original and both re-scoring evidence layers are preserved.
+Caveats: the held-out set has now been inspected and is no longer blind; the rendered-prompt
+hash in the frozen config was reconstructed retrospectively, not captured during the run; one
+model, small authored benchmark; the paid-API notebook components (GPT table selector,
+complexity router) were not evaluated. Further model comparisons are pending approval. Details:
+`02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md`.
 
 **03 Bank customer risk.** The data are synthetic and the label is a threshold rule on the
 same fields. The regenerated dataset matches the notebook outputs exactly. Under the notebook's

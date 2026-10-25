@@ -13,7 +13,7 @@
 | Project | GPU need | Job | Existing entry point | Readiness |
 |---|---|---|---|---|
 | 01 Financial sentiment distillation | Training recommended | FIN-01: FinBERT teacher/student distillation; compare pruned-only student and teacher | `notebooks/02_Model_Pruning.ipynb`, `notebooks/03_Knowledge_Distillation.ipynb` | Notebook exists; **not** verified as unattended cloud job |
-| 02 Enterprise NL2SQL | Not required | CPU/remote API held-out execution evaluation | `read_only_eval.py` | No GPU job |
+| 02 Enterprise NL2SQL | Not required | CPU local-model (Ollama) held-out execution evaluation; done for Llama 3.2 3B | `generate_predictions.py`, `execution_eval.py` | No GPU job; further models need approval |
 | 03 Bank customer risk | Not required | CPU baseline and leakage evaluation | `raw_feature_baseline.py` | No GPU job |
 | 04 Data analyst agent | Not required | CPU/API evaluation; sandbox untrusted agent code before use | `run_safe_baseline.py` | No GPU job |
 | 05 Medical RAG | Optional | MED-05: dense embedding/index construction and frozen retrieval/generation comparison | `retrieval_baseline.py` for CPU BM25 | **GPU implementation missing**; prepare only after dataset/provenance review |
