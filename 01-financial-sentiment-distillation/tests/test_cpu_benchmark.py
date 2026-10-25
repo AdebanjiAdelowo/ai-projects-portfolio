@@ -146,21 +146,8 @@ def test_teacher_reference_must_be_consistent_across_runs(reference):
 
 
 @pytest.fixture
-def tiny_setup(tmp_path):
-    torch = pytest.importorskip("torch")
-    transformers = pytest.importorskip("transformers")
-    torch.manual_seed(0)
-    vocab = tmp_path / "vocab.txt"
-    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *WORDS]) + "\n")
-    tokenizer = transformers.BertTokenizerFast(vocab_file=str(vocab))
-    config = transformers.BertConfig(vocab_size=len(WORDS) + 5, hidden_size=32, num_hidden_layers=2,
-                                     num_attention_heads=2, intermediate_size=64, max_position_embeddings=64,
-                                     num_labels=3, id2label={0: "positive", 1: "negative", 2: "neutral"},
-                                     label2id={"positive": 0, "negative": 1, "neutral": 2})
-    model_dir = tmp_path / "tiny_student"
-    transformers.BertForSequenceClassification(config).save_pretrained(model_dir)
-    tokenizer.save_pretrained(model_dir)
-
+def tiny_data(tmp_path):
+    """Synthetic PhraseBank zip and external CSV; needs no torch, so it also runs in root CI."""
     lines = []
     for i in range(60):
         label = ["positive", "negative", "neutral"][i % 3]
@@ -177,7 +164,25 @@ def tiny_setup(tmp_path):
         writer.writerow(["text", "label"])
         for i in range(12):
             writer.writerow([f"{WORDS[i % 10]} {WORDS[(i + 4) % 10]}", i % 3])
-    return model_dir, phrasebank, external
+    return phrasebank, external
+
+
+@pytest.fixture
+def tiny_setup(tiny_data, tmp_path):
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    torch.manual_seed(0)
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", *WORDS]) + "\n")
+    tokenizer = transformers.BertTokenizerFast(vocab_file=str(vocab))
+    config = transformers.BertConfig(vocab_size=len(WORDS) + 5, hidden_size=32, num_hidden_layers=2,
+                                     num_attention_heads=2, intermediate_size=64, max_position_embeddings=64,
+                                     num_labels=3, id2label={0: "positive", 1: "negative", 2: "neutral"},
+                                     label2id={"positive": 0, "negative": 1, "neutral": 2})
+    model_dir = tmp_path / "tiny_student"
+    transformers.BertForSequenceClassification(config).save_pretrained(model_dir)
+    tokenizer.save_pretrained(model_dir)
+    return (model_dir, *tiny_data)
 
 
 def test_benchmark_end_to_end_on_tiny_model(tiny_setup, tmp_path):
@@ -330,8 +335,8 @@ UNLOADABLE = "not/a-local-model@deadbeef"  # loading this offline would raise, n
                                         "teacher_sibling_partial", "teacher_all_missing_external",
                                         "validation_split", "no_external_csv", "short_external",
                                         "label_mismatch"])
-def test_invalid_reference_rejected_before_loading_models(tiny_setup, tmp_path, corruption, smoke):
-    _, phrasebank, external = tiny_setup
+def test_invalid_reference_rejected_before_loading_models(tiny_data, tmp_path, corruption, smoke):
+    phrasebank, external = tiny_data
     reference = label_reference(phrasebank, external, ["seed42_kd", "seed42_ce"])
     kd = reference["seed42_kd"]
     if corruption == "empty_run":
@@ -369,8 +374,8 @@ def test_invalid_reference_rejected_before_loading_models(tiny_setup, tmp_path, 
     assert caught.value.code == 2 and not output.exists()
 
 
-def test_valid_reference_passes_preflight_in_smoke_and_full_runs(tiny_setup):
-    _, phrasebank, external = tiny_setup
+def test_valid_reference_passes_preflight_in_smoke_and_full_runs(tiny_data):
+    phrasebank, external = tiny_data
     reference = label_reference(phrasebank, external, ["seed42_kd", "seed42_ce"])
     splits = bench.make_splits(*bench.load_phrasebank(phrasebank), 42)
     gold = {"validation": list(splits["validation"][1]), "test": list(splits["test"][1]),

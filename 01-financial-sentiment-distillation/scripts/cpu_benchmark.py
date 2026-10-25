@@ -296,10 +296,6 @@ def main(argv=None):
         except ReferenceError as error:
             parser.error(str(error))
 
-    import torch
-    torch.set_num_threads(args.threads)
-    torch.manual_seed(0)
-
     texts, labels = load_phrasebank(args.phrasebank_zip)
     splits = make_splits(texts, labels, args.split_seed)
     data = {name: (list(splits[name][0]), list(splits[name][1])) for name in ("validation", "test")}
@@ -314,6 +310,11 @@ def main(argv=None):
                 aligned_reference_rows(name, reference, gold, smoke)
         except ReferenceError as error:
             parser.error(f"{name}: {error}")
+
+    # torch is imported only after every input/reference check, so those run without it.
+    import torch
+    torch.set_num_threads(args.threads)
+    torch.manual_seed(0)
 
     report = {"job": "FIN-01-cpu-benchmark", "status": "smoke" if smoke else "measured",
               "smoke": {"max_eval_examples": args.max_eval_examples,
