@@ -1,6 +1,9 @@
 # Reproducing the CPU results
 
 All commands run from the repository root unless a `cd` is shown. No GPU, no model training.
+Commands that regenerate committed files write to a fresh temporary directory, `OUT=$(mktemp -d)`
+(set it once per shell), so committed data and results are never overwritten; compare the new
+file with the committed one afterwards (for example with `cmp`).
 
 ## Test suites (no network)
 
@@ -38,9 +41,11 @@ TINY_SDXL_TOKENIZER_DIR=<dir with vocab.json, merges.txt> ACCELERATE_USE_CPU=tru
 | 04 project tests (project uv lockfile) | `cd 04-data-analyst-agent && uv sync --locked --group dev && uv run --locked --group dev pytest -q tests` | committed; the frozen-answer test skips until datasets are fetched |
 | 04 datasets and frozen answers | `cd 04-data-analyst-agent && uv run --locked python fetch_data.py && uv run --locked python tasks/independent_check.py --verify` | network once (SHA-256 pinned); `--from-dir` imports verified copies |
 | 04 safe baseline, post-review (held-out already inspected) | `cd 04-data-analyst-agent && uv run --locked python evaluate.py --split heldout --layer operation --output /tmp/p04/heldout_operation.json && uv run --locked python evaluate.py --split heldout --layer nl --parser rules --output /tmp/p04/heldout_nl_rules.json` | compare with `results/post_review/`; the evaluator refuses to overwrite existing files. Historical 44/45 (parser `83aeae7`): see the project's session notes |
-| 03 raw baselines | `cd 03-bank-customer-risk-engine && python scripts/make_synthetic_dataset.py && python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --exclude default_prob adj_rate client_idx txn_idx transaction_id product_id --cv-repeats 10 --output results/raw_baseline_grouped_cv_v1.json` | committed |
-| 05 BM25 | `cd 05-medical-rag-assistant && python scripts/run_liveqa_eval.py --medquad D/MedQuAD --liveqa D/LiveQA_MedicalTask_TREC2017 --qrels-dir D/liveqa_qrels --conflict-policy max --output results/liveqa_bm25_v1_conflict_max.json` | `fetch_data.sh MED-05 D` |
-| 05 dense / hybrid | `python scripts/dense_liveqa_eval.py` with the same data arguments (≈3 min CPU) | as above + `all-MiniLM-L6-v2@1110a24` |
-| 06 Lead-3 | `cd 06-llm-evaluation-langsmith && python scripts/cnndm_lead3_baseline.py --test test.parquet --validation validation.parquet --output results/cnndm_lead3_test_v1.json` (≈75 s) | CNN/DM 3.0.0 test/validation parquet at `96df5e6` |
+| 03 project tests (project uv lockfile) | `cd 03-bank-customer-risk-engine && uv sync --locked && OMP_NUM_THREADS=2 nice -n 10 uv run --locked pytest -q tests` | committed |
+| 03 synthetic data and raw baselines | `cd 03-bank-customer-risk-engine && uv run --locked python scripts/make_synthetic_dataset.py --output "$OUT/synthetic_pairs.csv" && cmp "$OUT/synthetic_pairs.csv" data/synthetic_pairs_v1.csv && uv run --locked python raw_feature_baseline.py --csv data/synthetic_pairs_v1.csv --exclude default_prob adj_rate client_idx txn_idx transaction_id product_id --cv-repeats 10 --bootstrap 1000 --output "$OUT/raw_baseline_grouped_cv.json"` (compare with `results/raw_baseline_grouped_cv_v2.json`) | committed |
+| 03 separate real default-risk task | `cd 03-bank-customer-risk-engine && uv sync --locked --extra data && OMP_NUM_THREADS=2 nice -n 10 uv run --locked python scripts/real_credit_eval.py --dataset taiwan --source D/taiwan.zip --manifest splits/taiwan_split_v1.json --output "$OUT/real_taiwan_default.json"`; repeat with `--drop-protected` and with `--dataset south_german --source D/south_german.zip --manifest splits/south_german_split_v1.json` (about 2.5 min in total; the script verifies source hashes, loads the frozen splits and refuses existing or aliased outputs) | UCI zips 350 and 522 (pinned URLs and SHA-256 in `03-.../REVIEW_NOTES_2026-10.md`, section 6); not committed |
+| 05 BM25 | `cd 05-medical-rag-assistant && python scripts/run_liveqa_eval.py --medquad D/MedQuAD --liveqa D/LiveQA_MedicalTask_TREC2017 --qrels-dir D/liveqa_qrels --conflict-policy max --output "$OUT/liveqa_bm25_v1_conflict_max.json"` (compare with `results/`) | `fetch_data.sh MED-05 D` |
+| 05 dense / hybrid | `python scripts/dense_liveqa_eval.py` with the same data arguments and `--output "$OUT/liveqa_dense_minilm_v1_conflict_max.json"` (≈3 min CPU) | as above + `all-MiniLM-L6-v2@1110a24` |
+| 06 Lead-3 | `cd 06-llm-evaluation-langsmith && python scripts/cnndm_lead3_baseline.py --test test.parquet --validation validation.parquet --output "$OUT/cnndm_lead3_test_v1.json"` (≈75 s; compare with `results/`) | CNN/DM 3.0.0 test/validation parquet at `96df5e6` |
 
-Repeat the 05 commands with `--conflict-policy min` for the strict-label variant.
+Repeat the 05 commands with `--conflict-policy min` (and `_min` output names) for the strict-label variant.
