@@ -331,8 +331,18 @@ and validation-only decision would apply. Not attempted this session.
    +                               *OUT.rglob('best_student/*.safetensors')] if p.is_file()}
    ```
 
+   **Applied at integration (2026-10-25, `34ad1e0` on `audit/nine-projects-2026-10`)** as
+   `artifact_manifest()` in `gpu_jobs/kaggle_ablation.py`, with an offline regression test in
+   `tests/test_ablation.py`. The test checks that `best_student/*.safetensors` is hashed and that
+   `last_epoch.pt` and other `.safetensors` files are not. It affects future runs only; the
+   2026-10-22 checkpoints still have no recorded weight hash.
+
 2. **Root CI does not install torch/transformers** (`.github/workflows/audit-cpu-requirements.lock.txt`),
-   so `tests/test_cpu_benchmark.py` model-level tests skip there; the pure-logic tests run.
+   so `tests/test_cpu_benchmark.py` model-level tests skip there. At integration (`5e628a1`) the
+   21 reference preflight/rejection tests were made torch-free: torch is imported after all input
+   checks and the synthetic-data fixture no longer builds a model. They now run in the root CI
+   environment (137 passed, 8 skipped for the root, 01 and gpu_jobs suites, instead of 116 / 29).
+   **Still optional and not applied:**
    Optional: a separate model-level CPU job using this project's `uv.lock`
    (`cd 01-financial-sentiment-distillation && uv sync --locked --group dev && HF_HUB_OFFLINE=1 uv run --locked pytest tests`).
    Needs about 0.8 GB of wheels per runner (torch CPU and transformers); no model downloads,
