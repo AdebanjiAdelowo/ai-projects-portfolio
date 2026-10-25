@@ -28,7 +28,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set | no |
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set, local-model generator with frozen config, strict reply parser | yes (CI) | **partly**: one local model (Llama 3.2 3B) on the now-inspected held-out set; paid-API pipeline components not evaluated | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
-| 04 | Data analyst agent | yes: non-executing baseline; unsafe agent gated | yes (CI) | **no**: no frozen task set; agent not evaluated | no |
+| 04 | Data analyst agent | yes: non-executing baseline with closed operation schema, rule parser, schema-restricted LLM parser; unsafe agent gated | yes (CI) | **partly, safe baseline only**: frozen dev/held-out tasks; executor 40/40; rule parser 44/45 originally, 43/45 post-review (held-out inspected); TinyLlama pending; LangChain agent not evaluated | no |
 | 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med | yes (CI) | **yes, for retrieval only** (external, graded judgments) | no; not a medical device |
 | 06 | LLM evaluation (summarization) | yes: Lead-3, reference ROUGE, generation job | yes (CI); generation CPU-smoke-tested | **partly**: Lead-3 on the full test split; models not run | no |
 | 07 | LoRA / QLoRA | yes: matched, resumable job with held-out NLL | yes (CI); job CPU-smoke-tested | **no**: needs GPU | no |
@@ -50,11 +50,13 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 
 ## Pending results (not run)
 
+| 04 | Safe baseline executor: gold operation specs on frozen UCI Auto MPG held-out tasks (CC BY 4.0), against an independent standard-library reference (measured 2026-10-24) | 40/40 [0.91, 1.00] | executor correctness only; no language understanding involved | `04-data-analyst-agent/results/heldout_operation.json` |
+| 04 | Rule parser (no LLM, no code execution), same held-out questions (n=45: 28 answerable, 17 invalid or unsupported) | historical, original parser `83aeae7`: 44/45 [0.88, 1.00]; post-review (held-out already inspected): 43/45 [0.85, 0.99]; both: 28/28 answerable parsed correctly, 0/17 unanswerable answered | both current failures are refusals with the wrong reason (h34, h37); small authored, templated tasks, not evidence of broad language reliability | `04-.../results/heldout_nl_rules.json`, `04-.../results/post_review/`; [notes](../../04-data-analyst-agent/SESSION_NOTES_2026-10-24.md) |
 | Project | What | Why not run | How |
 |---|---|---|---|
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
 | 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need OpenAI API | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
-| 04 | Agent vs safe baseline on frozen tasks | no frozen task set; dataset licence unverified; API | see ISSUES B3 |
+| 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API and a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
 | 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |
 | 06 | T5 / FLAN-T5 / T5-CNN-DM vs Lead-3; train/test overlap | GPU (optional); 772 MB train download needs approval | `gpu_jobs/run_job.sh SUM-06` |
 | 07 | LoRA vs QLoRA vs base, held-out NLL | GPU; gated model | `gpu_jobs/run_job.sh PEFT-07C` |
@@ -126,6 +128,24 @@ dataset (empty responses), evaluate on a training row, sample without a seed, an
 Instruct LoRA with an 8B base QLoRA. `peft_job.py` replaces this with a pinned, deduplicated,
 prompt-disjoint split, matched LoRA/QLoRA on one base, exact resume, and held-out NLL with a
 paired CI. Not run on GPU.
+*Update 2026-10-24/25 (review/project-04, integrated).* The safe baseline now has a frozen
+evaluation; the LangChain agent itself is still not evaluated and arbitrary code execution
+remains disabled (no model output is ever executed). Development tasks use Palmer Penguins
+(CC0, 43 tasks) and held-out tasks use UCI Auto MPG (CC BY 4.0, 51 tasks), both SHA-256 pinned;
+expected answers come from an independent standard-library checker, and the task files were
+committed before any parser code. Questions are mapped to a closed operation schema (11
+reductions plus one equality filter) or refused. Measured on held-out: executor 40/40 on gold
+specs; rule parser 44/45 with the original parser (`83aeae7`), the only pre-inspection figure.
+After a code review (multi-condition and arithmetic questions now refused instead of partly
+answered; dataset checksums verified before scoring; evaluator outputs can no longer overwrite
+inputs or evidence) the rule parser scores 43/45 post-review, with the held-out set already
+inspected. In both runs 28/28 answerable questions were parsed correctly and 0/17 unanswerable
+questions received an answer; the two current failures are refusals with the wrong reason
+(h34 "Median top speed", h37 "Average mpg per origin") and were deliberately not tuned away.
+Caveats: small, author-written, templated tasks, so no claim of broad language reliability;
+refusals are conservative; the same author wrote the held-out questions and the parser.
+A schema-restricted TinyLlama parser is implemented but PENDING, with no performance claim.
+
 
 **08 Diffusion LoRA.** Nine trainer and inference defects were found by running the real
 scripts on a tiny random SDXL on CPU, including two that would have invalidated any result: the
@@ -162,3 +182,5 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 - [ ] Owner decision on licensed image data for projects 08 and 09
 - [ ] Owner decision on API-based evaluations (02, 04, 05 generation)
 - [ ] Owner review of README wording changes, then approval to merge (not to be merged without it)
+- Project 04 with its own uv lockfile (integration check, 2026-10-25): 129 passed with the
+  pinned datasets present; 128 passed, 1 skipped without them (the frozen-answer check, as in CI).
