@@ -1,6 +1,8 @@
 > **2026-10-23 update:** the matched three-seed FIN-01 KD-versus-CE ablation completed. External macro-F1: KD 0.6595, CE 0.6626; paired difference −0.0032 [−0.0233, +0.0169]. No demonstrated KD advantage; this is not evidence of equivalence. See [the results](FIN01_KD_VS_CE_RESULTS_2026-10-22.md).
 >
 > **2026-10-25 update (FIN-01 CPU, integrated from `review/project-01`):** the teacher's fp32 CPU predictions agree with the committed T4 predictions on all 453 test and 2,388 external examples. Teacher dynamic int8 was rejected under the validation-only rule fixed beforehand. Student CPU accuracy, quantization and latency are pending (checkpoint download needs approval). Prediction agreement shows behavioural reproduction on the evaluated examples, not identical checkpoint bytes. See [FIN01_CPU_INFERENCE_2026-10-25.md](FIN01_CPU_INFERENCE_2026-10-25.md).
+>
+> **2026-10-25 update (Project 05, integrated from `review/project-05`, retrieval only):** the corpus v1 LiveQA results reproduce; corpus v2 fixes a MedQuAD answer-id collision (v1 stays reproducible with `--corpus-version v1`; LiveQA dense/hybrid were not regenerated on v2). Hybrid over dense is not established (paired +0.066 [-0.017, +0.154]). Open-protocol scores are incomplete-judgment estimates, not lower bounds; judged-only scoring is a sensitivity analysis with selection bias. Cross-encoder re-ranking gained +0.110 [+0.083, +0.135] nDCG@10 on a MedQuAD development confirmation split, which is not a LiveQA result; the LiveQA re-ranking run and generation remain PENDING. See [`05-.../notes/INTEGRATION_HANDOFF.md`](../../05-medical-rag-assistant/notes/INTEGRATION_HANDOFF.md).
 
 # Nine-project audit: final report (2026-10-20)
 
@@ -32,7 +34,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set, local-model generator with frozen config, strict reply parser | yes (CI) | **partly**: one local model (Llama 3.2 3B) on the now-inspected held-out set; paid-API pipeline components not evaluated | no |
 | 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data; frozen-split real default-risk baselines | yes (CI) | **partly**: synthetic claim (raw fields beat the embeddings) plus a separate real default-risk task on two UCI datasets; approval model and embeddings not validated on real data | no (synthetic approval labels; no fairness or deployment validation) |
 | 04 | Data analyst agent | yes: non-executing baseline with closed operation schema, rule parser, schema-restricted LLM parser; unsafe agent gated | yes (CI) | **partly, safe baseline only**: frozen dev/held-out tasks; executor 40/40; rule parser 44/45 originally, 43/45 post-review (held-out inspected); TinyLlama pending; LangChain agent not evaluated | no |
-| 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med | yes (CI) | **yes, for retrieval only** (external, graded judgments) | no; not a medical device |
+| 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med; corpus v2 id fix; judgment-coverage diagnostics; MedQuAD development split; frozen re-ranking runner (not run on LiveQA) | yes (CI) | **yes, for retrieval only** (external, graded judgments; incomplete-judgment estimates); re-ranking gain measured on MedQuAD development data only; answer grounding, clinical correctness and safety unvalidated | no; not a medical device |
 | 06 | LLM evaluation (summarization) | yes: Lead-3, reference ROUGE, generation job | yes (CI); generation CPU-smoke-tested | **partly**: Lead-3 on the full test split; models not run | no |
 | 07 | LoRA / QLoRA | yes: matched, resumable job with held-out NLL | yes (CI); job CPU-smoke-tested | **no**: needs GPU | no |
 | 08 | Diffusion LoRA product images | yes: trainer fixed, leakage and memorisation checks | yes (CI); trainer CPU-smoke-tested | **no**: needs licensed images and GPU | no |
@@ -48,7 +50,9 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook); v2 adds a base-rate (prior) reference, Brier 0.222, and customer-bootstrap CIs (logistic ROC-AUC [0.913, 0.963]) | `03-.../results/raw_baseline_grouped_cv_v1.json`, `_v2.json` |
 | 03 | Separate task: Default of Credit Card Clients (UCI 350), default among granted credit; frozen 60/20/20 split, validation-only selection, test n=6,000 (measured 2026-10-25) | HistGBM ROC-AUC 0.771 [0.755, 0.786], Brier 0.136; logistic 0.723 [0.705, 0.741], Brier 0.147 | prior Brier 0.172; paired HistGBM minus logistic ROC-AUC +0.048 [0.036, 0.059]: boosting better on this fixed split | `03-.../results/real_taiwan_default_v1.json` |
 | 03 | Separate task: South German Credit (UCI 522), same protocol, test n=200 (measured 2026-10-25) | logistic ROC-AUC 0.737 [0.665, 0.810]; HistGBM 0.727 [0.652, 0.795] | prior Brier 0.210; paired -0.010 [-0.051, 0.030]: no clear difference, not evidence of equivalence | `03-.../results/real_south_german_default_v1.json` |
-| 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired) | `05-.../results/liveqa_*_v1_conflict_{max,min}.json` |
+| 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39), corpus v1 (reproduced 2026-10-24) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired); hybrid minus dense +0.066 [-0.017, +0.154], so hybrid is not established over dense. Incomplete-judgment estimates (judged@10 0.14-0.21), not lower bounds | `05-.../results/liveqa_*_v1_conflict_{max,min}.json`, `liveqa_paired_differences_v1_conflict_{max,min}.json` |
+| 05 | Same, judged-only (condensed) nDCG@10, sensitivity analysis (2026-10-24) | BM25 0.788 [0.702, 0.862]; dense 0.847 [0.764, 0.917]; hybrid 0.861 [0.794, 0.918] | ranks only assessor-selected answers: selection bias, not corrected ground truth | `05-.../results/liveqa_diagnostics_v1_conflict_max.json` |
+| 05 | MedQuAD development confirmation split (400 MedQuAD questions, corpus v2; not LiveQA; measured 2026-10-25) | hybrid 0.658 [0.624, 0.692]; hybrid + cross-encoder re-ranking of top 50 0.768 [0.737, 0.798] | re-rank minus hybrid +0.110 [+0.083, +0.135] (paired); split by focus/question-type group, not institution; easier templated questions | `05-.../results/medquad_dev_{select,confirm}_v1.json` |
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
 | 06 | Lead-3, CNN/DailyMail test (n=11,490), stemmed `rouge-score` | R-1 39.91 [39.69, 40.12], R-2 17.38, R-Lsum 36.20 | See et al. (2017): 40.34 / 17.70 / 36.57 | `06-.../results/cnndm_lead3_test_v1.json` |
 | 06 | Project ROUGE implementation vs `rouge-score` (no stemming) | mean per-article abs. difference 0.00004 | — | same |
@@ -64,7 +68,9 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 01 | Student (KD/CE) CPU accuracy with reference verification, dynamic int8, CPU latency | approval to download student weights from Kaggle outputs (~706 MB for `seed42_kd`/`seed42_ce`, ~2.1 GB for six); latency also needs a quiet machine | `scripts/cpu_benchmark.py`; exact commands and resource checks in `01-.../notes/SESSION_2026-10-24_CPU_INFERENCE.md` §5 |
 | 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need OpenAI API | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
 | 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API and a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
-| 05 | Answer correctness, grounding, abstention; OpenAI embeddings | API; clinical review | — |
+| 05 | LiveQA re-ranking v3 (cross-encoder over the frozen hybrid), both conflict policies; an inspected-test evaluation, not blind validation | owner approval (CPU only, cached models, no download) | procedure in `05-medical-rag-assistant/notes/INTEGRATION_HANDOFF.md`; report without subsequent tuning |
+| 05 | LiveQA dense/hybrid on corpus v2 | not regenerated (CPU time) | `dense_liveqa_eval.py --corpus-version v2`, output to `$OUT` |
+| 05 | Answer correctness, grounding, citations, abstention, safety (generation plan only); OpenAI embeddings | local generator choice and approval; API; clinical review | `05-medical-rag-assistant/notes/GENERATION_EVAL_PLAN.md` |
 | 06 | T5 / FLAN-T5 / T5-CNN-DM vs Lead-3; train/test overlap | GPU (optional); 772 MB train download needs approval | `gpu_jobs/run_job.sh SUM-06` |
 | 07 | LoRA vs QLoRA vs base, held-out NLL | GPU; gated model | `gpu_jobs/run_job.sh PEFT-07C` |
 | 08 | SDXL LoRA vs base, CLIP, blind review, memorisation | licensed product images; GPU | `gpu_jobs/run_job.sh DIFF-08` |
@@ -159,9 +165,18 @@ A schema-restricted TinyLlama parser is implemented but PENDING, with no perform
 original MedQuAD (CC BY 4.0) and LiveQA-Med judgments support a real external retrieval test.
 Two integrity problems in that data were found and handled: qrels section ids that do not match
 the XML for four sources (81 answers remapped by text) and 168 doubly-judged pairs with
-conflicting labels (both policies reported). Dense retrieval clearly beats BM25 and hybrid is
-best. The notebook was missing imports for its retrieval chain. Answers, grounding and safety are
-unevaluated.
+conflicting labels (both policies reported). With the original question, dense retrieval beats BM25
+(paired +0.128 [+0.033, +0.230]); with the NLM summary the two are not distinguishable. The hybrid
+has the highest mean but its paired gain over dense alone has an interval that includes zero. Integrated
+2026-10-25: seven CancerGov files share a document id, so 34 unjudged answers were dropped (corpus
+v2 restores them; v1 results stay reproducible). Judgments cover only 14-21% of the top 10 for the
+original question, so open-protocol scores are incomplete-judgment estimates rather than lower
+bounds, and judged-only scores are a sensitivity analysis with selection bias. A MedQuAD development
+split (separated by focus/question-type group, not by source institution) selected cross-encoder
+re-ranking; LiveQA results had already been inspected, so a LiveQA run of it would be an
+inspected-test evaluation, and it is pending approval. The notebook was missing imports for its
+retrieval chain. Answers, grounding, clinical correctness and safety are unevaluated; generation is
+a plan only.
 
 **06 LLM evaluation.** Lead-3 on the full test split matches the literature within ~0.5
 ROUGE; the project's own ROUGE is correct but unstemmed and not `rougeLsum`, so it is not
@@ -202,6 +217,14 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
   `tests/test_notebook_integrity.py` and `tests/test_gpu_jobs.py`, 55 passed (4 pre-existing
   `MissingIDFieldWarning`s, issue L3); committed evidence and split SHA-256 hashes match the
   project handoff. No real-data fitting was repeated.
+- Project 05 integration (2026-10-25): project tests with the project uv lockfile, without torch,
+  51 passed; `ruff 0.17.1 --isolated --select E9,F63,F7,F82 .` over the repository, clean (first
+  run for this project; a broader check found one unused import, removed); all 13 evidence and
+  environment SHA-256 hashes match the project handoff; Project 05 files equal the reviewed source
+  apart from that import. Full CI test command with the CI-locked Python 3.11 environment (no
+  torch): 640 passed, 9 skipped (torch-only tests in 01 and 08), 4 warnings (the known
+  `MissingIDFieldWarning`s, issue L3); root tests 55 passed. No retrieval, embedding or re-ranking
+  was run.
 
 ## PR #1 readiness checklist
 
