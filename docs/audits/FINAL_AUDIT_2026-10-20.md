@@ -30,7 +30,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 |---|---|---|---|---|---|
 | 01 | Financial sentiment distillation | yes: external eval, paired stats, headless KD job, CPU benchmark with reference verification | yes (CI); GPU smoke and full run passed | **partly**: teacher/student comparison and matched three-seed KD/CE ablation measured; no demonstrated KD advantage on the fixed external set (not equivalence). Teacher CPU reproduction measured; student CPU accuracy, quantization and latency pending | no |
 | 02 | Enterprise NL2SQL | yes: read-only execution, execution-accuracy scorer, frozen gold set, local-model generator with frozen config, strict reply parser | yes (CI) | **partly**: one local model (Llama 3.2 3B) on the now-inspected held-out set; paid-API pipeline components not evaluated | no |
-| 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data | yes (CI) | **yes, for one synthetic-data claim**: raw fields beat the embeddings | no (synthetic, rule-derived labels) |
+| 03 | Bank customer risk engine | yes: leakage-guarded raw baselines, regenerated data; frozen-split real default-risk baselines | yes (CI) | **partly**: synthetic claim (raw fields beat the embeddings) plus a separate real default-risk task on two UCI datasets; approval model and embeddings not validated on real data | no (synthetic approval labels; no fairness or deployment validation) |
 | 04 | Data analyst agent | yes: non-executing baseline with closed operation schema, rule parser, schema-restricted LLM parser; unsafe agent gated | yes (CI) | **partly, safe baseline only**: frozen dev/held-out tasks; executor 40/40; rule parser 44/45 originally, 43/45 post-review (held-out inspected); TinyLlama pending; LangChain agent not evaluated | no |
 | 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med | yes (CI) | **yes, for retrieval only** (external, graded judgments) | no; not a medical device |
 | 06 | LLM evaluation (summarization) | yes: Lead-3, reference ROUGE, generation job | yes (CI); generation CPU-smoke-tested | **partly**: Lead-3 on the full test split; models not run | no |
@@ -45,7 +45,9 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 01 | `ProsusAI/finbert` on 2,388 independent finance tweets (no exact overlap with training text) | accuracy 0.725 [0.707, 0.742]; macro-F1 0.668 [0.646, 0.689] | README in-domain 97.57% (likely overlapping); always-neutral 0.656 / 0.264 | `01-.../results/results_external_twitter_finbert_v1.json` |
 | 01 | Full KD run, Kaggle T4, student vs teacher (paired) | in-domain 0.982 vs 0.976 (p = 0.58); external 0.730 vs 0.725 accuracy, macro-F1 0.662 vs 0.668 (diff −0.006 [−0.024, +0.013], p = 0.60) | 19.4% smaller, 1.46× faster (batch 32, T4 GPU; CPU latency not measured) | `01-.../results/fin01_full_2fbda19/` |
 | 01 | Teacher `ProsusAI/finbert@4556d13` fp32 on CPU (Apple M3 Pro, torch 2.14.1) vs committed T4 predictions (measured 2026-10-24) | 453/453 test and 2,388/2,388 external predictions agree; dynamic int8 **rejected** on validation (agreement with fp32 0.9725 < 0.98, rule fixed beforehand) | behavioural reproduction on evaluated examples, not a checkpoint byte check | `01-.../results/cpu_2026-10-24/teacher_accuracy.json`; [summary](FIN01_CPU_INFERENCE_2026-10-25.md) |
-| 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook) | `03-.../results/raw_baseline_grouped_cv_v1.json` |
+| 03 | Raw-field models, customer-grouped 5-fold × 10, same protocol as the notebook's embedding models | logistic 0.846 ± 0.009 balanced acc., ROC-AUC 0.942; HistGBM 0.981 ± 0.007, ROC-AUC 0.996 | embedding logistic 0.736 ± 0.019 (notebook); v2 adds a base-rate (prior) reference, Brier 0.222, and customer-bootstrap CIs (logistic ROC-AUC [0.913, 0.963]) | `03-.../results/raw_baseline_grouped_cv_v1.json`, `_v2.json` |
+| 03 | Separate task: Default of Credit Card Clients (UCI 350), default among granted credit; frozen 60/20/20 split, validation-only selection, test n=6,000 (measured 2026-10-25) | HistGBM ROC-AUC 0.771 [0.755, 0.786], Brier 0.136; logistic 0.723 [0.705, 0.741], Brier 0.147 | prior Brier 0.172; paired HistGBM minus logistic ROC-AUC +0.048 [0.036, 0.059]: boosting better on this fixed split | `03-.../results/real_taiwan_default_v1.json` |
+| 03 | Separate task: South German Credit (UCI 522), same protocol, test n=200 (measured 2026-10-25) | logistic ROC-AUC 0.737 [0.665, 0.810]; HistGBM 0.727 [0.652, 0.795] | prior Brier 0.210; paired -0.010 [-0.051, 0.030]: no clear difference, not evidence of equivalence | `03-.../results/real_south_german_default_v1.json` |
 | 05 | TREC 2017 LiveQA-Med, open retrieval, original consumer question, nDCG@10 (n=39) | BM25 0.259 [0.174, 0.359]; dense MiniLM 0.387; hybrid 0.453 [0.350, 0.566] | hybrid minus BM25 +0.194 [+0.124, +0.274] (paired) | `05-.../results/liveqa_*_v1_conflict_{max,min}.json` |
 | 05 | LiveQA-Med judged-pool re-ranking, nDCG@10 (n=78) | BM25 0.544 [0.497, 0.592]; dense 0.811 [0.765, 0.852] | fixed random order 0.414 | same |
 | 06 | Lead-3, CNN/DailyMail test (n=11,490), stemmed `rouge-score` | R-1 39.91 [39.69, 40.12], R-2 17.38, R-Lsum 36.20 | See et al. (2017): 40.34 / 17.70 / 36.57 | `06-.../results/cnndm_lead3_test_v1.json` |
@@ -121,7 +123,14 @@ complexity router) were not evaluated. Further model comparisons are pending app
 same fields. The regenerated dataset matches the notebook outputs exactly. Under the notebook's
 own customer-grouped protocol, models on the raw fields beat the text-embedding models by a wide
 margin; the leakage guard previously let `adj_rate` (a rule output) and identifier columns
-through. This says nothing about real credit risk.
+through. This says nothing about real credit risk. A separate task measures repayment
+default on two public UCI datasets (CC BY 4.0; source data outside Git, frozen splits hold row ids
+only) with validation-only selection. On the card data boosting outperformed logistic regression
+on the fixed split; on South German Credit there was no clear difference, which does not establish
+equivalence. Both datasets contain only granted credit, so they do not validate the approval
+model, and the embedding pipeline was not run on them. Bootstrap intervals hold the fitted models
+and selected settings fixed; one split; no fairness or deployment validation. Handoff:
+`03-bank-customer-risk-engine/REVIEW_NOTES_2026-10.md`.
 
 **04 Data analyst agent.** The safe baseline executes no generated code and the notebook's
 `allow_dangerous_code=True` agent is behind an explicit opt-in; the notebook itself was invalid
@@ -188,6 +197,11 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
   pinned datasets present; 128 passed, 1 skipped without them (the frozen-answer check, as in CI).
 - Lint gate: `ruff --select E9,F63,F7,F82` (syntax errors, undefined names) over code and
   notebooks: clean.
+- Project 03 integration (2026-10-25): project tests with the project uv lockfile, 98 passed;
+  `ruff 0.17.1 --isolated --select E9,F63,F7,F82 .` over the repository, clean; root
+  `tests/test_notebook_integrity.py` and `tests/test_gpu_jobs.py`, 55 passed (4 pre-existing
+  `MissingIDFieldWarning`s, issue L3); committed evidence and split SHA-256 hashes match the
+  project handoff. No real-data fitting was repeated.
 
 ## PR #1 readiness checklist
 
