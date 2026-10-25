@@ -14,7 +14,8 @@ makes a new protocol version.
 | File | `data/test-00000-of-00001.parquet`, 118 MB, SHA-256 `09523852fe7b22f2f4c356ee209cd5384e18ecefdf512658e95ae1b0c7c42ad3` |
 | Licence | MIT, per the dataset card. The card does not state where the 50 user-generated photos come from, so photo-level provenance is unverified. |
 | Size | 120 (image, mask) rows, 103 distinct images, test split only |
-| Local copy | `python scripts/prepare_finegrain.py` writes `data/finegrain_lite/` (git-ignored); images and masks are never committed |
+| Local copy | `python scripts/prepare_finegrain.py` writes `data/finegrain_lite_v2/` (git-ignored) and refuses a non-empty directory; images and masks are never committed |
+| Input integrity | Manifest version 2 records the SHA-256 of every exported file (images byte for byte; masks as the re-encoded binary PNGs). `evaluate_heldout.py` verifies the pinned dataset fields and every scored file before loading any model, and scores the verified bytes. |
 
 ### What a mask means
 
@@ -84,7 +85,7 @@ meant, so a whole-image score mostly measures that ambiguity.
 
 ```bash
 uv sync --group dev --extra model --extra data
-python scripts/prepare_finegrain.py --out data/finegrain_lite      # 118 MB, cached
+python scripts/prepare_finegrain.py --out data/finegrain_lite_v2   # 118 MB, cached
 python scripts/evaluate_heldout.py --protocol box \
   --methods box_fill center_rectangle grabcut --output results/finegrain_box_baselines_v1.json
 python scripts/evaluate_heldout.py --protocol full \

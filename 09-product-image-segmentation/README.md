@@ -69,7 +69,7 @@ Held-out evaluation uses [Finegrain Product Masks Lite](https://huggingface.co/d
 Each mask marks one chosen object (one product among several, sometimes the hanger a garment hangs on), not all foreground. Methods are therefore scored box-conditioned: each sees the target's bounding box plus a 5% margin, as the dataset publisher did for unconditional models. Rows from the same or near-duplicate images are resampled together for confidence intervals. The full protocol, mask audit and training-overlap check are in [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md).
 
 ```bash
-python scripts/prepare_finegrain.py --out data/finegrain_lite   # 118 MB, git-ignored
+python scripts/prepare_finegrain.py --out data/finegrain_lite_v2   # 118 MB, git-ignored
 ```
 
 DIS5K, DUTS, HRSOD, UHRSD and HRS10K (including their test splits) are part of the published BiRefNet general-weights training data, so scores on them are not held-out results for this model.
@@ -169,7 +169,10 @@ Only `model=birefnet` performs inference (the weights download on first use). Se
 | `SEGMENTATION_OUTPUT_DIR` | `outputs/api` | where results are written and served from under `/outputs` |
 | `SEGMENTATION_MAX_CONCURRENCY` | 1 | simultaneous inferences |
 | `SEGMENTATION_MAX_PENDING` | 4 x concurrency | requests admitted at once; more receive 503 |
-| `SEGMENTATION_OUTPUT_TTL_SECONDS` | 3600 | age after which result files are deleted (0 keeps them) |
+| `SEGMENTATION_OUTPUT_TTL_SECONDS` | 3600 | age after which result files are no longer served and are deleted (0 keeps them) |
+| `SEGMENTATION_PRUNE_INTERVAL_SECONDS` | 300 | how often expired files are deleted in the background (0 disables) |
+
+A result URL returns 404 once the file is older than the TTL, whether or not cleanup has run, and responses are sent with `Cache-Control: no-store`. Expired files are deleted at startup, every prune interval and before each segmentation, so while the server runs a file stays on disk for at most TTL plus the interval. Only files the API itself wrote are served under `/outputs`.
 
 Uploads are limited to 10 MB and 40 megapixels, decoded only as JPEG, PNG or WebP, and rotated according to EXIF orientation. There is no authentication.
 

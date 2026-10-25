@@ -125,6 +125,48 @@ a target.
   (sum / 1000), so both depend on resolution. They are not used in the
   held-out protocol.
 
+## Follow-up, 2026-10-25: review items
+
+1. **Inputs verified.** Manifest v2 (`src/evaluation/inputs.py`,
+   `prepare_finegrain.py`) records the SHA-256 of every exported file; v1
+   recorded only the source mask bytes, while the exporter writes re-encoded
+   binary PNGs. `evaluate_heldout.py` checks the pinned dataset, revision and
+   parquet hash, then every scored image and mask (regular file, allowed
+   relative path, hash, size) before any model is constructed, and scores the
+   verified bytes. A v1 manifest is refused.
+2. **Outputs protected.** `--output` must not exist (dangling symlinks
+   included) and must not resolve into the data directory, checked before any
+   data or model is loaded. Results are published by hard-linking a temporary
+   file, which fails if the path appeared mid-run (the temporary result is
+   kept). `prepare_finegrain.py` refuses a non-empty `--out`.
+3. **Expiry enforced.** `/outputs/{kind}/{name}` replaces the `StaticFiles`
+   mount: it serves only API-named PNGs, checks the age on the opened file and
+   returns 404 (deleting it) past the TTL, with `Cache-Control: no-store`.
+   Pruning runs at startup, every `SEGMENTATION_PRUNE_INTERVAL_SECONDS`
+   (default 300) in a lifespan task, and before each segmentation. On-disk
+   lifetime while running is at most TTL + interval; serving never exceeds the
+   TTL. A stopped server keeps files until its next start.
+
+Tests: 99 passed (`uv run pytest`). New: 20 synthetic input/output tests
+(corrupted, replaced, missing and symlinked files; manifest tampering, path
+traversal; existing, aliased, symlinked and racing outputs, each asserting no
+model was constructed and inputs are byte-identical), 10 mocked-clock expiry
+tests. Against the previous API code, the CLI-named-file test fails
+(StaticFiles served it); the clock-based tests cannot run there because that
+code had no injectable clock.
+
+**Evidence preserved.** The committed baseline results are unchanged and cite
+the v1 manifest `7daa1d492108f1ce934c11817f4a122517269a903de0b7ddce91d7d47f169dda`
+(`data/finegrain_lite/`, kept). The v2 export was regenerated offline from the
+cached parquet into `data/finegrain_lite_v2/` (manifest
+`c0d27fa5d0dded7b83ac2fb6cddac91c9a78811c7588f6bfd6ee10f29f4a5c83`): all 240
+image and mask files are byte-identical to the v1 export and every v1 record
+field is unchanged (v1 `mask_sha256` = v2 `source_mask_sha256`), so the
+baselines were scored on the same bytes v2 now pins. New runs cite the v2
+manifest. No inference, downloads, pushes or dependency changes were made.
+
+The pending BiRefNet commands above now default to `data/finegrain_lite_v2`.
+
 ## Proposed shared-infrastructure patches (for the integration session)
 
 Not applied: they touch root files outside this project.
@@ -136,7 +178,8 @@ Not applied: they touch root files outside this project.
               09-product-image-segmentation/tests/test_metrics.py \
    -          09-product-image-segmentation/tests/test_pipeline.py
    +          09-product-image-segmentation/tests/test_pipeline.py \
-   +          09-product-image-segmentation/tests/test_protocol.py
+   +          09-product-image-segmentation/tests/test_protocol.py \
+   +          09-product-image-segmentation/tests/test_heldout_inputs.py
    ```
 
    `tests/test_birefnet_wrapper.py` skips without torch, so it can be added

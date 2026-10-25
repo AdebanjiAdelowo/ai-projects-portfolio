@@ -296,3 +296,90 @@ class TestOutputLifecycle:
         os.utime(path, (0, 0))
         assert api_module.prune_outputs() == 0 and path.exists()
         path.unlink()
+
+
+class TestOutputExpiry:
+    """Expiry is enforced on retrieval and by lifecycle cleanup; the clock is mocked."""
+
+    NAME = "upload_" + "ab" * 16 + "_birefnetmodel.png"
+
+    @staticmethod
+    def put(api_module, name, mtime, kind="composites"):
+        import os
+        path = api_module.OUTPUTS / kind / name
+        path.write_bytes(b"\x89PNG fake")
+        os.utime(path, (mtime, mtime))
+        return path
+
+    @pytest.fixture
+    def clock(self, api_module, monkeypatch):
+        now = {"t": 1_000_000.0}
+        monkeypatch.setattr(api_module, "_clock", lambda: now["t"])
+        monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 3600)
+        return now
+
+    def test_served_until_ttl_then_404_and_deleted(self, client, api_module, clock):
+        path = self.put(api_module, self.NAME, clock["t"])
+        url = f"/outputs/composites/{self.NAME}"
+        clock["t"] += 3600  # exactly the TTL: still valid
+        response = client.get(url)
+        assert response.status_code == 200 and response.content == b"\x89PNG fake"
+        assert response.headers["cache-control"] == "no-store"
+        clock["t"] += 0.001  # an idle server: no request has pruned anything
+        assert path.exists()
+        assert client.get(url).status_code == 404
+        assert not path.exists()
+
+    def test_ttl_zero_serves_forever(self, client, api_module, clock, monkeypatch):
+        monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 0)
+        path = self.put(api_module, self.NAME, 0.0)
+        assert client.get(f"/outputs/composites/{self.NAME}").status_code == 200
+        path.unlink()
+
+    @pytest.mark.parametrize("kind, name", [
+        ("eval", "results.json"),
+        ("masks", "product_birefnetmodel_mask.png"),  # CLI-style name
+        ("composites", "upload_xyz_birefnetmodel.png"),
+        ("composites", "..%2Fmasks%2Fx.png"),
+    ])
+    def test_only_api_named_files_are_served(self, client, api_module, kind, name):
+        (api_module.OUTPUTS / "masks" / "product_birefnetmodel_mask.png").write_bytes(b"x")
+        assert client.get(f"/outputs/{kind}/{name}").status_code == 404
+        (api_module.OUTPUTS / "masks" / "product_birefnetmodel_mask.png").unlink()
+
+    def test_fresh_result_url_expires(self, client, api_module, clock):
+        response = client.post('/segment/json', files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')},
+                               data={'refine': 'false'})
+        url = response.json()["mask_url"]
+        import os
+        os.utime(api_module.OUTPUTS / url.removeprefix("/outputs/"), (clock["t"], clock["t"]))
+        assert client.get(url).status_code == 200
+        clock["t"] += 3601
+        assert client.get(url).status_code == 404
+
+    def test_startup_prunes_leftovers(self, api_module, model_instance, clock):
+        old = self.put(api_module, self.NAME, clock["t"] - 3601)
+        fresh = self.put(api_module, "upload_" + "cd" * 16 + "_birefnetmodel.png", clock["t"] - 10)
+        with TestClient(api_module.app):
+            assert not old.exists() and fresh.exists()
+        fresh.unlink()
+
+    def test_background_task_prunes_idle_server(self, api_module, clock, monkeypatch):
+        import time
+        monkeypatch.setattr(api_module, "PRUNE_INTERVAL_SECONDS", 0.01)
+        with TestClient(api_module.app):
+            path = self.put(api_module, self.NAME, clock["t"] - 3601, kind="masks")
+            deadline = time.monotonic() + 5
+            while path.exists() and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert not path.exists(), "expired file survived on an idle server"
+
+    def test_background_task_can_be_disabled(self, api_module, clock, monkeypatch):
+        import time
+        monkeypatch.setattr(api_module, "PRUNE_INTERVAL_SECONDS", 0)
+        with TestClient(api_module.app) as c:
+            path = self.put(api_module, self.NAME, clock["t"] - 3601)
+            time.sleep(0.1)
+            assert path.exists()  # not deleted by a timer...
+            assert c.get(f"/outputs/composites/{self.NAME}").status_code == 404  # ...yet never served
+        assert not path.exists()
