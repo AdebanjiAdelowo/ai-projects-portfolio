@@ -41,4 +41,6 @@ jobs:
             09-product-image-segmentation/tests/test_data_io.py \
             09-product-image-segmentation/tests/test_baselines.py \
             09-product-image-segmentation/tests/test_metrics.py \
-            09-product-image-segmentation/tests/test_pipeline.py
+            09-product-image-segmentation/tests/test_pipeline.py \
+            09-product-image-segmentation/tests/test_protocol.py \
+            09-product-image-segmentation/tests/test_heldout_inputs.py

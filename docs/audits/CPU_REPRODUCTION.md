@@ -15,7 +15,8 @@ ruff check --isolated --select E9,F63,F7,F82 .
 PYTHONPATH=09-product-image-segmentation python -m pytest -rfEs \
   tests 0[1-8]-*/tests \
   09-product-image-segmentation/tests/test_data_io.py 09-product-image-segmentation/tests/test_baselines.py \
-  09-product-image-segmentation/tests/test_metrics.py 09-product-image-segmentation/tests/test_pipeline.py
+  09-product-image-segmentation/tests/test_metrics.py 09-product-image-segmentation/tests/test_pipeline.py \
+  09-product-image-segmentation/tests/test_protocol.py 09-product-image-segmentation/tests/test_heldout_inputs.py
 (cd 09-product-image-segmentation && PYTHONPATH=. python -m pytest -rfEs tests/test_api.py)
 ```
 
@@ -27,7 +28,7 @@ TINY_SDXL_TOKENIZER_DIR=<dir with vocab.json, merges.txt> ACCELERATE_USE_CPU=tru
   python -m pytest 08-diffusion-lora-product-images/tests/test_train_smoke.py
 ```
 
-## Project 06: offline checks and the pending model comparison
+## Project 06: offline checks and the completed cached-T5 comparison
 
 Project 06 uses its own uv lockfile (`06-llm-evaluation-langsmith/uv.lock`). `D` is the pinned
 CNN/DM 3.0.0 snapshot (`abisee/cnn_dailymail@96df5e6`); outputs go to a fresh `OUT=$(mktemp -d)`
@@ -37,7 +38,7 @@ and are compared with the committed files.
 |---|---|---|
 | 06 project tests (project uv lockfile; no model, network or GPU) | `cd 06-llm-evaluation-langsmith && uv sync --frozen && uv run --frozen pytest -q tests` | committed (synthetic data) |
 | 06 split overlap, full test and frozen sample | `cd 06-llm-evaluation-langsmith && uv run --frozen python scripts/cnndm_split_overlap.py --test $D/test-00000-of-00001.parquet --validation $D/validation-00000-of-00001.parquet --train $D/train-0000{0,1,2}-of-00003.parquet --sample-ids results/cnndm_test_sample_seed0_n500.ids.txt --output "$OUT/cnndm_split_overlap_v2.json"` (compare with `results/`) | test, validation and train parquet at `96df5e6` (train ~772 MB; download needs approval if not cached) |
-| 06 model comparison (**PENDING approval**; inference) | generation, resume and scoring commands with pinned revisions, frozen `--ids`, `--local-files-only`, 4 CPU threads, plus required disk/memory checks: `06-llm-evaluation-langsmith/SESSION_NOTES.md`, section "PENDING runs" | cached `t5-base@a9723ea`, `flax-community/t5-base-cnn-dm@ca9588f`; FLAN-T5 needs a download |
+| 06 completed cached-T5 evidence verification (no dependencies or model) | `cd 06-llm-evaluation-langsmith && python scripts/verify_cpu_t5_results.py` | committed text-free metrics, protocol and manifest; full generation/re-score commands in the measured report |
 
 The eight-article CPU smoke results in the session notes are not evidence.
 
@@ -73,3 +74,7 @@ and do not reproduce the historical v1 files. The MedQuAD development runs and t
 re-ranking run use guarded runners that refuse existing or aliased outputs; the LiveQA re-ranking
 run (v3) is PENDING owner approval and is not part of CPU reproduction (procedure in
 `05-medical-rag-assistant/notes/INTEGRATION_HANDOFF.md`).
+
+## Project 08/09 continuation (offline)
+
+The root suite collects Project 08 synthetic data/guard tests and Project 09 verified-input/protocol tests. The SDXL smoke is opt-in and is not part of this continuation. Run Project 09 with its existing project-local locked environment for the stand-in BiRefNet tests (torch); no weights are loaded. Do not regenerate committed segmentation baselines or run BiRefNet as a test. Its compute approval is pending.

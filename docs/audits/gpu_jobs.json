@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-10-25",
+  "updated": "2026-10-26",
   "branch": "audit/nine-projects-2026-10",
   "policy": "No job runs automatically. MODE=full requires APPROVED=yes after owner approval of job, platform, dataset and budget. Never train on the owner's laptop.",
   "readiness_levels": {
@@ -227,15 +227,16 @@
       "launcher": "DIFF_CONFIG=<yaml> bash gpu_jobs/run_job.sh DIFF-08",
       "readiness": "PREPARED_CPU_SMOKE_TESTED",
       "gpu_run_completed": false,
-      "note": "train -> resume (bit-exact) -> infer verified on a tiny random SDXL; real SDXL memory/numerics unverified",
+      "note": "Licensed candidate datasets validated; tiny random-SDXL train/resume/infer tested earlier; latest protected-inference CLI unit-tested, full smoke not rerun; real image quality/numerics unverified.",
       "estimated_resources": {
         "gpu": "24 GB recommended at 1024 px; 16 GB at 512-768 px",
         "runtime": "hours",
         "status": "estimate"
       },
       "blockers": [
-        "licensed product images with product ids",
-        "owner approval"
+        "owner task choice: subject identity or category/style adaptation",
+        "owner compute/platform/budget approval",
+        "development-only exploratory copy controls not executed"
       ]
     },
     {
@@ -243,11 +244,11 @@
       "project": "09-product-image-segmentation",
       "workload": "inference",
       "priority": "P3",
-      "entrypoint": "09-product-image-segmentation/scripts/evaluate.py",
+      "entrypoint": "09-product-image-segmentation/scripts/evaluate_heldout.py",
       "readiness": "BLOCKED",
       "gpu_run_completed": false,
       "blockers": [
-        "no licensed, labelled, product-disjoint mask test set approved",
+        "BiRefNet CPU/MPS/GPU evaluation approval pending; Finegrain non-learned baselines measured",
         "U2Net/MODNet wrappers are stubs"
       ]
     },
@@ -259,7 +260,7 @@
       "gpu_run_completed": false,
       "blockers": [
         "no training pipeline implemented",
-        "no licensed labelled data"
+        "training dataset/protocol not approved; Finegrain used for evaluation only"
       ]
     }
   ]

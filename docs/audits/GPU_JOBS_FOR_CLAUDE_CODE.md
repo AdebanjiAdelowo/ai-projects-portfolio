@@ -19,7 +19,7 @@
 | 05 Medical RAG | Optional | MED-05: dense embedding/index construction and frozen retrieval/generation comparison | `retrieval_baseline.py` for CPU BM25 | **GPU implementation missing**; prepare only after dataset/provenance review |
 | 06 LangSmith summarization | Optional | SUM-06: T5-base, FLAN-T5-base and T5-CNN/DM generation on the frozen 500-article test sample | `scripts/generate_summaries.py`; `scripts/score_predictions.py` for scoring | Launcher prepared and dry-validated (stubbed, no inference); **not** run on a GPU; approval required |
 | 07 LoRA/QLoRA | **Required** | PEFT-07A: LoRA 1B; PEFT-07B: QLoRA 8B; PEFT-07C: matched-base comparison | `notebooks/lora_finetuning.ipynb`, `notebooks/qlora_finetuning.ipynb`; `heldout_eval.py` | Notebook runs **not verified**; matched-base comparison requires implementation |
-| 08 Diffusion LoRA | **Required** | DIFF-08: SDXL LoRA product training, base-vs-adapter generation | `scripts/train.py`, `scripts/infer.py` | **BLOCKED:** real licensed product images absent; trainer requires validation/fixes |
+| 08 Diffusion LoRA | **Required** | DIFF-08: SDXL LoRA product training, base-vs-adapter generation | `scripts/train.py`, `scripts/infer.py` | **BLOCKED:** licensed candidates validated; identity/style task definition and GPU approval pending |
 | 09 Product segmentation | GPU for model inference; training optional | SEG-09A: pretrained model held-out inference; SEG-09B: optional fine-tuning if suitable labeled masks | `scripts/evaluate.py`, `scripts/run_inference.py` | No training job implemented; model support/weights require verification |
 
 ## Required procedure for Claude Code
@@ -61,7 +61,7 @@ Use secrets manager for gated Hugging Face access. Quantized CUDA dependencies m
 
 ### DIFF-08 — SDXL product LoRA (GPU training)
 
-Project: `08-diffusion-lora-product-images`. See `GPU_RUNBOOK.md`. **Do not run until real licensed images and product IDs are supplied.** Verify metadata column names: splitter expects `image_path` and `product_id`; current YAML uses `file_path` and `caption` — align the contracts before running. Inspect and repair `scripts/train.py`, `scripts/dataset_loader.py`, validation/checkpoint code and dependency versions. Prepare split:
+Project: `08-diffusion-lora-product-images`. See `GPU_RUNBOOK.md`. **Do not run until the owner selects identity or style adaptation and approves compute.** Licensed candidates and provenance are documented in `08-diffusion-lora-product-images/INTEGRATION_HANDOFF_2026-10-26.md`. Verify metadata column names: splitter expects `image_path` and `product_id`; current YAML uses `file_path` and `caption` — align the contracts before running. Inspect and repair `scripts/train.py`, `scripts/dataset_loader.py`, validation/checkpoint code and dependency versions. Prepare split:
 ```bash
 python scripts/split_products.py --metadata data/metadata.csv --output-dir data/splits --seed 42
 ```
@@ -69,7 +69,7 @@ Use **train products only** in the training config. Hosted entry point, **not ye
 ```bash
 accelerate launch scripts/train.py --config configs/lora_config.yaml
 ```
-The config currently specifies `torch_dtype: float32` and `mixed_precision: no` for MPS; set a tested CUDA configuration for the actual hosted GPU. Do not silently swap SDXL for SD 1.5: the trainer is SDXL-specific. Compare frozen SDXL base and LoRA with matched seeds/prompts on unseen products; record CLIP, blind human preference, product fidelity and memorization checks.
+The config currently specifies `torch_dtype: float32` and `mixed_precision: no` for MPS; set a tested CUDA configuration for the actual hosted GPU. Do not silently swap SDXL for SD 1.5: the trainer is SDXL-specific. Compare frozen SDXL base and LoRA with matched seeds/prompts under the approved task; unseen-product style adaptation cannot establish unseen-product identity reproduction; record CLIP, blind human preference, product fidelity and memorization checks.
 
 ### SEG-09 — Segmentation inference and optional training
 
@@ -82,3 +82,5 @@ Project: `09-product-image-segmentation`. First validate actual pretrained weigh
 - Remote smoke tests: **NOT RUN**.
 - Full GPU training: **NOT RUN**.
 - Held-out GPU model results: **NOT RUN**.
+
+2026-10-26 local continuation: cached T5 CPU comparison completed (see the project results report); hosted SUM-06 and FLAN-T5 remain pending. Finegrain non-learned baselines are measured; BiRefNet box/full evaluation requires separate CPU/MPS/GPU approval. SEG-09 launchers remain blocked and execute no inference.

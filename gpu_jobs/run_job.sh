@@ -103,7 +103,7 @@ case "$JOB" in
     CONFIG=${DIFF_CONFIG:?set DIFF_CONFIG to a reviewed YAML pointing at licensed, split data}
     accelerate launch scripts/train.py --config "$CONFIG" ;;
   SEG-09A|SEG-09B)
-    echo "$JOB is BLOCKED: no licensed, labelled product-mask test set has been approved." >&2; exit 6 ;;
+    echo "$JOB is BLOCKED: Finegrain baselines are measured; BiRefNet compute approval is pending, and optional training is not implemented." >&2; exit 6 ;;
   *) echo "Unknown job $JOB" >&2; exit 2 ;;
 esac
 echo "Finished $JOB ($MODE). Artifacts: $RUN_DIR"
