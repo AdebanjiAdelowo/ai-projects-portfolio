@@ -2,6 +2,13 @@
 
 Internal working notes for the parallel-session audit. Not part of the public README.
 
+2026-10-26 continuation: the approved two-cached-T5, 500-article CPU experiment
+completed. Its existing outputs were recovered, independently re-scored and
+verified without repeating generation. See
+[the measured report](notes/SUM06_CPU_T5_RESULTS_2026-10-26.md).
+Pending-run instructions below describe the earlier preparation state; FLAN-T5,
+downloads and hosted GPU remain pending, but the two-model CPU comparison does not.
+
 Base: `origin/audit/nine-projects-2026-10` at `d251f7e`. Worktree:
 `~/Documents/GitHub/ai-portfolio-sessions/project-06`.
 

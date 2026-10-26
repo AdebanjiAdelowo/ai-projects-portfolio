@@ -1,0 +1,30 @@
+{
+  "status": "verified",
+  "verified_on": "2026-10-26",
+  "generation_commit": "8fd247719ea4d3ac6b643b830e2ee086b63ef114",
+  "checks": {
+    "raw_rouge_and_bootstrap_recomputed_exactly": true,
+    "all_500_articles_and_references_match_pinned_parquet": true,
+    "both_checkpoints_match_combined_predictions": true,
+    "pre_registered_code_and_lock_hashes_match": true,
+    "text_free_aggregation_and_provenance_verified": true
+  },
+  "files_sha256": {
+    "results/cnndm_test500_cpu_t5_manifest_v1.json": "edb0c1861cb13ca798d20b223cc8b9e00fbed70dd5e937aa1144d1a79d64f905",
+    "results/cnndm_test500_cpu_t5_per_article_v1.json": "8a2c4530c598dd1d0831a6f32dd4dd4f22b4ecfc4c6eb35666621e74081ae9a1",
+    "results/cnndm_test500_cpu_t5_protocol_v1.json": "0d4b07563a653c858f331d2676738e2866e95a06d2b1b9ae0c82923156e0eab9",
+    "results/cnndm_test500_cpu_t5_scores_v1.json": "c3e31fb67c406e24a1645965d0781b881dfe3ac3a467e53ac3559ed403ea5ec0",
+    "scripts/verify_cpu_t5_results.py": "9538c08a8b46940ba91c3b8ea8e581a7f5526412e0560431c91d6ef342d67a8e"
+  },
+  "uncommitted_raw_predictions_sha256": "310e2fca0403c41af9cf5c2ec319da9595f2429d395b5ab6f157fa391e865355",
+  "runtime_observations": {
+    "elapsed_seconds": 3026.32,
+    "max_rss_bytes": 2194178048,
+    "source": "existing outputs/cnndm_test500_cpu_t5_v1/generate.stderr; not rerun"
+  },
+  "limits": [
+    "No model inference repeated during verification",
+    "Text-free verifier checks aggregates, not ROUGE extraction or checkpoint byte identity",
+    "Raw article/reference/generated text excluded from Git"
+  ]
+}
