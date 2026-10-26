@@ -10,6 +10,11 @@ Duplicate row ids are always rejected. With --ids (the frozen sample, optionally
 its first --limit entries) the rows must cover exactly those ids, no more and no
 fewer, and the report records the coverage check.
 
+--per-article writes one record per article (frozen order when --ids is given) with each
+system's ROUGE F-measures, summary word counts and the generator's per-article metadata,
+but no article, reference or generated text, so it can be committed. It is created
+exclusively and never overwrites an existing file.
+
 Example:
   pip install rouge-score==0.1.2
   python scripts/score_predictions.py --input outputs/cnndm_test500_predictions.jsonl \
@@ -64,7 +69,7 @@ def check_coverage(rows, ids):
             "ids_sha256": hashlib.sha256("\n".join(ids).encode()).hexdigest()}
 
 
-def score(rows, n_resamples=1000, seed=0, status="measured", ids=None):
+def score(rows, n_resamples=1000, seed=0, status="measured", ids=None, per_article=None):
     from rouge_score import rouge_scorer
     coverage = check_coverage(rows, ids)
     scorer = rouge_scorer.RougeScorer(list(METRICS), use_stemmer=True)
@@ -82,11 +87,24 @@ def score(rows, n_resamples=1000, seed=0, status="measured", ids=None):
         candidates = {"lead3": "\n".join(lead3_sentences(r["article"])),
                       # Abstractive outputs are one string; split on sentence ends for rougeLsum.
                       **{m: "\n".join(_split(r["predictions"][m])) for m in models}}
+        record = {"id": r["id"], "rouge": {}, "words": {}, "generation": {}}
         for name, candidate in candidates.items():
             summaries[name].append(candidate)
             result = scorer.score(reference, candidate)
             for k in METRICS:
                 per[name][k].append(result[k].fmeasure)
+            record["rouge"][name] = {k: result[k].fmeasure for k in METRICS}
+            record["words"][name] = len(candidate.split())
+        if per_article is not None:
+            for m in models:
+                meta = r.get("generation", {}).get(m)
+                record["generation"][m] = None if meta is None else {
+                    "input_tokens": meta["input_tokens"], "truncated": meta["truncated"],
+                    "output_tokens": meta["output_tokens"],
+                    "hit_max_new_tokens": meta["hit_max_new_tokens"],
+                    "failed": meta["error"] is not None,
+                    "empty_prediction": not r["predictions"][m].strip()}
+            per_article.append(record)
     report = {"status": status, "n_articles": len(rows), "rouge": "rouge-score, use_stemmer=True",
               "coverage": coverage, "models": {}}
     for name, values in per.items():
@@ -140,13 +158,31 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, help="expect only the first LIMIT frozen ids (smoke runs)")
     parser.add_argument("--status", default="measured", help='e.g. "smoke_not_evidence" for tiny runs')
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--per-article", type=Path,
+                        help="text-free per-article metrics JSON (created exclusively)")
     args = parser.parse_args(argv)
     if args.output.resolve() == args.input.resolve():
         parser.error("Output must not overwrite the input")
     if args.limit and not args.ids:
         parser.error("--limit needs --ids")
+    if args.per_article and (args.per_article.exists() or args.per_article.is_symlink()
+                             or args.per_article.resolve() in (args.input.resolve(),
+                                                               args.output.resolve())):
+        parser.error("--per-article must be a new file, distinct from --input and --output")
     ids = args.ids.read_text().split()[:args.limit] if args.ids else None
-    report = score(read_jsonl(args.input), args.bootstrap, status=args.status, ids=ids)
+    per_article = [] if args.per_article else None
+    report = score(read_jsonl(args.input), args.bootstrap, status=args.status, ids=ids,
+                   per_article=per_article)
+    if per_article is not None:
+        if ids is not None:
+            order = {i: n for n, i in enumerate(ids)}
+            per_article.sort(key=lambda rec: order[rec["id"]])
+        args.per_article.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.per_article, "x", encoding="utf-8") as handle:
+            json.dump({"status": args.status, "metrics": list(METRICS),
+                       "rouge": "rouge-score, use_stemmer=True; F-measure",
+                       "coverage": report["coverage"], "articles": per_article}, handle)
+            handle.write("\n")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({m: {k: round(v[k]["mean"] * 100, 2) for k in METRICS}

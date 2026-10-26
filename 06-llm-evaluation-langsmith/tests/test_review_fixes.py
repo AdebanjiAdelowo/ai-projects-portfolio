@@ -103,6 +103,40 @@ def test_scoring_cli_limit_checks_first_frozen_ids(tmp_path):
     assert json.loads((tmp_path / "out.json").read_text())["coverage"]["n_rows"] == 2
 
 
+def test_per_article_metrics_are_text_free_ordered_and_match_the_report(tmp_path):
+    scorer = _script("score_predictions")
+    rows = _rows(["b", "a"])
+    for r in rows:
+        r["generation"] = {"m": {"input_tokens": 9, "truncated": False, "output_tokens": 4,
+                                 "hit_max_new_tokens": False, "error": None}}
+    rows[0]["predictions"]["m"] = ""
+    rows[0]["generation"]["m"]["error"] = "RuntimeError: boom"
+    (tmp_path / "ids.txt").write_text("a\nb\n")
+    (tmp_path / "in.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    out, per = tmp_path / "out.json", tmp_path / "per.json"
+    args = ["--input", str(tmp_path / "in.jsonl"), "--ids", str(tmp_path / "ids.txt"),
+            "--bootstrap", "5", "--output", str(out), "--per-article", str(per)]
+    scorer.main(args)
+    data = json.loads(per.read_text())
+    assert [a["id"] for a in data["articles"]] == ["a", "b"]  # frozen order, not input order
+    text = per.read_text()
+    for r in rows:
+        assert r["article"] not in text and r["reference"] not in text
+    assert "boom" not in text
+    b = data["articles"][1]
+    assert b["generation"]["m"] == {"input_tokens": 9, "truncated": False, "output_tokens": 4,
+                                    "hit_max_new_tokens": False, "failed": True,
+                                    "empty_prediction": True}
+    assert b["rouge"]["m"]["rouge1"] == 0.0  # failed article kept as an empty prediction
+    report = json.loads(out.read_text())
+    for system in ("lead3", "m"):
+        mean = sum(a["rouge"][system]["rouge1"] for a in data["articles"]) / 2
+        assert mean == pytest.approx(report["models"][system]["rouge1"]["mean"])
+    with pytest.raises(SystemExit):
+        scorer.main(args)  # per-article file exists: refused
+    assert json.loads(per.read_text()) == data
+
+
 # Generation: duplicate source ids, checkpoints and validated resume (fake backend, no model).
 
 class Crash(Exception):
