@@ -1,0 +1,64 @@
+{
+  "status": "pre-registered before generation (2026-10-26)",
+  "experiment": "SUM-06 local CPU comparison, two cached T5 checkpoints vs Lead-3, frozen 500-article CNN/DM test sample",
+  "approved_scope": "CPU only, cached t5-base and flax-community/t5-base-cnn-dm; no FLAN-T5, no downloads, no GPU/MPS",
+  "code": {
+    "base_audit_commit": "21fd153fa24a4f223d16d223cde8ca12e058fffa",
+    "run_commit": "e4d2487936501b7f7868461ad47c8db5f2f02f39",
+    "scripts/generate_summaries.py": "fd808c22396df188346e9b1688cd4e007dfcb42abd4bbc5fefabbf2e1f0b53e5",
+    "scripts/score_predictions.py": "932b13bb0496024c6bb1a62d3008638f50aa46db65f463c71fe70d51a82d9240",
+    "scripts/cnndm_lead3_baseline.py": "34c78b96625ec6ee0e306dacb2c0cf09c4515751f05acebf790dc2b1e8820145",
+    "uv.lock": "5a32387f5e54eff6c144f497e96c2afe3e4336bf012240955c72bdd88b50b365",
+    "pyproject.toml": "7b73ce9c612e822d463afc1acb2f0b3c6ae64e4ed6b2e01957fff335d60a4120"
+  },
+  "data": {
+    "dataset": "abisee/cnn_dailymail 3.0.0",
+    "revision": "96df5e686bee6baa90b8bee7c28b81fa3fa6223d",
+    "test_parquet_sha256": "04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e",
+    "sample": {
+      "path": "results/cnndm_test_sample_seed0_n500.ids.txt",
+      "n": 500,
+      "unique": 500,
+      "file_sha256": "b2ac918d547f683d5d76f43da2e219cc6fa6497048b533755d3a15de917c3739",
+      "ids_sha256_newline_joined": "93ca3e495ca44c7142de6d7d4774fb3522b39ea265e088dded94b2ebc2101be2",
+      "first_id": "34c8b7aec40f6232432db3c5114b63fbd1c5ebea",
+      "last_id": "640e64e00a5b708293130d5ce3aacb94fd1b4178",
+      "order": "file order (frozen)"
+    }
+  },
+  "models": {
+    "t5_base": {
+      "id": "t5-base",
+      "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1"
+    },
+    "t5_cnndm": {
+      "id": "flax-community/t5-base-cnn-dm",
+      "revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+      "lineage": "fine-tuned from flax-community/t5-base-openwebtext, not t5-base"
+    }
+  },
+  "baseline": "Lead-3 computed by score_predictions.py from each sampled article",
+  "decoding": {
+    "prompt": "default = 'summarize: {article}'",
+    "num_beams": 4,
+    "length_penalty": 1.0,
+    "min_new_tokens": 0,
+    "max_new_tokens": 128,
+    "max_input_tokens": 512,
+    "no_repeat_ngram_size": 3,
+    "batch_size": 4,
+    "identical_for_both_models": true
+  },
+  "resources": {
+    "threads": 2,
+    "nice": 10,
+    "device": "cpu (generator uses CUDA if present, else CPU; no MPS path; no CUDA on this Mac)"
+  },
+  "failure_policy": "failed articles become empty predictions and are counted; never dropped",
+  "commands": {
+    "generate": "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false nice -n 10 uv run --frozen --offline --extra generate python scripts/generate_summaries.py --test ~/.cache/huggingface/hub/datasets--abisee--cnn_dailymail/snapshots/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0/test-00000-of-00001.parquet --ids results/cnndm_test_sample_seed0_n500.ids.txt --local-files-only --threads 2 --batch-size 4 --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e --output outputs/cnndm_test500_cpu_t5_v1/predictions.jsonl",
+    "resume": "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TOKENIZERS_PARALLELISM=false nice -n 10 uv run --frozen --offline --extra generate python scripts/generate_summaries.py --test ~/.cache/huggingface/hub/datasets--abisee--cnn_dailymail/snapshots/96df5e686bee6baa90b8bee7c28b81fa3fa6223d/3.0.0/test-00000-of-00001.parquet --ids results/cnndm_test_sample_seed0_n500.ids.txt --local-files-only --threads 2 --batch-size 4 --model t5_base=t5-base@a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1 --model t5_cnndm=flax-community/t5-base-cnn-dm@ca9588f84b0269a7ba9267ebf6f5a4438e459d6e --output outputs/cnndm_test500_cpu_t5_v1/predictions.jsonl --resume",
+    "score": "uv run --frozen --offline python scripts/score_predictions.py --input outputs/cnndm_test500_cpu_t5_v1/predictions.jsonl --ids results/cnndm_test_sample_seed0_n500.ids.txt --output results/cnndm_test500_cpu_t5_scores_v1.json --per-article results/cnndm_test500_cpu_t5_per_article_v1.json"
+  },
+  "analysis_plan": "Report stemmed ROUGE-1/2/Lsum means with 95% article-bootstrap CIs (1,000 resamples, seed 0), paired differences vs Lead-3 and t5_cnndm minus t5_base, failure/truncation/cap/length statistics. No tuning or protocol change after results; an interval spanning zero is not equivalence."
+}
