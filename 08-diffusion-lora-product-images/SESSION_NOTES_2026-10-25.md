@@ -5,6 +5,10 @@ Internal working notes for the integration session. Not public README content.
 Base: `origin/audit/nine-projects-2026-10` at `d251f7e`. No GPU, MPS, paid API or
 hosted job was used. No model was trained on real images.
 
+Evidence status and integration details as of reviewed HEAD `b068935`:
+`INTEGRATION_HANDOFF_2026-10-26.md`. Where this file and the handoff differ,
+the handoff is current.
+
 ## 1. Re-check of the 2026-10-20 trainer fixes
 
 All checks run on CPU in `.venv` (torch 2.14.1, diffusers 0.41.0, transformers
@@ -21,6 +25,12 @@ establish code behaviour only, not image quality.
 Baseline before changes: 13 passed (14 min 45 s; machine load average ~100).
 After changes: 16 passed in 6 min 13 s (`tests/` with `TINY_SDXL_TOKENIZER_DIR`
 set), plus 15 new data tests in 0.4 s. Total 31 tests.
+
+**Smoke-test currency:** that 16-passed run used the working tree that became
+`10a93eb` (D1 to D3 included). `b068935` later changed `infer.py`'s CLI
+(`--output` to `--run_dir`) and the smoke test's infer call; the full smoke test
+(tiny training and generation) has **not been rerun since**. The synthetic
+`test_infer_outputs.py` covers the new CLI without generation.
 
 ### New defects found and fixed (commit `10a93eb`)
 
@@ -60,9 +70,11 @@ The README describes **style/domain adaptation** ("consistent, on-brand eyewear
 imagery" from one trigger token), while `GPU_RUNBOOK.md` asks for
 **product-identity fidelity on unseen test products**. These conflict: an adapter
 trained on products A and B cannot be expected to reproduce product C's identity.
-Measured evidence (section 4) supports splitting them into two well-defined tasks:
+Measured evidence (section 4) supports splitting them into two well-defined tasks.
+*[Superseded by `INTEGRATION_HANDOFF_2026-10-26.md` section 4, which presents
+both options without selecting one. The decision is the owner's.]*
 
-| | Option A: product identity (recommended) | Option B: category/style adaptation |
+| | Option A: product identity | Option B: category/style adaptation |
 |---|---|---|
 | Question | Can a LoRA reproduce one specific object in new scenes? | Does a LoRA shift SDXL toward a catalogue style for unseen eyewear? |
 | Data | DreamBooth dataset objects, one adapter per subject | ABO eyewear, product-disjoint split |
@@ -70,9 +82,9 @@ Measured evidence (section 4) supports splitting them into two well-defined task
 | Main metrics | subject similarity to references (embedding), prompt fidelity (CLIP-T), blind human identity rating, memorization vs training photos | prompt fidelity, blind style preference, diversity, memorization |
 | Strength of evidence | identities clearly separable (sec. 4) | weak: different frames look alike; SDXL base already renders white-background eyewear well, so gains may be small |
 
-Recommendation: **A** as the primary task, with `pink_sunglasses` as the eyewear
-subject. This is a change of task framing and README scope; not implemented
-without approval. Under A, `random_flip` should be `false` (identity) and
+An earlier draft of these notes recommended A with `pink_sunglasses`; no option
+has been selected. Either is a change of task framing and README scope and is
+not implemented without approval. Under A, `random_flip` should be `false` (identity) and
 checkpoint selection must use dev subjects only.
 
 ## 3. Licensed data candidates (verified 2026-10-24)
@@ -127,9 +139,14 @@ Local copies live outside git and outside iCloud at `~/datasets/diff08`
 Committed evidence: `results/data_validation_2026-10-25/` (paths shown as
 `$DIFF08_DATA_ROOT`; no images or full manifests).
 
-## 4. Embedding calibration (new measurement, CPU, 2026-10-25)
+## 4. Embedding similarity (historical descriptive measurement, CPU, 2026-10-25)
 
-`scripts/embedding_check.py calibrate`, `google/siglip2-base-patch16-224`
+*Historical: produced by the `calibrate` subcommand, since renamed `describe`.
+Computed on all products, including ABO test products and every DreamBooth
+subject; model revision not recorded at the time (inferred `75de2d55…`). See
+`results/data_validation_2026-10-25/EVIDENCE_STATUS.md`.*
+
+`scripts/embedding_check.py calibrate` (historical name), `google/siglip2-base-patch16-224`
 (Apache-2.0, already in the shared HF cache, loaded offline). Cosine similarity of
 L2-normalised image features:
 
@@ -179,7 +196,7 @@ positives on ABO make it unsuitable as the only memorization test there.
   per subject:
   ```bash
   python scripts/build_dreambooth_manifest.py --dataset-dir $DIFF08_DATA_ROOT/dreambooth/src/dreambooth-main/dataset \
-      --subjects pink_sunglasses --output data/pink_sunglasses.csv
+      --subjects <subject> --output data/manifests/<YYYY-MM-DD>_<subject>.csv
   python scripts/validate_metadata.py --metadata data/pink_sunglasses.csv --trigger sks --min-side 1024 --min-views 4
   # trainer metadata: all views split=train; a dev subject supplies split=val
   accelerate launch scripts/train.py --config <reviewed yaml, random_flip: false, mixed_precision fp16 on T4>
@@ -187,7 +204,7 @@ positives on ABO make it unsuitable as the only memorization test there.
   python scripts/infer.py --base_model stabilityai/stable-diffusion-xl-base-1.0 --lora_weights outputs/lora_weights \
       --prompts_file results/eval_prompts/pink_sunglasses/lora_prompts.txt \
       --base_prompts_file results/eval_prompts/pink_sunglasses/base_prompts.txt --seed 0 --num_images 4 \
-      --run_dir results/runs/<new_run_name>   # section 9: --output replaced
+      --run_dir results/runs/<YYYY-MM-DD>_<subject>_<config-hash>   # new directory per run
   ```
   The trainer's validation loss currently reads a `val` split from the same
   metadata file; option A needs a dev-subject val set, a small change to plan

@@ -134,7 +134,7 @@ python scripts/infer.py \
   --lora_weights outputs/lora_weights/ \
   --prompts_file results/eval_prompts/pink_sunglasses/lora_prompts.txt \
   --base_prompts_file results/eval_prompts/pink_sunglasses/base_prompts.txt \
-  --run_dir results/runs/<new_run_name> --seed 0 --num_images 4
+  --run_dir results/runs/<YYYY-MM-DD>_<subject>_<run-id> --seed 0 --num_images 4
 ```
 
 `infer.py` refuses an existing `--run_dir`, so earlier grids, images and `pairs.json` are never overwritten.

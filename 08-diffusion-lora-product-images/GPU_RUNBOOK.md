@@ -32,7 +32,9 @@ Point the training configuration at **train.csv only**. Use validation products 
 
 ## Held-out evaluation
 
-Use fixed prompts and random seeds to generate **base SDXL** and **LoRA-adapted SDXL** images for the same unseen test products. Save outputs with paired IDs and generation settings. Evaluate at minimum:
+The evaluation target depends on the pending task decision (see `INTEGRATION_HANDOFF_2026-10-26.md`). Product-identity fidelity is measurable only for subject personalization, where each adapter is scored on its own subject; for category/style adaptation on unseen products, do not claim identity reproduction.
+
+Use fixed prompts and random seeds to generate **base SDXL** and **LoRA-adapted SDXL** images for the same evaluation units, each run in a new `infer.py --run_dir`. Save outputs with paired IDs and generation settings. Evaluate at minimum:
 
 1. CLIP text-image similarity for the identical prompts on base and LoRA outputs.
 2. Human blind preference and product-identity fidelity; assess whether frames, lenses and logos are faithful.
@@ -78,7 +80,7 @@ colour-layout gate; byte-identical images across partitions always fail,
 near-duplicates fail unless `--near-duplicates warn`), and
 `scripts/memorization_check.py` for generated-vs-training near-copies.
 
-Run the smoke test before any hosted job (CPU, ~2 minutes):
+Run the smoke test before any hosted job (CPU; measured 6 to 15 minutes on a shared, loaded machine). It last passed before `b068935`, which changed `infer.py` to `--run_dir`; rerun it, with approval, before relying on it:
 
 ```bash
 TINY_SDXL_TOKENIZER_DIR=<dir with CLIP vocab.json + merges.txt> ACCELERATE_USE_CPU=true \
