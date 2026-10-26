@@ -167,6 +167,26 @@ manifest. No inference, downloads, pushes or dependency changes were made.
 
 The pending BiRefNet commands above now default to `data/finegrain_lite_v2`.
 
+## Follow-up, 2026-10-26: prune selectivity
+
+- `prune_outputs` now applies the retrieval rule: only entries whose name
+  fully matches `OUTPUT_NAME` (`upload_<32 lowercase hex>_<tag>[_mask].png`)
+  and that are regular files (checked with `lstat`, never following
+  symlinks). Previously it globbed `upload_*.png`, so malformed names and
+  symlinks were deleted, and a directory with such a name raised
+  `PermissionError`, which would abort startup and the periodic task.
+- Retrieval opens with `O_NOFOLLOW` and requires a regular file; before, a
+  symlink with an API name was served (its target's content).
+- Tests (mocked clock): for each of startup, periodic and request-triggered
+  cleanup, expired valid outputs are deleted while a fresh output, five
+  malformed names, two CLI files, a symlink to an expired file outside the
+  directory (target untouched), a dangling symlink and a directory survive;
+  plus a count test and a no-serving test for symlinks/directories. All five
+  fail on the previous code. Two earlier tests used names the API never
+  writes (`upload_aa_x_mask.png`) and were updated to real API names.
+- 104 passed. Results and exports untouched; no inference, downloads,
+  pushes or shared changes.
+
 ## Proposed shared-infrastructure patches (for the integration session)
 
 Not applied: they touch root files outside this project.

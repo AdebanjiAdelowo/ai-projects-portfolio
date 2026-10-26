@@ -35,6 +35,7 @@ import asyncio
 import io
 import os
 import re
+import stat
 import threading
 import time
 import uuid
@@ -153,17 +154,26 @@ async def lifespan(_app: FastAPI):
 def prune_outputs(now: float | None = None) -> int:
     """Delete API outputs older than the TTL; returns how many were removed.
 
-    Only files the API itself names (``upload_<hex>_...png``) are touched.
+    Same rule as retrieval: only regular files whose name matches OUTPUT_NAME.
+    Symlinks (checked without following them), directories and any other
+    name are left alone.
     """
     if OUTPUT_TTL_SECONDS <= 0:
         return 0
     now = _clock() if now is None else now
     removed = 0
     for sub in OUTPUT_KINDS:
-        for path in (OUTPUTS / sub).glob("upload_*.png"):
+        try:
+            entries = list(os.scandir(OUTPUTS / sub))
+        except FileNotFoundError:
+            continue
+        for entry in entries:
+            if not OUTPUT_NAME.fullmatch(entry.name):
+                continue
             try:
-                if _expired(path.stat().st_mtime, now):
-                    path.unlink()
+                info = entry.stat(follow_symlinks=False)
+                if stat.S_ISREG(info.st_mode) and _expired(info.st_mtime, now):
+                    os.unlink(entry.path)  # unlink never follows a symlink
                     removed += 1
             except FileNotFoundError:  # pruned by a concurrent request
                 pass
@@ -243,11 +253,15 @@ def get_output(kind: str, name: str):
         raise HTTPException(status_code=404, detail="Not found.")
     path = OUTPUTS / kind / name
     try:
-        handle = open(path, "rb")
-    except FileNotFoundError:
+        # O_NOFOLLOW: a symlink with an API name is not served (or followed).
+        handle = os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb")
+    except OSError:  # missing, a symlink (ELOOP) or a directory
         raise HTTPException(status_code=404, detail="Not found.") from None
     # Check the opened file itself, so a concurrent prune cannot swap or truncate it.
     info = os.fstat(handle.fileno())
+    if not stat.S_ISREG(info.st_mode):
+        handle.close()
+        raise HTTPException(status_code=404, detail="Not found.")
     if _expired(info.st_mtime, _clock()):
         handle.close()
         path.unlink(missing_ok=True)

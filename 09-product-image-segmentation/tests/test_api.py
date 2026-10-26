@@ -275,7 +275,8 @@ class TestOutputLifecycle:
         import os
         monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 60)
         masks = api_module.OUTPUTS / "masks"
-        old, fresh, foreign = (masks / "upload_aa_x_mask.png", masks / "upload_bb_x_mask.png",
+        old, fresh, foreign = (masks / f"upload_{'aa' * 16}_birefnetmodel_mask.png",
+                               masks / f"upload_{'bb' * 16}_birefnetmodel_mask.png",
                                masks / "product_birefnetmodel_mask.png")
         for path in (old, fresh, foreign):
             path.write_bytes(b"png")
@@ -290,7 +291,7 @@ class TestOutputLifecycle:
 
     def test_ttl_zero_keeps_outputs(self, api_module, monkeypatch):
         monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 0)
-        path = api_module.OUTPUTS / "masks" / "upload_cc_x_mask.png"
+        path = api_module.OUTPUTS / "masks" / f"upload_{'cc' * 16}_birefnetmodel_mask.png"
         path.write_bytes(b"png")
         import os
         os.utime(path, (0, 0))
@@ -383,3 +384,123 @@ class TestOutputExpiry:
             assert path.exists()  # not deleted by a timer...
             assert c.get(f"/outputs/composites/{self.NAME}").status_code == 404  # ...yet never served
         assert not path.exists()
+
+
+class TestPruneSelectivity:
+    """Every cleanup path deletes only expired regular files with API names."""
+
+    HEX = "0123456789abcdef" * 2
+
+    @pytest.fixture
+    def clock(self, api_module, monkeypatch):
+        now = {"t": 2_000_000.0}
+        monkeypatch.setattr(api_module, "_clock", lambda: now["t"])
+        monkeypatch.setattr(api_module, "OUTPUT_TTL_SECONDS", 3600)
+        return now
+
+    def populate(self, api_module, tmp_path, now):
+        """All entries are far past the TTL except `fresh`; returns (doomed, survivors)."""
+        import os
+        old = now - 10 * 3600
+        comp, masks = api_module.OUTPUTS / "composites", api_module.OUTPUTS / "masks"
+
+        def file(path, mtime=old):
+            path.write_bytes(b"\x89PNG")
+            os.utime(path, (mtime, mtime))
+            return path
+
+        doomed = [file(comp / f"upload_{self.HEX}_birefnetmodel.png"),
+                  file(masks / f"upload_{self.HEX}_birefnetmodel_mask.png")]
+        survivors = [
+            file(comp / f"upload_{'fe' * 16}_birefnetmodel.png", now - 10),  # fresh
+            file(comp / "upload_abc_birefnetmodel.png"),                    # short hex
+            # Distinct digits: macOS filesystems are case-insensitive by default.
+            file(comp / f"upload_{'AB' * 16}_birefnetmodel.png"),           # uppercase hex
+            file(comp / f"upload_{self.HEX}_BiRefNet.png"),                 # bad model tag
+            file(comp / f"upload_{self.HEX}_birefnetmodel.png.bak"),        # suffix
+            file(masks / f"upload_{self.HEX}_birefnetmodel_mask.jpg"),      # extension
+            file(masks / "product_birefnetmodel_mask.png"),                 # CLI output
+            file(comp / "product_birefnetmodel.png"),                       # CLI output
+        ]
+        # Symlinks with valid API names, to an expired file outside and a dangling target.
+        target = file(tmp_path / "outside.png")
+        link = comp / f"upload_{'aa' * 16}_birefnetmodel.png"
+        link.symlink_to(target)
+        dangling = masks / f"upload_{'bb' * 16}_birefnetmodel_mask.png"
+        dangling.symlink_to(tmp_path / "missing.png")
+        for path in (link, dangling):
+            os.utime(path, (old, old), follow_symlinks=False)
+        # A directory with a valid API name.
+        directory = comp / f"upload_{'cc' * 16}_birefnetmodel.png"
+        directory.mkdir()
+        os.utime(directory, (old, old))
+        return doomed, survivors + [target, link, dangling, directory]
+
+    @staticmethod
+    def cleanup(entries):
+        import shutil
+        for path in entries:
+            if path.is_symlink() or path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                shutil.rmtree(path)
+
+    @pytest.mark.parametrize("trigger", ["startup", "periodic", "request"])
+    def test_only_expired_api_outputs_are_deleted(self, api_module, model_instance, clock,
+                                                  monkeypatch, tmp_path, trigger):
+        import time
+        monkeypatch.setattr(api_module, "PRUNE_INTERVAL_SECONDS",
+                            0.01 if trigger == "periodic" else 0)
+        survivors = []
+        try:
+            if trigger == "startup":
+                doomed, survivors = self.populate(api_module, tmp_path, clock["t"])
+                with TestClient(api_module.app):
+                    pass
+            else:
+                with patch.object(api_module, "BiRefNetModel", return_value=model_instance), \
+                        TestClient(api_module.app) as c:
+                    api_module._pipelines.clear()
+                    doomed, survivors = self.populate(api_module, tmp_path, clock["t"])
+                    if trigger == "periodic":
+                        deadline = time.monotonic() + 5
+                        while any(p.exists() for p in doomed) and time.monotonic() < deadline:
+                            time.sleep(0.01)
+                        time.sleep(0.05)  # a few more passes over the survivors
+                    else:
+                        response = c.post('/segment/json', data={'refine': 'false'},
+                                          files={'file': ('t.jpg', make_jpeg_bytes(), 'image/jpeg')})
+                        assert response.status_code == 200
+                        for url in (response.json()["rgba_url"], response.json()["mask_url"]):
+                            survivors.append(api_module.OUTPUTS / url.removeprefix("/outputs/"))
+                    api_module._pipelines.clear()
+            assert [p for p in doomed if p.exists()] == []
+            assert [p for p in survivors if not (p.exists() or p.is_symlink())] == []
+            assert (tmp_path / "outside.png").read_bytes() == b"\x89PNG"  # symlink target untouched
+        finally:
+            self.cleanup(survivors)
+
+    def test_prune_counts_only_api_outputs(self, api_module, clock, tmp_path):
+        doomed, survivors = self.populate(api_module, tmp_path, clock["t"])
+        try:
+            assert api_module.prune_outputs() == len(doomed)
+            assert api_module.prune_outputs() == 0
+        finally:
+            self.cleanup(survivors)
+
+    def test_symlinks_and_directories_are_not_served(self, client, api_module, clock, tmp_path):
+        import os
+        target = tmp_path / "secret.png"
+        target.write_bytes(b"not an API output")
+        link = api_module.OUTPUTS / "composites" / f"upload_{'dd' * 16}_birefnetmodel.png"
+        link.symlink_to(target)
+        os.utime(target, (clock["t"], clock["t"]))  # fresh, so only the type can refuse it
+        directory = api_module.OUTPUTS / "masks" / f"upload_{'ee' * 16}_birefnetmodel_mask.png"
+        directory.mkdir()
+        try:
+            assert client.get(f"/outputs/composites/{link.name}").status_code == 404
+            assert client.get(f"/outputs/masks/{directory.name}").status_code == 404
+            assert link.is_symlink() and target.exists() and directory.is_dir()
+        finally:
+            link.unlink()
+            directory.rmdir()
