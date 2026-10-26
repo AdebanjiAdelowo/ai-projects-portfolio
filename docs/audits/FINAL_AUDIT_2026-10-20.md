@@ -42,7 +42,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 08 | Diffusion LoRA product images | yes: trainer fixed, leakage and memorisation checks | yes (CI); trainer CPU-smoke-tested | **no**: needs licensed images and GPU | no |
 | 09 | Product image segmentation | yes: API hardened, I/O, baselines; BiRefNet only | yes (CI, mocked models) | **no**: no licensed labelled test set | no (stub models, no auth, outputs never cleaned) |
 
-## Verified results (measured on CPU, 2026-10-20)
+## Verified results (CPU unless a row says otherwise; 2026-10-20 unless a row gives another date)
 
 | Project | Evaluation | Result (95% CI) | Reference point | File |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 06 | Project ROUGE implementation vs `rouge-score` (no stemming) | mean per-article abs. difference 0.00004 | — | same |
 | 04 | Safe baseline executor: gold operation specs on frozen UCI Auto MPG held-out tasks (CC BY 4.0), against an independent standard-library reference (measured 2026-10-24) | 40/40 [0.91, 1.00] | executor correctness only; no language understanding involved | `04-data-analyst-agent/results/heldout_operation.json` |
 | 04 | Rule parser (no LLM, no code execution), same held-out questions (n=45: 28 answerable, 17 invalid or unsupported) | historical, original parser `83aeae7`: 44/45 [0.88, 1.00]; post-review (held-out already inspected): 43/45 [0.85, 0.99]; both: 28/28 answerable parsed correctly, 0/17 unanswerable answered | both current failures are refusals with the wrong reason (h34, h37); small authored, templated tasks, not evidence of broad language reliability | `04-.../results/heldout_nl_rules.json`, `04-.../results/post_review/`; [notes](../../04-data-analyst-agent/SESSION_NOTES_2026-10-24.md) |
-| 02 | Local Llama 3.2 3B Instruct (Q4_K_M, Ollama, CPU, greedy), full schema with 3 sample rows, `chinook_heldout_v1` (single run, config frozen on a separate dev set first; measured 2026-10-24) | execution accuracy 9/20 [0.26, 0.66]; explicit declines 4/5 [0.38, 0.96]; 1 refusal failure (u01: a read-only query ran instead of a decline); 0 mutations | the read-only guard prevents mutation; it does not make answers correct | `02-.../results/heldout_score_v1.json`; [handoff](../../02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md)
+| 02 | Local Llama 3.2 3B Instruct (Q4_K_M, Ollama, CPU, greedy), full schema with 3 sample rows, `chinook_heldout_v1` (single run, config frozen on a separate dev set first; measured 2026-10-24) | execution accuracy 9/20 [0.26, 0.66]; explicit declines 4/5 [0.38, 0.96]; 1 refusal failure (u01: a read-only query ran instead of a decline); 0 mutations | the read-only guard prevents mutation; it does not make answers correct | `02-.../results/heldout_score_v1.json`; [handoff](../../02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md) |
 
 ## Pending results (not run)
 
@@ -69,7 +69,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
 | 01 | Student (KD/CE) CPU accuracy with reference verification, dynamic int8, CPU latency | approval to download student weights from Kaggle outputs (~706 MB for `seed42_kd`/`seed42_ce`, ~2.1 GB for six); latency also needs a quiet machine | `scripts/cpu_benchmark.py`; exact commands and resource checks in `01-.../notes/SESSION_2026-10-24_CPU_INFERENCE.md` §5 |
 | 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need the OpenAI API, not scheduled under the no-payment constraint | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
-| 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API and a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
+| 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API, not scheduled under the no-payment constraint (ISSUES B4), and it would also need a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
 | 05 | LiveQA re-ranking v3 (cross-encoder over the frozen hybrid), both conflict policies; an inspected-test evaluation, not blind validation | owner approval (CPU only, cached models, no download) | procedure in `05-medical-rag-assistant/notes/INTEGRATION_HANDOFF.md`; report without subsequent tuning |
 | 05 | LiveQA dense/hybrid on corpus v2 | not regenerated (CPU time) | `dense_liveqa_eval.py --corpus-version v2`, output to `$OUT` |
 | 05 | Answer correctness, grounding, citations, abstention, safety (generation plan only); OpenAI embeddings | local generator choice and approval; OpenAI embeddings not scheduled (no-payment constraint); clinical review | `05-medical-rag-assistant/notes/GENERATION_EVAL_PLAN.md` |
@@ -210,6 +210,9 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 
 ## Test evidence
 
+Passing tests show that the code behaves as specified on synthetic, fixed or committed inputs.
+They do not establish scientific validity or production readiness; see the status vocabulary above.
+
 - CI suite (`.github/workflows/audit-cpu.yml`): 247 passed, 1 skipped locally at `c15579a` (the
   skip is the opt-in SDXL smoke test, which needs torch); see the PR for run URLs.
 - Segmentation API suite (`segmentation-api-cpu.yml`): 15 passed.
@@ -230,6 +233,14 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
   4 known `MissingIDFieldWarning`s (L3); `segmentation-api-cpu.yml` 15 passed, 1 upstream
   `StarletteDeprecationWarning`. Project lockfiles: 03 98 passed, 06 40 passed (base
   environment, no torch). No inference, training or downloads.
+  Final verification at `9dfbbd7` (2026-10-26): the same CI counts were reproduced. The 667
+  include the Project 04 frozen-answer check, which ran because the pinned datasets were present
+  locally; GitHub CI has no datasets and should report 666 passed, 10 skipped. Project lockfiles,
+  offline: 01 90 passed (torch present, so the eight FIN-01 benchmark tests ran on a tiny random
+  BERT; 11 upstream `torch.ao.quantization` deprecation warnings), 02 151, 03 98, 04 129, 05 51,
+  06 40 passed. Recorded SHA-256 hashes for Projects 01-06 evidence files all match; Project 01-06
+  trees equal their reviewed sources apart from the documented integration fixes; Projects 07-09
+  unchanged.
 - Project 05 integration (2026-10-25): project tests with the project uv lockfile, without torch,
   51 passed; `ruff 0.17.1 --isolated --select E9,F63,F7,F82 .` over the repository, clean (first
   run for this project; a broader check found one unused import, removed); all 13 evidence and
