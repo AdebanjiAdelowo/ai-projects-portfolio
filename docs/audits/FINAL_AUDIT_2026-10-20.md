@@ -68,11 +68,11 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 |---|---|---|---|
 | 01 | Broader external datasets and additional training seeds | new protocol/resource approval | Three-seed KD/CE ablation completed; see FIN01_KD_VS_CE_RESULTS_2026-10-22.md |
 | 01 | Student (KD/CE) CPU accuracy with reference verification, dynamic int8, CPU latency | approval to download student weights from Kaggle outputs (~706 MB for `seed42_kd`/`seed42_ce`, ~2.1 GB for six); latency also needs a quiet machine | `scripts/cpu_benchmark.py`; exact commands and resource checks in `01-.../notes/SESSION_2026-10-24_CPU_INFERENCE.md` §5 |
-| 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need OpenAI API | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
+| 02 | Second model (cached Phi-3-mini, or `qwen2.5-coder:7b`, about 4.7 GB download); two-stage table selector and complexity router | owner approval (download or new transformers backend); selector and router need the OpenAI API, not scheduled under the no-payment constraint | new selection protocol and frozen config before held-out generation; report as inspected held-out, see `02-enterprise-nl2sql/docs/INTEGRATION_HANDOFF.md` |
 | 04 | Schema-restricted TinyLlama-1.1B parser on the frozen tasks (PENDING, no performance claim); LangChain agent vs safe baseline | TinyLlama: machine resources (cached model, no download); agent: paid API and a disposable sandbox | TinyLlama commands in `04-data-analyst-agent/SESSION_NOTES_2026-10-24.md`; report as post-review; agent: see ISSUES B4 |
 | 05 | LiveQA re-ranking v3 (cross-encoder over the frozen hybrid), both conflict policies; an inspected-test evaluation, not blind validation | owner approval (CPU only, cached models, no download) | procedure in `05-medical-rag-assistant/notes/INTEGRATION_HANDOFF.md`; report without subsequent tuning |
 | 05 | LiveQA dense/hybrid on corpus v2 | not regenerated (CPU time) | `dense_liveqa_eval.py --corpus-version v2`, output to `$OUT` |
-| 05 | Answer correctness, grounding, citations, abstention, safety (generation plan only); OpenAI embeddings | local generator choice and approval; API; clinical review | `05-medical-rag-assistant/notes/GENERATION_EVAL_PLAN.md` |
+| 05 | Answer correctness, grounding, citations, abstention, safety (generation plan only); OpenAI embeddings | local generator choice and approval; OpenAI embeddings not scheduled (no-payment constraint); clinical review | `05-medical-rag-assistant/notes/GENERATION_EVAL_PLAN.md` |
 | 06 | T5-base / FLAN-T5-base / T5-CNN-DM vs Lead-3 on the frozen 500-article sample (paired) | separate approvals: 500-article CPU run (cached T5 models), FLAN-T5 download (~990 MB), hosted GPU | `gpu_jobs/run_job.sh SUM-06`; local CPU commands and pre-run checks in `06-llm-evaluation-langsmith/SESSION_NOTES.md` |
 | 07 | LoRA vs QLoRA vs base, held-out NLL | GPU; gated model | `gpu_jobs/run_job.sh PEFT-07C` |
 | 08 | SDXL LoRA vs base, CLIP, blind review, memorisation | licensed product images; GPU | `gpu_jobs/run_job.sh DIFF-08` |
@@ -248,7 +248,7 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
 - [x] Dataset provenance, licences and hashes recorded for every dataset used
 - [x] Measured results separated from pending ones in READMEs and this report
 - [x] GPU jobs prepared with launcher, pinned data, approval gate and recovery instructions
-- [x] FIN-01 hosted GPU smoke and full run recorded; see `FIN01_RESULTS_2026-10-20.md` (single seed; additional experiments require approval)
+- [x] FIN-01 hosted GPU smoke, full run and three-seed KD/CE ablation recorded; see `FIN01_RESULTS_2026-10-20.md` and `FIN01_KD_VS_CE_RESULTS_2026-10-22.md` (additional experiments require approval)
 - [ ] Owner decision on licensed image data for projects 08 and 09
-- [ ] Owner decision on API-based evaluations (02, 04, 05 generation)
+- [x] Paid-API evaluations (02, 04, 05) not scheduled under the owner's no-payment constraint; those components remain unevaluated (ISSUES B4)
 - [ ] Owner review of README wording changes, then approval to merge (not to be merged without it)
