@@ -16,7 +16,7 @@ Environment: `uv sync --extra data` in this directory (Python 3.11, versions pin
 | Area | Finding | Action |
 |---|---|---|
 | Customer grouping | `StratifiedGroupKFold` on `customer_id` (305 customers, 500 rows); overlap asserted per fold. Correct. Products are shared across folds, which is fine: product is an attribute of the request. | none |
-| Identifier exclusion | Regex `(^|_)(id\|idx\|index)$` catches `ID`, `customer_id`, `client_idx` but not `CustomerID`, `SK_ID_CURR`, `uuid`, `loan_number`. Widening it would flag ordinary columns (`paid`). | documented; real-data harness drops ids by explicit schema |
+| Identifier exclusion | Regex `(^\|_)(id\|idx\|index)$` catches `ID`, `customer_id`, `client_idx` but not `CustomerID`, `SK_ID_CURR`, `uuid`, `loan_number`. Widening it would flag ordinary columns (`paid`). | documented; real-data harness drops ids by explicit schema |
 | Calibration reference | `majority` (`most_frequent`) outputs hard 0/1 probabilities, so its Brier/ECE (0.334) is its error rate and overstates every model's calibration gain. | added `prior` baseline: Brier 0.222, ECE 0.000 |
 | Uncertainty | "± std over 10 fold seeds" reuses the same 500 rows; it measures partition variance only (e.g. logistic ROC-AUC ±0.003). | added customer cluster-bootstrap 95% CI: logistic ROC-AUC [0.913, 0.963] |
 | No-information ranking | Per-fold base rates differ slightly, which gave the prior a spurious OOF ROC-AUC (~0.38-0.54 in a test). | ROC-AUC = n/a, AP = prevalence for `majority`/`prior` |

@@ -156,7 +156,7 @@ inspected)** and is not blind evidence.
 |---|---|---|
 | 1. Extra conditions and arithmetic silently dropped ("Rome and month 2" returned the Rome count; "average temperature plus 100" returned the plain mean) | Parser collects every categorical value and number (each span once) and refuses as `unsupported` on more than one condition, an unresolvable number, or arithmetic, rounding, ratio or ranking words. Schema unchanged. | `07851fe` |
 | 2. Dataset checksum not verified when scoring | `load_tasks` hashes the CSV bytes, compares with `dataset.sha256`, fails on missing, malformed or mismatched checksum or missing file, and parses the hashed bytes. Adds `--tasks` for custom task files. | `b21f2d8` |
-| 3. Output could overwrite inputs | Output validated before data or model loading: new `.json` only, no symlinks (incl. dangling), no existing file (covers hard links, tasks, sources, all results), resolved path outside data/, tasks/, tests/, notebooks/ and custom input directories (case-insensitive); created with `O_CREAT|O_EXCL`. New runs default to `results/post_review/` with `evidence_label`. | `dd3a170` |
+| 3. Output could overwrite inputs | Output validated before data or model loading: new `.json` only, no symlinks (incl. dangling), no existing file (covers hard links, tasks, sources, all results), resolved path outside data/, tasks/, tests/, notebooks/ and custom input directories (case-insensitive); created with `O_CREAT\|O_EXCL`. New runs default to `results/post_review/` with `evidence_label`. | `dd3a170` |
 
 All regression tests use synthetic frames or temporary files; none read either split.
 
