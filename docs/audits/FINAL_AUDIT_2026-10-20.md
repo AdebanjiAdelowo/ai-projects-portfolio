@@ -184,6 +184,11 @@ a plan only.
 ROUGE; the project's own ROUGE is correct but unstemmed and not `rougeLsum`, so it is not
 comparable to papers (now stated). The notebook's "base" model is FLAN-T5, instruction-tuned and
 likely exposed to CNN/DM; its `summarize()` moved outputs rather than inputs to the GPU.
+*Update 2026-10-25 (review/project-06, integrated):* a frozen-sample comparison pipeline
+(pinned revisions, validated resume, paired reference ROUGE) replaces the notebook for
+evaluation; the 500-article model comparison is PENDING approval, the eight-article CPU run is
+smoke only, and model lineage and possible pre-training exposure to CNN/DM remain unresolved
+(see the 2026-10-25 Project 06 note at the top of this report).
 
 **07 LoRA / QLoRA.** The notebooks train on 50 rows of a continuously edited, prompts-only
 dataset (empty responses), evaluate on a training row, sample without a seed, and compare a 1B
@@ -219,6 +224,12 @@ because the project's nested CI workflow never runs. Only BiRefNet is implemente
   `tests/test_notebook_integrity.py` and `tests/test_gpu_jobs.py`, 55 passed (4 pre-existing
   `MissingIDFieldWarning`s, issue L3); committed evidence and split SHA-256 hashes match the
   project handoff. No real-data fitting was repeated.
+- Combined tree after the Project 01-06 integrations (2026-10-26, local, environment identical
+  to `audit-cpu-requirements.lock.txt`): CI lint gate clean; `audit-cpu.yml` pytest set 667
+  passed, 9 skipped (torch-only: eight FIN-01 CPU-benchmark tests and the opt-in SDXL smoke),
+  4 known `MissingIDFieldWarning`s (L3); `segmentation-api-cpu.yml` 15 passed, 1 upstream
+  `StarletteDeprecationWarning`. Project lockfiles: 03 98 passed, 06 40 passed (base
+  environment, no torch). No inference, training or downloads.
 - Project 05 integration (2026-10-25): project tests with the project uv lockfile, without torch,
   51 passed; `ruff 0.17.1 --isolated --select E9,F63,F7,F82 .` over the repository, clean (first
   run for this project; a broader check found one unused import, removed); all 13 evidence and
