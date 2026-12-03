@@ -45,3 +45,29 @@ validation loss. Evaluate the selected checkpoints once on the same frozen test
 examples. The QLoRA report reuses the unquantized baseline from the LoRA report.
 Retain both evaluation JSON files, run manifests, split hashes, the environment
 record and the private adapter files. Hash the outputs with SHA-256.
+
+## Republished snapshot protocol
+
+The republished CC0 snapshot at revision `bac07e1fb14ece2b309260a7cafbd22ec32b1921`
+contains 3,259 rows. The seed-42 split removes five normalized duplicates and
+yields 2,278 training, 325 validation and 651 test examples. This protocol
+retains the original model and experimental settings. Use the validation
+set for smoke checks and checkpoint selection. The new test partition is
+reserved for the final matched comparison.
+
+```bash
+revision=bac07e1fb14ece2b309260a7cafbd22ec32b1921
+curl -fL "https://huggingface.co/datasets/fka/prompts.chat/resolve/$revision/prompts.csv" \
+  -o "$DATA_ROOT/prompts-current.csv"
+printf '%s  %s\n' \
+  9b4198d07bd5820e7e775c5d779b14ec673b14a93f399449e2bc577a7efd30d0 \
+  "$DATA_ROOT/prompts-current.csv" | shasum -a 256 -c -
+python 07-lora-qlora-finetuning/scripts/peft_job.py prepare \
+  --csv "$DATA_ROOT/prompts-current.csv" --revision "$revision" \
+  --output-dir "$DATA_ROOT/republished-splits"
+cmp "$DATA_ROOT/republished-splits/manifest.json" \
+  07-lora-qlora-finetuning/protocols/republished-prompts-v1.json
+```
+
+The [frozen manifest](protocols/republished-prompts-v1.json) records the source
+and split hashes. The shared GPU launcher still expects the original snapshot.

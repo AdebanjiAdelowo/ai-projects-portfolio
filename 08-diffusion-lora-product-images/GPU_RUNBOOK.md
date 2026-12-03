@@ -69,3 +69,16 @@ missing parts, and similarities to a particular training photo such as
 identical reflections or background elements. CLIP cosine is a prompt
 alignment diagnostic. Report suspected copying with the nearest training
 view and visible evidence. Record the SHA-256 of each retained artifact.
+
+## Eyewear pilot execution record
+
+Kaggle expanded the staged private ZIP into files. The submitted launcher
+expected an intact archive and exited before model loading. It produced no
+adapter, training record or generated images. The execution record includes
+the log timing, artifact hashes and shared quota readings.
+[Eyewear pilot execution record](results/eyewear_pilot_2026-12-04/execution.json)
+
+The corrected worker accepts an intact ZIP or Kaggle's expanded layout and
+checks the file hashes from `DIFF08_EYEWEAR_FILE_HASHES` before using the
+private input. The launched kernel is preserved as version 1. The corrected
+worker was checked locally.

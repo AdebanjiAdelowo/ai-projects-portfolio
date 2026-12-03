@@ -15,10 +15,13 @@ frozen base. These measures describe fit to prompt text. Instruction following
 and response quality require separate evaluation. Exact prompt deduplication
 can leave paraphrases in different partitions.
 
-The intended split is 1,783 training, 255 validation and 509 test prompts. Exact
-reproduction requires the checksummed source CSV. The GPU measurements and
-held-out comparison require a hosted run.
+The original snapshot specifies 1,783 training, 255 validation and 509
+test prompts. The accessible republished snapshot yields 2,278 training,
+325 validation and 651 test prompts with the same seed and deduplication
+rule. These are separate dataset revisions. The
+[frozen manifest](protocols/republished-prompts-v1.json) records the
+republished CSV and partition hashes.
 
-From the repository root, use `bash gpu_jobs/run_job.sh PEFT-07C` on a
-single T4. The [GPU runbook](GPU_RUNBOOK.md) lists the pinned inputs, smoke
-procedure and full-run commands.
+The [GPU runbook](GPU_RUNBOOK.md) lists the reproduction commands for both
+snapshots. The matched CUDA measurements and held-out comparison require a
+hosted run.

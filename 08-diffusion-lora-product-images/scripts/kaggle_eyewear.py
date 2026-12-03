@@ -1,4 +1,5 @@
 """Private, bounded single-T4 eyewear experiment. See GPU_RUNBOOK.md."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,43 @@ import time
 from zipfile import ZipFile
 
 
+def stage_input(input_root, destination, expected):
+    """Check all submitted bytes before staging either Kaggle mount form."""
+    if not expected or any(
+        not (destination / name).resolve().is_relative_to(destination.resolve())
+        for name in expected
+    ):
+        raise ValueError("Missing or invalid pinned input inventory")
+    archives = list(input_root.rglob("diff08-eyewear-source.zip"))
+    if archives:
+        if len(archives) != 1:
+            raise ValueError("Expected one private eyewear archive")
+        with ZipFile(archives[0]) as archive:
+            if sorted(archive.namelist()) != sorted(expected):
+                raise ValueError("Private archive inventory differs")
+            contents = {name: archive.read(name) for name in expected}
+    else:
+        roots = [path.parent.parent for path in input_root.rglob("eyewear_identity_v1.json")
+                 if path.parent.name == "configs"]
+        if len(roots) != 1:
+            raise ValueError("Expected one expanded private eyewear bundle")
+        root = roots[0].resolve()
+        contents = {}
+        for name in expected:
+            path = root / name
+            if path.is_symlink() or not path.resolve().is_relative_to(root):
+                raise ValueError(f"Unexpected input path: {name}")
+            contents[name] = path.read_bytes()
+    for name, data in contents.items():
+        if hashlib.sha256(data).hexdigest() != expected[name]:
+            raise ValueError(f"Input hash mismatch: {name}")
+    destination.mkdir(exist_ok=False)
+    for name, data in contents.items():
+        path = destination / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
 def main():
     if os.environ.get("DIFF08_EYEWEAR_APPROVED") != "yes":
         raise RuntimeError("Eyewear training requires explicit budget approval")
@@ -15,12 +53,9 @@ def main():
     started = time.monotonic()
     work = Path("/kaggle/working/eyewear")
     work.mkdir(exist_ok=False)
-    mounts = list(Path("/kaggle/input").rglob("diff08-eyewear-source.zip"))
-    if len(mounts) != 1:
-        raise RuntimeError("Attach exactly one private eyewear input bundle")
     source = Path("/tmp/diff08-eyewear-source")
-    with ZipFile(mounts[0]) as bundle:
-        bundle.extractall(source)
+    inventory = json.loads(os.environ["DIFF08_EYEWEAR_FILE_HASHES"])
+    stage_input(Path("/kaggle/input"), source, inventory)
     sys.path.insert(0, str(source / "scripts"))
     os.environ["DIFF08_SMOKE_APPROVED"] = "yes"
     from identity_smoke_preflight import check_resources, host_stats
