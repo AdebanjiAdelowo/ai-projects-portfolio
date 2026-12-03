@@ -1,0 +1,46 @@
+trainable params: 5,806,080 || all params: 2,573,269,764 || trainable%: 0.2256
+
+  0%|          | 0/4 [00:00<?, ?it/s]Traceback (most recent call last):
+  File "/kaggle/working/identity_bundle/scripts/train.py", line 438, in <module>
+    main()
+    ~~~~^^
+  File "/kaggle/working/identity_bundle/scripts/train.py", line 363, in main
+    loss = denoising_loss(unet, vae, text_encoder, text_encoder_2, noise_scheduler,
+                          batch, cfg, device, dtype)
+  File "/kaggle/working/identity_bundle/scripts/train.py", line 156, in denoising_loss
+    "time_ids": sdxl_time_ids(batch, cfg["dataset"]["resolution"], device, dtype)}
+                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/identity_bundle/scripts/train.py", line 137, in sdxl_time_ids
+    return torch.cat([batch["original_size"], batch["crop_top_left"], target], dim=1).to(device, dtype)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Expected all tensors to be on the same device, but got tensors is on cpu, different from other tensors on cuda:0 (when checking argument in method wrapper_CUDA_cat)
+
+  0%|          | 0/4 [00:06<?, ?it/s]
+Traceback (most recent call last):
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 164, in <module>
+    experiment()
+    ~~~~~~~~~~^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 112, in experiment
+    run([sys.executable, ROOT / 'scripts/train.py', '--config', config_path])
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 17, in run
+    subprocess.run([str(a) for a in argv], check=True, **kwargs)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/diff08-overlay-xs_zctgt/.venv/bin/python', '/kaggle/working/identity_bundle/scripts/train.py', '--config', '/kaggle/working/diff08_smoke/initial.json']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 166, in <module>
+    main()
+    ~~~~^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 64, in main
+    run([python, __file__, '--experiment'])
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 17, in run
+    subprocess.run([str(a) for a in argv], check=True, **kwargs)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/diff08-overlay-xs_zctgt/.venv/bin/python', '/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py', '--experiment']' returned non-zero exit status 1.

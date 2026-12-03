@@ -1,0 +1,14 @@
+{
+  "status": "smoke_completed",
+  "scientifically_validated": false,
+  "initial_final_step": 4,
+  "resume_from_step": 2,
+  "resumed_final_step": 4,
+  "optimizer_updates_executed": 6,
+  "generated_images": 4,
+  "resume_max_absolute_weight_delta": 0.0,
+  "resume_bitwise_equal": true,
+  "experiment_seconds": 91.398825477,
+  "retained_output_bytes": 308476398,
+  "model_revision": "462165984030d82259a11f4367a4eed129e94a7b"
+}

@@ -25,10 +25,11 @@ def infer(monkeypatch):
     spec = importlib.util.spec_from_file_location("infer_under_test", ROOT / "scripts" / "infer.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    calls = {"loads": 0}
+    calls = {"loads": 0, "options": []}
 
     def fake_pipeline(*_, **__):
         calls["loads"] += 1
+        calls["options"].append(__)
         return types.SimpleNamespace(scheduler=types.SimpleNamespace(), load_lora_weights=lambda *a, **k: None)
 
     def fake_generate(pipe, prompts, num_images, *_):
@@ -118,3 +119,14 @@ def test_exclusive_writers_never_overwrite(infer, tmp_path):
     with pytest.raises(FileExistsError):
         infer.save_new_text("{}", text_path)
     assert image_path.read_bytes() == b"original image" and text_path.read_text() == "original manifest"
+
+
+def test_same_pin_and_offline_policy_reach_both_loads(infer, adapter, tmp_path):
+    revision = '462165984030d82259a11f4367a4eed129e94a7b'
+    run = tmp_path / 'pinned'
+    infer.main(argv(adapter, run) + ['--base_revision', revision, '--weight_variant', 'fp16',
+                                    '--local-files-only', '--resolution', '512'])
+    assert infer.calls['options'] == [
+        {'revision': revision, 'variant': 'fp16', 'local_files_only': True}] * 2
+    saved = json.loads((run / 'pairs.json').read_text())
+    assert saved['base_revision'] == revision and saved['resolution'] == 512

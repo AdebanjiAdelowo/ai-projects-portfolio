@@ -1,0 +1,76 @@
+{
+  "job": "DIFF-08",
+  "status": "completed",
+  "final_step": 4,
+  "finite_training_loss_checked": true,
+  "finite_adapter_weights_checked": true,
+  "best": {
+    "step": null,
+    "val_loss": null
+  },
+  "history": [],
+  "config": {
+    "model": {
+      "base_model_id": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "variant": "fp16",
+      "local_files_only": true,
+      "torch_dtype": "float16",
+      "vae_dtype": "float32"
+    },
+    "lora": {
+      "rank": 4,
+      "alpha": 4,
+      "dropout": 0.0,
+      "target_modules": [
+        "to_q",
+        "to_k",
+        "to_v",
+        "to_out.0"
+      ],
+      "train_text_encoder": false
+    },
+    "dataset": {
+      "image_dir": "/kaggle/working/diff08_smoke/data",
+      "metadata_file": "/kaggle/working/diff08_smoke/inputs/metadata.csv",
+      "image_column": "file_path",
+      "caption_column": "caption",
+      "resolution": 512,
+      "center_crop": true,
+      "random_flip": false
+    },
+    "training": {
+      "output_dir": "/kaggle/working/diff08_smoke/adapter",
+      "seed": 42,
+      "num_train_epochs": 1,
+      "max_train_steps": 4,
+      "train_batch_size": 1,
+      "gradient_accumulation_steps": 1,
+      "learning_rate": 0.0001,
+      "lr_scheduler": "cosine",
+      "lr_warmup_steps": 0,
+      "mixed_precision": "fp16",
+      "gradient_checkpointing": true,
+      "checkpointing_steps": 2,
+      "adapter_only_checkpoints": true,
+      "resume_from_checkpoint": null
+    },
+    "validation": {
+      "validation_steps": 5,
+      "prompt": "a photo of sks toy in the snow",
+      "negative_prompt": "blurry, low quality, distorted",
+      "num_validation_images": 1,
+      "num_inference_steps": 2,
+      "guidance_scale": 7.5
+    },
+    "logging": {
+      "report_to": null,
+      "run_name": "identity-robot-toy-smoke-v1",
+      "log_every_n_steps": 1
+    }
+  },
+  "metadata_sha256": "20dded850a163543702d7e834bbddff7757a85153dbc29dbc7ce3d6d6cd7125f",
+  "train_seconds_this_session": 20.1,
+  "peak_vram_gb": 7.99,
+  "torch": "2.11.0+cu130"
+}

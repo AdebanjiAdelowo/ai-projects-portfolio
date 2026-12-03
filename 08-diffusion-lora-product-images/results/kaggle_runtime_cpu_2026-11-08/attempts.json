@@ -1,0 +1,50 @@
+[
+  {
+    "status": "failed",
+    "payload_sha256": "44571a0336c2537e8648006c85d641bf9dd37415fb012f8aca47535aedef1161",
+    "gpu_enabled": false,
+    "max_wall_seconds": 600,
+    "cash_budget_usd": 0,
+    "returncode": 1,
+    "wall_seconds": 0.28373801399999365,
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-runtime-cpu-20261107",
+    "failure": "Python 3.12 image request supplied Python 3.13",
+    "probe_log_sha256": "258007b6075e2d324ac6f464d0ed49b8194c7e32b117f2db260e436c75f7d309"
+  },
+  {
+    "status": "failed",
+    "payload_sha256": "6f01ef984cd3a84ebc4cf8fcfd699ebff46fb5be6ef49c465bd6d21e4b9b6ae3",
+    "gpu_enabled": false,
+    "max_wall_seconds": 600,
+    "cash_budget_usd": 0,
+    "returncode": 1,
+    "wall_seconds": 5.064707519000024,
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-runtime-py313-cpu-20261107",
+    "failure": "Host ensurepip failed during virtual environment creation",
+    "probe_log_sha256": "7996e1c3c1a1388839ff401e7016d47ce353768d0deccbca5f79c04f1b68af9c"
+  },
+  {
+    "status": "failed",
+    "payload_sha256": "3a8b8f14085305609403d5e736ea76e062f17c9da810c435e5bf8b96931fcbe1",
+    "gpu_enabled": false,
+    "max_wall_seconds": 600,
+    "cash_budget_usd": 0,
+    "returncode": 1,
+    "wall_seconds": 41.760945582000005,
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-runtime-py313-cpu-20261108",
+    "failure": "Diffusers import failed with host TorchAO 0.10.0",
+    "probe_log_sha256": "08febbd0ec4ef8a79c9383615d343637482cda959d9855df5d5b1a3476c631cf"
+  },
+  {
+    "status": "completed",
+    "payload_sha256": "ff060ae08e8dbfa84e82781284806d24110e22712a163bcf3e1b1277931bd723",
+    "gpu_enabled": false,
+    "max_wall_seconds": 600,
+    "cash_budget_usd": 0,
+    "returncode": 0,
+    "wall_seconds": 56.405897014999965,
+    "url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-runtime-py313-torchao-20261108",
+    "failure": null,
+    "probe_log_sha256": "a5ec452166f3df8c328b1010e7f8571f080caf33f2ec4e6692bfb155f89eb684"
+  }
+]

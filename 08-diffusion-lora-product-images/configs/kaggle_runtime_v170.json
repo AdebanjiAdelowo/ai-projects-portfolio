@@ -1,0 +1,16 @@
+{
+  "status": "CANDIDATE_PENDING_HOST_VALIDATION",
+  "python_minor": [3, 12],
+  "torch_version": "2.10.0",
+  "torchvision_version": "0.25.0",
+  "cpu_image": "gcr.io/kaggle-images/python@sha256:c1fa4de30bc268e601e6dcddb6ceb2519b9adde3527dbbfb05e6bdfbbbdcd1a2",
+  "gpu_image": "gcr.io/kaggle-private-byod/python@sha256:bdf9e0538555f90453619adefb49ba40cfa136db44a9c9be7a42ea715c0aa068",
+  "cpu_release": "https://github.com/Kaggle/docker-python/releases/tag/v170-CPU-c1fa4de30bc268e601e6dcddb6ceb2519b9adde3527dbbfb05e6bdfbbbdcd1a2",
+  "gpu_release": "https://github.com/Kaggle/docker-python/releases/tag/v170-GPU-bdf9e0538555f90453619adefb49ba40cfa136db44a9c9be7a42ea715c0aa068",
+  "dockerfile": "https://github.com/Kaggle/docker-python/blob/v170-GPU-bdf9e0538555f90453619adefb49ba40cfa136db44a9c9be7a42ea715c0aa068/Dockerfile.tmpl",
+  "uv_version": "0.13.5",
+  "max_dependency_wheel_bytes": 499999999,
+  "max_dependency_total_bytes": 499999999,
+  "no_training": true,
+  "no_model_downloads": true
+}

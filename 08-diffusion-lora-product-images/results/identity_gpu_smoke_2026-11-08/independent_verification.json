@@ -1,0 +1,64 @@
+{
+  "status": "verified",
+  "optimizer_checkpoints": {
+    "adapter/checkpoint-2/optimizer.bin": {
+      "steps": [
+        2
+      ],
+      "parameter_states": 1120,
+      "sha256": "6ae39b2a5a672a9861af607d644123d7b1deb7bd17b4e09f6ab6f2a99480dbfd"
+    },
+    "adapter/checkpoint-4/optimizer.bin": {
+      "steps": [
+        4
+      ],
+      "parameter_states": 1120,
+      "sha256": "1d43ca356531afd8f5ee772ed77e2bee8e2f039ca208880717148ced75226506"
+    },
+    "resumed/checkpoint-4/optimizer.bin": {
+      "steps": [
+        4
+      ],
+      "parameter_states": 1120,
+      "sha256": "1d43ca356531afd8f5ee772ed77e2bee8e2f039ca208880717148ced75226506"
+    }
+  },
+  "resumed_optimizer_byte_identical": true,
+  "resumed_adapter_tensors_equal": true,
+  "adapter_tensor_count": 1120,
+  "adapter_file_sha256": "d5283b7bedbb29ccfa252432836cbb450ce23458f43b8b8e57257df959d33dc0",
+  "resumed_adapter_file_sha256": "d5283b7bedbb29ccfa252432836cbb450ce23458f43b8b8e57257df959d33dc0",
+  "inference_adapter_sha256": "e7974824ff482539f1a810131ac65baeee43ddbdb60032d32d7b2abc113b6472",
+  "images": {
+    "base_000.png": {
+      "size": [
+        512,
+        512
+      ],
+      "sha256": "d928f3e46e5c066bc8a7e8c32b48b9eb17d57c8c56a012aed20ac35672f34e07"
+    },
+    "lora_000.png": {
+      "size": [
+        512,
+        512
+      ],
+      "sha256": "46cab7840ba3b5628bb1e3a70a39946461bac87229f49e65c2637d42446f5e59"
+    },
+    "base_001.png": {
+      "size": [
+        512,
+        512
+      ],
+      "sha256": "87f31d1a7a297ec3f71c5be738c547477eb3c703cd8caa3657583e10b70c7831"
+    },
+    "lora_001.png": {
+      "size": [
+        512,
+        512
+      ],
+      "sha256": "a3203e21c67f29dc9a0841bb647675afd08a7847eda8bd027efc537dc0e14db3"
+    }
+  },
+  "wall_seconds": 215.60375183099998,
+  "scientifically_validated": false
+}

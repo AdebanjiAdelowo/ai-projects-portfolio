@@ -1,0 +1,32 @@
+{
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "requested_profile": {
+    "status": "CANDIDATE_PENDING_HOST_VALIDATION",
+    "scope": "Separate hosted compatibility profile; does not change the project's Python 3.11/3.12 lock",
+    "python_minor": [
+      3,
+      13
+    ],
+    "torch_version": "2.11.0",
+    "torchvision_version": "0.26.0",
+    "cuda_versions": [
+      "12.8",
+      "13.0"
+    ],
+    "cpu_image": "gcr.io/kaggle-images/python@sha256:1a03cd69f4c24fa8d43ae44876e560999253903fca8f442bbb8f9c7a3d7788c8",
+    "gpu_image": "gcr.io/kaggle-private-byod/python@sha256:39e27ca0dd6df50ae9be2f80b826e0950dfe1d0d3c93b2b7aef0b1b4c94180e9",
+    "cpu_release": "https://github.com/Kaggle/docker-python/releases/tag/v172-CPU-1a03cd69f4c24fa8d43ae44876e560999253903fca8f442bbb8f9c7a3d7788c8",
+    "gpu_release": "https://github.com/Kaggle/docker-python/releases/tag/v172-GPU-39e27ca0dd6df50ae9be2f80b826e0950dfe1d0d3c93b2b7aef0b1b4c94180e9",
+    "uv_version": "0.13.5",
+    "overlay_requirements": [
+      "torchao==0.17.0"
+    ],
+    "max_dependency_wheel_bytes": 499999999,
+    "max_dependency_total_bytes": 499999999,
+    "no_training": true,
+    "no_model_downloads": true
+  },
+  "image_git_commit": "6a20e87c19bd8cca659798152419cb785795461e"
+}
