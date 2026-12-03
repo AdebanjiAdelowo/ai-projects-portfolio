@@ -102,9 +102,9 @@
       "model": {
         "id": "meta-llama/Llama-3.2-1B-Instruct",
         "access": "gated (Llama 3.2 Community License)",
-        "revision": "pin before full run"
+        "revision": "9213176726f574b556790deb65791e0c5aa438b6"
       },
-      "evaluation": "held-out per-token NLL on 509 unseen prompts, adapter vs disabled adapter, paired bootstrap",
+      "evaluation": "held-out per-token NLL on 509 unseen prompts, with a paired bootstrap against the unquantized frozen base",
       "estimated_resources": {
         "gpu": "T4 (fp32 base) or L4/A10G (bf16)",
         "runtime": "20-40 min / 300 steps",
@@ -142,7 +142,7 @@
       "project": "07-lora-qlora-finetuning",
       "workload": "matched_comparison",
       "priority": "P2",
-      "entrypoint": "run PEFT-07A and PEFT-07B with identical data, steps, seed",
+      "entrypoint": "run LoRA and QLoRA with identical data, steps and seed, and compare both against the same frozen base",
       "launcher": "bash gpu_jobs/run_job.sh PEFT-07C",
       "readiness": "PREPARED_CODE_PATH_ONLY",
       "gpu_run_completed": false,

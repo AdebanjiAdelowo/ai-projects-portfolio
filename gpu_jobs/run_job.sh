@@ -57,22 +57,38 @@ case "$JOB" in
       --training-texts "$RUN_DIR/phrasebank_allagree_sentences.txt" --output "$RUN_DIR/external_eval.json"
     python scripts/analyze_fin01.py --run-dir "$RUN_DIR" --output "$RUN_DIR/analysis.json" ;;
   PEFT-07A|PEFT-07B|PEFT-07C)
+    export CUDA_VISIBLE_DEVICES=0
     req peft07
+    python -c 'import torch; assert torch.cuda.device_count() == 1 and "T4" in torch.cuda.get_device_name(0), "Expected one visible T4"'
     cd "$REPO/07-lora-qlora-finetuning"
     MODEL=${PEFT_MODEL:-meta-llama/Llama-3.2-1B-Instruct}
-    REV=${PEFT_MODEL_REVISION:-main}
+    REV=${PEFT_MODEL_REVISION:-9213176726f574b556790deb65791e0c5aa438b6}
+    [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "Use an immutable model revision." >&2; exit 2; }
     python scripts/peft_job.py prepare --csv "$DATA/prompts.csv" \
       --revision 22551c88927cfa077acf46444b07521e8c9d6a22 --output-dir "$RUN_DIR/splits"
+    python -c 'import json,sys; assert json.load(open(sys.argv[1]))["counts"] == {"train": 1783, "validation": 255, "test": 509}' "$RUN_DIR/splits/manifest.json"
     case "$JOB" in PEFT-07A) methods=(lora) ;; PEFT-07B) methods=(qlora) ;; *) methods=(lora qlora) ;; esac
-    steps=300; smoke && steps=4
+    steps=300
+    train_extra=()
+    eval_extra=()
+    if smoke; then
+      steps=1
+      train_extra=(--warmup-steps 0 --validation-limit 2)
+      eval_extra=(--smoke --n-samples 1 --max-new-tokens 8)
+    fi
     for method in "${methods[@]}"; do
       python scripts/peft_job.py preflight --method "$method" --gated --min-vram-gb 14 \
         --data-dir "$RUN_DIR/splits" --output "$RUN_DIR/$method/preflight.json"
       python scripts/peft_job.py train --method "$method" --model "$MODEL" --model-revision "$REV" \
         --data-dir "$RUN_DIR/splits" --output-dir "$RUN_DIR/$method" --max-steps "$steps" \
-        --eval-every $(( steps < 50 ? 2 : 50 ))
+        ${train_extra[@]+"${train_extra[@]}"}
+      baseline=()
+      if [ "$JOB" = PEFT-07C ] && [ "$method" = qlora ]; then
+        baseline=(--baseline "$RUN_DIR/lora/evaluation.json")
+      fi
       python scripts/peft_job.py evaluate --method "$method" --model "$MODEL" --model-revision "$REV" \
-        --data-dir "$RUN_DIR/splits" --adapter "$RUN_DIR/$method/best" --output "$RUN_DIR/$method/heldout_eval.json"
+        --data-dir "$RUN_DIR/splits" --adapter "$RUN_DIR/$method/best" --output "$RUN_DIR/$method/evaluation.json" \
+        ${eval_extra[@]+"${eval_extra[@]}"} ${baseline[@]+"${baseline[@]}"}
     done ;;
   SUM-06)
     req sum06

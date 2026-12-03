@@ -1,48 +1,47 @@
-# LoRA / QLoRA remote GPU runbook
+# Matched LoRA and QLoRA on one T4
 
-**Status:** preparation only. No GPU training, inference, benchmark, or memory measurement has been executed by this audit.
+Run from the repository root. PEFT-07A runs LoRA, PEFT-07B runs QLoRA
+and PEFT-07C runs both against one unquantized baseline. Use PEFT-07C for
+reporting the matched comparison.
 
-> **Update 2026-10-20.** Use `scripts/peft_job.py` (via `gpu_jobs/run_job.sh PEFT-07A|B|C`) instead of the notebooks. The notebooks train on the first 50 rows of a continuously edited, prompts-only dataset with empty responses and evaluate on a prompt that is training row 15, and they compare a 1B Instruct LoRA with an 8B base QLoRA, which is not a controlled comparison. The job pins the dataset revision, splits deduplicated prompts into train/validation/test (1,783 / 255 / 509), trains LoRA and QLoRA on the same base with identical settings, resumes exactly from checkpoints, and reports held-out NLL with a paired CI. Its CPU smoke test (random 2-layer Llama) passes; QLoRA's 4-bit path needs CUDA and is untested.
-
-## 1. Prepare the immutable dataset split (CPU)
-
-Export rows as JSONL with unique `id`, `prompt`, and `reference`.
-Avoid private customer data and secrets. Run:
+## Verify the inputs on CPU
 
 ```bash
-python heldout_eval.py split --input data/prompts.jsonl --output-dir data/splits --seed 42
+export DATA_ROOT=/absolute/path/to/peft-data
+bash gpu_jobs/fetch_data.sh PEFT-07C "$DATA_ROOT"
+python 07-lora-qlora-finetuning/scripts/peft_job.py prepare \
+  --csv "$DATA_ROOT/prompts.csv" \
+  --revision 22551c88927cfa077acf46444b07521e8c9d6a22 \
+  --output-dir "$DATA_ROOT/splits"
 ```
 
-Keep `data/splits/test.jsonl` isolated from training, checkpoint selection, and hyperparameter tuning. For instruction tuning, also use a validation subset of the training partition. The prompt-group split only catches exact normalized duplicates, not paraphrases or near-duplicates.
+The expected counts are 1,783 training, 255 validation and 509 test prompts.
+The manifest records split hashes and the shuffling seed. The source returned
+HTTP 404 at both repository names on 2026-12-04. An archived copy can go at
+`$DATA_ROOT/prompts.csv` if its SHA-256 matches
+`55c509d8d0d620281bc89627da719ee83fd8a660ae4c4da3a9d84e71c0f359fc`.
 
-## 2. Select a GPU host
+Accept the Meta Llama license on Hugging Face and add `HF_TOKEN` to Kaggle's
+secrets. Keep the token and gated files out of the notebook source and outputs.
+The runner pins `meta-llama/Llama-3.2-1B-Instruct` to
+`9213176726f574b556790deb65791e0c5aa438b6`.
 
-- **Kaggle:** create a GPU notebook, add this repository as a Kaggle dataset or import a source archive, and install dependencies. Never embed a Hugging Face token in code.
-- **Google Colab:** select Runtime → Change runtime type → GPU. Clone/access the repository through an authorized mechanism, install requirements, and use notebook secrets for Hugging Face credentials.
-- **Lightning AI:** start a GPU Studio, open a terminal, obtain repository access, and install dependencies in a dedicated environment.
-
-GPU availability, free-tier eligibility, session duration, and model access vary. Check the provider's current quotas before starting.
-
-## 3. Run the existing notebooks
-
-Use `notebooks/lora_finetuning.ipynb` for the 1B LoRA experiment and `notebooks/qlora_finetuning.ipynb` for the 8B QLoRA experiment. Both require authorized access to their gated Meta model checkpoints. **Review the notebook cells before running**; this runbook does not certify they work on current library versions.
-
-Do not assume the 8B QLoRA model fits any particular GPU. Start with batch size 1 and gradient accumulation, monitor actual peak allocated GPU memory, and stop on out-of-memory errors. Do not attempt large runs on the user's Apple Silicon laptop.
-
-## 4. Compare fairly
-
-Save base and fine-tuned generations for each **unchanged** held-out test prompt. Preserve generation settings (seed where supported, max tokens, sampling/temperature, tokenizer and prompt template). Export:
-
-```json
-{"id":"test-001","prompt":"...","reference":"...","predictions":{"base":"...","lora":"...","qlora":"..."}}
-```
-
-Then run on CPU:
+## Execute on one T4 after stage approval
 
 ```bash
-python heldout_eval.py score --input outputs/heldout_predictions.jsonl --output outputs/heldout_metrics.json
+timeout 900 bash gpu_jobs/run_job.sh PEFT-07C
+MODE=full APPROVED=yes bash gpu_jobs/run_job.sh PEFT-07C
 ```
 
-If only some model variants were run, pass their names using `--models base lora`. Report evaluation sample count, model/checkpoint revisions, adapter configuration, tokenization, hardware, VRAM peak, duration, train/validation loss, and inference latency. Include qualitative task-success or human evaluation; token F1 alone is insufficient.
+The first command performs one optimizer update per adapter, validates and
+reloads each adapter, then scores two validation prompts and generates an
+eight-token sample. Retain the runtime, step timings, peak allocated VRAM,
+configuration, validation metrics and checkpoints. Use the named run's wall
+time and step timings to set the full-run deadline before executing the second
+command under the approved hosted timeout.
 
-Do not publish results or claim improvements until the actual hosted runs and held-out comparisons are completed.
+Full runs train for 300 optimizer steps per adapter and select checkpoints on
+validation loss. Evaluate the selected checkpoints once on the same frozen test
+examples. The QLoRA report reuses the unquantized baseline from the LoRA report.
+Retain both evaluation JSON files, run manifests, split hashes, the environment
+record and the private adapter files. Hash the outputs with SHA-256.
