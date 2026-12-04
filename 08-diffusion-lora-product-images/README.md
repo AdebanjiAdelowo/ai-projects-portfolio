@@ -25,6 +25,16 @@ There were zero false flags among the distinct same-product controls at that
 threshold. This exploratory screen can miss transformed copies and requires
 manual review.
 
+The 120-step eyewear pilot completed on one T4 in 433.9 seconds of worker
+wall time, including setup and paired inference. The training loop took 268.2
+seconds and peaked at 7.99 GB of allocated GPU memory. Across six matched
+pairs, mean CLIP text-image cosine was 0.285 for base SDXL and 0.351 for
+the LoRA adapter, a difference of +0.066. Visual review found partial identity
+retention. Several outputs formed catalog collages or changed the frame
+material and shape. The exploratory copy screen flagged zero of 12 images.
+[Measurements](results/eyewear_pilot_2026-12-04/completed.json) ·
+[Visual review](results/eyewear_pilot_2026-12-04/visual_review.md)
+
 ## Reproduction and limitations
 
 Run `python scripts/prepare_eyewear.py --photos /path/to/pink_sunglasses
@@ -32,8 +42,7 @@ Run `python scripts/prepare_eyewear.py --photos /path/to/pink_sunglasses
 images and write the pinned training configuration. The [GPU runbook](GPU_RUNBOOK.md)
 covers the CUDA command sequence and paired CPU evaluation.
 
-Eyewear image quality and identity fidelity require the paired eyewear
-outputs. One product and one held-out reference limit what can be inferred
+One product and one held-out reference limit what can be inferred
 about other designs or unseen viewpoints. Public source photos may also have
 appeared in SDXL's training data. CLIP measures prompt alignment and visual
 review assesses product identity and possible copying.

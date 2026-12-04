@@ -118,9 +118,9 @@ def write_jsonl(path, rows):
                           encoding="utf-8")
 
 
-def load_splits(data_dir):
+def load_splits(data_dir, names=("train", "validation", "test")):
     splits = {name: read_jsonl(Path(data_dir) / f"{name}.jsonl")
-              for name in ("train", "validation", "test")}
+              for name in names}
     assert_disjoint(splits)
     return splits
 
@@ -281,6 +281,15 @@ def load_model(args, for_training):
             if torch.cuda.is_available():
                 kwargs["device_map"] = {"": 0}
         model = AutoModelForCausalLM.from_pretrained(args.model, **kwargs)
+        if args.method == "qlora":
+            from bitsandbytes.nn import Linear4bit
+
+            layers = [module for module in model.modules() if isinstance(module, Linear4bit)]
+            if not layers or any(layer.weight.quant_type != "nf4" or layer.weight.quant_state is None
+                                 for layer in layers):
+                raise RuntimeError("Expected initialized NF4 linear layers")
+            print(json.dumps({"quantization": "nf4", "initialized_linear4bit_layers": len(layers)}),
+                  flush=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
@@ -343,7 +352,7 @@ def cmd_train(args):
     from transformers import get_cosine_schedule_with_warmup
 
     seed_everything(args.seed)
-    splits = load_splits(args.data_dir)
+    splits = load_splits(args.data_dir, ("train", "validation"))
     train_texts = [TEMPLATE.format(prompt=r["prompt"]) for r in splits["train"]]
     val_texts = [TEMPLATE.format(prompt=r["prompt"]) for r in splits["validation"][:args.validation_limit]]
     out = Path(args.output_dir)
@@ -471,7 +480,8 @@ def cmd_evaluate(args):
     from peft import PeftModel
     seed_everything(args.seed)
     split = "validation" if args.smoke else "test"
-    test = load_splits(args.data_dir)[split][:2 if args.smoke else None]
+    names = ("train", "validation") if args.smoke else ("train", "validation", "test")
+    test = load_splits(args.data_dir, names)[split][:2 if args.smoke else None]
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()

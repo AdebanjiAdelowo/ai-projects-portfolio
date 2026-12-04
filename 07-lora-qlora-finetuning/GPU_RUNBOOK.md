@@ -71,3 +71,18 @@ cmp "$DATA_ROOT/republished-splits/manifest.json" \
 
 The [frozen manifest](protocols/republished-prompts-v1.json) records the source
 and split hashes. The shared GPU launcher still expects the original snapshot.
+
+## Republished snapshot CUDA smoke
+
+The private `peft07-validation-smoke-inputs` mount contains the verified
+training and validation partitions plus the frozen metadata. The test
+partition stays local. The staged launcher invokes
+`scripts/kaggle_peft_smoke.py` with the audited runner and the committed
+manifest. It verifies mount hashes and counts, trains one step per method,
+checks the initialized NF4 layers for QLoRA, reloads both adapters, and
+scores two validation examples.
+
+The Kaggle kernel requires an attached `HF_TOKEN` secret with access to
+the pinned gated Llama revision. Both CPU access checks on 2026-12-04
+failed in Kaggle's secret service before querying Hugging Face. The
+15-minute CUDA smoke has no measured timings.
