@@ -86,3 +86,10 @@ The Kaggle kernel requires an attached `HF_TOKEN` secret with access to
 the pinned gated Llama revision. Both CPU access checks on 2026-12-04
 failed in Kaggle's secret service before querying Hugging Face. The
 15-minute CUDA smoke has no measured timings.
+
+After the secret was attached in the editor, saved CPU version `378074260`
+confirmed HTTP 200 on the pinned model config. The subsequent submission
+requested one T4 with a 900-second server timeout. Kaggle rejected the
+submission because the account had reached its two-session batch GPU
+limit, with 1.90 GPU hours remaining. No GPU version started and no smoke
+metrics were generated.
