@@ -1,0 +1,32 @@
+{
+  "status": "failed_during_input_staging",
+  "kernel": "https://www.kaggle.com/code/adebanjiadelowo/diff08-eyewear-v1",
+  "kernel_version": 1,
+  "source_commit": "4c3c840eb07a28fa08e780759230122f4598e838",
+  "requested_accelerator": "NvidiaTeslaT4",
+  "server_timeout_seconds": 1800,
+  "authorized_attempts": 1,
+  "submitted_attempts": 1,
+  "training_optimizer_steps_completed": 0,
+  "error": "Kaggle expanded the input ZIP into separate files, while the launcher required an intact ZIP.",
+  "first_error_seconds_since_log_start": 2.146055881,
+  "last_log_seconds_since_log_start": 7.493379894,
+  "exact_gpu_allocation_seconds": null,
+  "shared_quota_remaining_before_hours": 4.27,
+  "shared_quota_remaining_after_hours": 4.25,
+  "quota_scope": "Rounded readings for the shared account. The difference cannot be attributed to this job alone.",
+  "cash_cost_usd": 0,
+  "artifact_sha256": {
+    "pilot-v1.log": "4f83401a32fe5c03b5e962dd915bb46497c5900dc3b84ee2bd8872bb29a9a151",
+    "eyewear-private-input/diff08-eyewear-source.zip": "2afb7ab0df5551356f03f85afbd95ba6ad5cd3ee7300d5b5ccac40bb3ae74a9c",
+    "eyewear-kernel/kernel.py": "fb50fb4d8937857f738d80a4fe996e74dc0a498a0ad2d9178cfa88531ac35734"
+  },
+  "missing_outputs": [
+    "adapter",
+    "training record",
+    "six paired comparisons",
+    "grid",
+    "CLIP scores",
+    "visual identity and copying review"
+  ]
+}

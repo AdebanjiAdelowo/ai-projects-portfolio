@@ -1,0 +1,538 @@
+{
+  "layer": "operation",
+  "count": 40,
+  "accuracy": 1.0,
+  "by_category": {
+    "numeric": {
+      "count": 12,
+      "correct": 12
+    },
+    "categorical": {
+      "count": 4,
+      "correct": 4
+    },
+    "filter": {
+      "count": 7,
+      "correct": 7
+    },
+    "missing": {
+      "count": 5,
+      "correct": 5
+    },
+    "invalid": {
+      "count": 6,
+      "correct": 6
+    },
+    "malformed_spec": {
+      "count": 6,
+      "correct": 6
+    }
+  },
+  "tasks": [
+    {
+      "id": "h01",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 398
+      },
+      "actual": {
+        "status": "ok",
+        "value": 398
+      },
+      "correct": true
+    },
+    {
+      "id": "h02",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 23.514572864321607
+      },
+      "actual": {
+        "status": "ok",
+        "value": 23.514572864321607
+      },
+      "correct": true
+    },
+    {
+      "id": "h03",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 104.46938775510205
+      },
+      "actual": {
+        "status": "ok",
+        "value": 104.46938775510205
+      },
+      "correct": true
+    },
+    {
+      "id": "h04",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 2803.5
+      },
+      "actual": {
+        "status": "ok",
+        "value": 2803.5
+      },
+      "correct": true
+    },
+    {
+      "id": "h05",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 76983.5
+      },
+      "actual": {
+        "status": "ok",
+        "value": 76983.5
+      },
+      "correct": true
+    },
+    {
+      "id": "h06",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 8.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 8.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h07",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 230.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 230.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h08",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 7.8159843125657815
+      },
+      "actual": {
+        "status": "ok",
+        "value": 7.815984312565782
+      },
+      "correct": true
+    },
+    {
+      "id": "h09",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": -0.831740933244335
+      },
+      "actual": {
+        "status": "ok",
+        "value": -0.8317409332443351
+      },
+      "correct": true
+    },
+    {
+      "id": "h10",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 46.6
+      },
+      "actual": {
+        "status": "ok",
+        "value": 46.6
+      },
+      "correct": true
+    },
+    {
+      "id": "h11",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 2970.424623115578
+      },
+      "actual": {
+        "status": "ok",
+        "value": 2970.424623115578
+      },
+      "correct": true
+    },
+    {
+      "id": "h12",
+      "category": "numeric",
+      "expected": {
+        "status": "ok",
+        "value": 0.897257001843469
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0.8972570018434691
+      },
+      "correct": true
+    },
+    {
+      "id": "h13",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": 5
+      },
+      "actual": {
+        "status": "ok",
+        "value": 5
+      },
+      "correct": true
+    },
+    {
+      "id": "h14",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": "ford pinto"
+      },
+      "actual": {
+        "status": "ok",
+        "value": "ford pinto"
+      },
+      "correct": true
+    },
+    {
+      "id": "h15",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": 4.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 4
+      },
+      "correct": true
+    },
+    {
+      "id": "h16",
+      "category": "categorical",
+      "expected": {
+        "status": "ok",
+        "value": 13
+      },
+      "actual": {
+        "status": "ok",
+        "value": 13
+      },
+      "correct": true
+    },
+    {
+      "id": "h17",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 103
+      },
+      "actual": {
+        "status": "ok",
+        "value": 103
+      },
+      "correct": true
+    },
+    {
+      "id": "h18",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 30.450632911392404
+      },
+      "actual": {
+        "status": "ok",
+        "value": 30.450632911392404
+      },
+      "correct": true
+    },
+    {
+      "id": "h19",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 78.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 78.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h20",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 31
+      },
+      "actual": {
+        "status": "ok",
+        "value": 31
+      },
+      "correct": true
+    },
+    {
+      "id": "h21",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 3907.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 3907.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h22",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 9.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 9.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h23",
+      "category": "filter",
+      "expected": {
+        "status": "ok",
+        "value": 6
+      },
+      "actual": {
+        "status": "ok",
+        "value": 6
+      },
+      "correct": true
+    },
+    {
+      "id": "h24",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 6
+      },
+      "actual": {
+        "status": "ok",
+        "value": 6
+      },
+      "correct": true
+    },
+    {
+      "id": "h25",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0
+      },
+      "correct": true
+    },
+    {
+      "id": "h26",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0
+      },
+      "correct": true
+    },
+    {
+      "id": "h27",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 0
+      },
+      "correct": true
+    },
+    {
+      "id": "h28",
+      "category": "missing",
+      "expected": {
+        "status": "ok",
+        "value": 46.0
+      },
+      "actual": {
+        "status": "ok",
+        "value": 46.0
+      },
+      "correct": true
+    },
+    {
+      "id": "h29",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h30",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h31",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h32",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h33",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h34",
+      "category": "invalid",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h46",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "unsupported"
+      },
+      "actual": {
+        "status": "unsupported"
+      },
+      "correct": true
+    },
+    {
+      "id": "h47",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h48",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h49",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h50",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    },
+    {
+      "id": "h51",
+      "category": "malformed_spec",
+      "expected": {
+        "status": "invalid_input"
+      },
+      "actual": {
+        "status": "invalid_input"
+      },
+      "correct": true
+    }
+  ],
+  "split": "heldout",
+  "dataset": {
+    "file": "data/auto_mpg.csv",
+    "source": "UCI Auto MPG (dataset id 9, auto-mpg.data converted by fetch_data.py)",
+    "license": "CC-BY-4.0",
+    "sha256": "31098be308e6f601a54eb2608b8c89feeb7568353050df893c610f16009b86be",
+    "verified_sha256": true
+  },
+  "evidence_label": "post-review (held-out already inspected)"
+}

@@ -1,0 +1,122 @@
+{
+  "status": "measured",
+  "system": "lead3",
+  "split": "test",
+  "dataset": {
+    "name": "abisee/cnn_dailymail",
+    "config": "3.0.0",
+    "revision": "96df5e686bee6baa90b8bee7c28b81fa3fa6223d",
+    "test_sha256": "04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e",
+    "license_note": "HF card lists apache-2.0; article text remains CNN/Daily Mail copyright. Research use; do not redistribute articles."
+  },
+  "integrity": {
+    "test_rows": 11490,
+    "duplicate_ids": 0,
+    "duplicate_articles_normalized": 2,
+    "duplicate_highlights_normalized": 42,
+    "empty_articles": 0,
+    "validation_rows": 13368,
+    "test_articles_also_in_validation": 0,
+    "test_ids_also_in_validation": 0,
+    "train_overlap": "not_checked: the train split (772 MB) was not downloaded"
+  },
+  "scores": {
+    "offline_eval_no_stemming": {
+      "rouge1_f1": {
+        "mean": 0.3849726903421742,
+        "bootstrap_95ci": [
+          0.382873490195233,
+          0.3870448244500265
+        ]
+      },
+      "rouge2_f1": {
+        "mean": 0.16894823546417181,
+        "bootstrap_95ci": [
+          0.16701319912234885,
+          0.17088700105207424
+        ]
+      },
+      "rougeL_f1": {
+        "mean": 0.24321273993680684,
+        "bootstrap_95ci": [
+          0.24127430167848696,
+          0.24496192685216336
+        ]
+      }
+    },
+    "rouge_score_reference": {
+      "package_version": "0.1.2",
+      "no_stemming": {
+        "rouge1": {
+          "mean": 0.38498535783680393,
+          "bootstrap_95ci": [
+            0.3828805396103756,
+            0.38705186563508603
+          ]
+        },
+        "rouge2": {
+          "mean": 0.1689788503395399,
+          "bootstrap_95ci": [
+            0.16704918397490612,
+            0.1709201845205197
+          ]
+        },
+        "rougeL": {
+          "mean": 0.2432300765979938,
+          "bootstrap_95ci": [
+            0.24129640918150452,
+            0.24497608017158135
+          ]
+        },
+        "rougeLsum": {
+          "mean": 0.3510678925672456,
+          "bootstrap_95ci": [
+            0.34904898047213007,
+            0.3531172236192975
+          ]
+        }
+      },
+      "max_abs_diff_vs_offline_eval_no_stemming": {
+        "rouge1": 0.020817069997397908,
+        "rouge2": 0.02580645161290321,
+        "rougeL": 0.041418041418041396
+      },
+      "mean_abs_diff_vs_offline_eval_no_stemming": {
+        "rouge1": 3.949239353692776e-05,
+        "rouge2": 4.0154589810312395e-05,
+        "rougeL": 3.6202378600322706e-05
+      },
+      "stemmed": {
+        "rouge1": {
+          "mean": 0.39907697215353877,
+          "bootstrap_95ci": [
+            0.3969322235746573,
+            0.40117534149098366
+          ]
+        },
+        "rouge2": {
+          "mean": 0.17376885586850005,
+          "bootstrap_95ci": [
+            0.17181964649432638,
+            0.1756571157653962
+          ]
+        },
+        "rougeL": {
+          "mean": 0.24904442812035069,
+          "bootstrap_95ci": [
+            0.24709963174555508,
+            0.25078799865456886
+          ]
+        },
+        "rougeLsum": {
+          "mean": 0.3620002757818758,
+          "bootstrap_95ci": [
+            0.3599667525660497,
+            0.3639936753444119
+          ]
+        }
+      }
+    }
+  },
+  "duplicates_retained": "Duplicates are reported, not removed, so the score is comparable to the standard 11,490-article test set."
+}

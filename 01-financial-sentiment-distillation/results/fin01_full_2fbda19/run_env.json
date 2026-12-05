@@ -1,0 +1,6 @@
+{
+  "job": "FIN-01", "mode": "full", "platform": "kaggle",
+  "git_sha": "2fbda1961f4883feeca6ca08b53cacbb516eccfc", "started_utc": "2026-10-20T14:32:11Z",
+  "gpu": "Tesla T4, 15360 MiB, 580.178.04",
+  "disk_free": "20G"
+}

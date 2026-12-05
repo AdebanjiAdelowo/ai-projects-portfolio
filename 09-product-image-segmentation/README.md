@@ -17,7 +17,7 @@ The pipeline accepts a single product image and produces:
 - A transparent-background **RGBA composite** (PNG with alpha channel)
 - Quantitative evaluation metrics against ground-truth annotations
 
-**Status:** the pipeline, evaluation, and API code below is implemented, but as currently committed the FastAPI app fails to import (`api/main.py` imports `src.data.io`, a module that does not exist in this repository, so `uvicorn api.main:app` and the mocked API tests both fail with `ModuleNotFoundError`). Of the three model wrappers, only `BiRefNetModel.load()` has a working implementation; `U2NetModel.load()` and `MODNetModel.load()` are stubs that raise `NotImplementedError` pending the architecture import, and only BiRefNet and U²-Net are wired into the API's model selector (MODNet is not). Treat the FastAPI demo and multi-model comparison as not currently runnable rather than as a working service.
+**Implementation scope:** BiRefNet is the only implemented model (pinned Hugging Face revision). The U²-Net, MODNet and SAM 2 wrappers are interface stubs whose `load()` raises `NotImplementedError`; the API answers 501 for `model=u2net`, and MODNet and SAM 2 are not exposed. The API test suite uses mocked models, so it covers request handling, not segmentation accuracy.
 
 ---
 
@@ -64,23 +64,17 @@ Input Image
 
 ## Dataset
 
-### Option A: DIS5K (Recommended)
-[Dichotomous Image Segmentation](https://github.com/xuebinqin/DIS), 5,470 high-resolution images with pixel-accurate masks across diverse object categories including products, animals, and structures.
+Held-out evaluation uses [Finegrain Product Masks Lite](https://huggingface.co/datasets/finegrain/finegrain-product-masks-lite) (MIT licence): 120 pixel-accurate binary masks over 103 product images (user photos, lifestyle shots and packshots), pinned to revision `17c618f`.
 
+Each mask marks one chosen object (one product among several, sometimes the hanger a garment hangs on), not all foreground. Methods are therefore scored box-conditioned: each sees the target's bounding box plus a 5% margin, as the dataset publisher did for unconditional models. Rows from the same or near-duplicate images are resampled together for confidence intervals. The full protocol, mask audit and training-overlap check are in [EVALUATION_PROTOCOL.md](EVALUATION_PROTOCOL.md).
+
+```bash
+python scripts/prepare_finegrain.py --out data/finegrain_lite_v2   # 118 MB, git-ignored
 ```
-data/
-├── images/   # .jpg product images
-└── masks/    # corresponding .png binary masks (white=foreground)
-```
 
-### Option B: Custom Product Dataset
-Collect 50–100 product images from Unsplash or Pexels (CC0 license) and annotate with:
-- **CVAT** (free, browser-based): https://cvat.ai
-- **LabelMe** (Python + local): `pip install labelme`
-- Export as PNG binary masks (white foreground on black background)
+DIS5K, DUTS, HRSOD, UHRSD and HRS10K (including their test splits) are part of the published BiRefNet general-weights training data, so scores on them are not held-out results for this model.
 
-### Naming Convention
-Image and mask files must share the same stem: `glasses_01.jpg` ↔ `glasses_01.png`.
+For a custom folder of images and masks, `scripts/evaluate.py` matches files by stem (`glasses_01.jpg` with `glasses_01.png`, white foreground on black).
 
 ---
 
@@ -100,7 +94,15 @@ Image and mask files must share the same stem: `glasses_01.jpg` ↔ `glasses_01.
 
 ## Results
 
-The evaluation script (`scripts/evaluate.py`) computes IoU, Dice, MAD, and boundary F1 for each model against ground-truth masks, but no evaluation run has been recorded in this repository yet (`outputs/eval/` is empty). Running it against a labeled dataset (see Dataset section below) produces a Markdown table in the same shape as the metrics table above, which can be pasted in here once available.
+Box-conditioned protocol, 120 target masks, mean with 95% cluster-bootstrap interval (102 image clusters), threshold 0.5, no refinement. Measured on CPU; latency is wall-clock on a shared laptop and only indicative.
+
+| Method | IoU | Dice | Boundary F1 | MAE | Median ms |
+|---|---|---|---|---|---|
+| Whole box as foreground | 0.478 [0.449, 0.509] | 0.624 [0.595, 0.653] | 0.035 [0.019, 0.052] | 0.152 | 6 |
+| Centre rectangle (70%) | 0.547 [0.519, 0.574] | 0.687 [0.659, 0.714] | 0.200 [0.176, 0.227] | 0.084 | 6 |
+| GrabCut (box-initialised) | 0.784 [0.744, 0.823] | 0.856 [0.820, 0.889] | 0.727 [0.687, 0.766] | 0.035 | 604 |
+
+These label-free baselines set the floor a learned model has to clear. BiRefNet has not yet been scored on this set; source data is in `results/`.
 
 ---
 
@@ -109,15 +111,13 @@ The evaluation script (`scripts/evaluate.py`) computes IoU, Dice, MAD, and bound
 ### 1. Install dependencies
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+uv sync --group dev --extra model --extra data   # or: pip install -r requirements.txt
 ```
 
 ### 2. Get model weights
 
 ```bash
-# BiRefNet: no download needed (fetched from HuggingFace on first run)
+# BiRefNet: fetched from Hugging Face on first run (444 MB, pinned revision)
 
 # U2Net (optional)
 bash scripts/download_weights.sh
@@ -162,7 +162,19 @@ Outputs a Markdown table you can paste directly into this README.
 
 ## FastAPI Demo
 
-**Currently broken:** `api/main.py` imports `src.data.io`, which does not exist in this repository, so the command below raises `ModuleNotFoundError` rather than starting the server. See the Status note above.
+Only `model=birefnet` performs inference (the weights download on first use). Settings, all environment variables:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SEGMENTATION_OUTPUT_DIR` | `outputs/api` | where results are written and served from under `/outputs` |
+| `SEGMENTATION_MAX_CONCURRENCY` | 1 | simultaneous inferences |
+| `SEGMENTATION_MAX_PENDING` | 4 x concurrency | requests admitted at once; more receive 503 |
+| `SEGMENTATION_OUTPUT_TTL_SECONDS` | 3600 | age after which result files are no longer served and are deleted (0 keeps them) |
+| `SEGMENTATION_PRUNE_INTERVAL_SECONDS` | 300 | how often expired files are deleted in the background (0 disables) |
+
+A result URL returns 404 once the file is older than the TTL, whether or not cleanup has run, and responses are sent with `Cache-Control: no-store`. Expired files are deleted at startup, every prune interval and before each segmentation, so while the server runs a file stays on disk for at most TTL plus the interval. Only files the API itself wrote are served under `/outputs`.
+
+Uploads are limited to 10 MB and 40 megapixels, decoded only as JPEG, PNG or WebP, and rotated according to EXIF orientation. There is no authentication.
 
 ```bash
 uvicorn api.main:app --reload
@@ -227,7 +239,7 @@ ProductImageSegmentation/
 
 ## Limitations
 
-- **CPU inference is slow**: BiRefNet at 1024×1024 takes ~5–15s per image on CPU. Use a GPU or switch to U²-Netp for latency-sensitive use cases.
+- **CPU inference is slow**: BiRefNet runs at 1024×1024 and took 40 to 85 s per image on 4 threads of a shared Apple laptop CPU (peak memory 2.7 GB). A GPU is needed for interactive use.
 - **No fine-tuning**: all models are used zero-shot. A domain-specific eyewear dataset would close the gap on glasses reflections and transparent lenses.
 - **Transparent objects**: all methods struggle with glass lenses, clear packaging, and reflective surfaces where the foreground and background blend.
 - **No video support**: SAM2's video memory module is not wired up in this pipeline.

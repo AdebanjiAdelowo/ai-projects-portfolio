@@ -1,0 +1,46 @@
+name: Nine-project audit CPU regression
+
+on:
+  push:
+    branches:
+      - audit/nine-projects-2026-10
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: .github/workflows/audit-cpu-requirements.lock.txt
+      - name: Install pinned lightweight test dependencies
+        run: python -m pip install -r .github/workflows/audit-cpu-requirements.lock.txt
+      - name: Lint for syntax errors and undefined names (code and notebooks)
+        run: ruff check --isolated --select E9,F63,F7,F82 --output-format github .
+      - name: Run audit regression tests (no model downloads, network or GPU)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: 09-product-image-segmentation
+        run: |
+          python -m pytest -p no:cacheprovider --no-header -rfEs \
+            tests/test_notebook_integrity.py \
+            tests/test_gpu_jobs.py \
+            01-financial-sentiment-distillation/tests \
+            02-enterprise-nl2sql/tests \
+            03-bank-customer-risk-engine/tests \
+            04-data-analyst-agent/tests \
+            05-medical-rag-assistant/tests \
+            06-llm-evaluation-langsmith/tests \
+            07-lora-qlora-finetuning/tests \
+            08-diffusion-lora-product-images/tests \
+            09-product-image-segmentation/tests/test_data_io.py \
+            09-product-image-segmentation/tests/test_baselines.py \
+            09-product-image-segmentation/tests/test_metrics.py \
+            09-product-image-segmentation/tests/test_pipeline.py \
+            09-product-image-segmentation/tests/test_protocol.py \
+            09-product-image-segmentation/tests/test_heldout_inputs.py

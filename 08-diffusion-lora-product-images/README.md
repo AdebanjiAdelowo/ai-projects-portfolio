@@ -1,181 +1,48 @@
-# 08: Diffusion LoRA Fine-Tuning on Product Images
+# SDXL LoRA for Eyewear Identity
 
-**Author:** Adebanji Oluwatimileyin Adelowo
+**Author** Adebanji Oluwatimileyin Adelowo
 
-## Overview
-
-LoRA fine-tuning of a Stable Diffusion model on a curated product image dataset (eyewear / e-commerce photography). Demonstrates domain adaptation of a generative diffusion model with minimal compute, training only low-rank adapter weights on top of a frozen base model.
-
-The pipeline is designed to produce a LoRA checkpoint that steers SDXL or SD 1.5 toward consistent, on-brand product imagery when prompted with a trigger token.
-
-**Status:** the curation, training, inference, and evaluation code (scripts and notebooks below) is implemented and configured, but the training run itself has not been executed against a real image dataset in this repository. `data/` currently holds only a metadata schema and sample CSV, and `results/results_template.md` is an unfilled template, not a results writeup.
-
----
-
-## Project Scope
-
-| Dimension | Decision |
-|---|---|
-| Task | Text-to-image domain adaptation via LoRA |
-| Base model | SDXL 1.0 (primary) · SD 1.5 (low-VRAM fallback) |
-| Domain | Eyewear product photography |
-| Dataset size | 80–150 high-quality images |
-| Captioning | BLIP-2 auto-caption + manual trigger word prefix |
-| Training | diffusers + PEFT · 1000–3000 steps · ~2–4h on T4 |
-| Deliverables | LoRA weights · before/after grids · inference notebook |
-
-**Why this scope:** 100 images × 1000 steps runs in under 4 hours on a free T4 (Kaggle/Colab). SDXL produces commercially presentable quality; SD 1.5 is the fallback if VRAM is constrained.
-
----
-
-## Key Skills Demonstrated
-
-- LoRA adapter injection into U-Net cross-attention layers
-- Dataset curation pipeline: filtering, aspect-ratio normalization, deduplication
-- Automated captioning with BLIP-2 + structured trigger-word schema
-- diffusers `DreamBoothTrainingArguments` / custom training loop
-- Before/after qualitative comparison and CLIP-score quantitative evaluation
-- ComfyUI integration for end-to-end generation workflow documentation
-
----
-
-## Tech Stack
-
-| Component | Library / Tool |
-|---|---|
-| Base model | `stabilityai/stable-diffusion-xl-base-1.0` |
-| Fine-tuning | `diffusers` · `peft` · `accelerate` |
-| Captioning | `Salesforce/blip2-opt-2.7b` |
-| Image processing | Pillow · OpenCV |
-| Evaluation | `open_clip` (CLIP score) · visual inspection |
-| Logging | Weights & Biases |
-| Workflow UI | ComfyUI |
-
----
-
-## Repository Structure
-
-```
-08-diffusion-lora-product-images/
-├── configs/
-│   └── lora_config.yaml          # Training hyperparameters
-├── data/
-│   └── metadata_schema.json      # Caption + metadata format
-├── scripts/
-│   ├── curate_dataset.py         # Filtering, resizing, dedup
-│   ├── generate_captions.py      # BLIP-2 auto-captioning
-│   ├── train.py                  # Training launcher
-│   ├── dataset_loader.py         # PyTorch dataset class
-│   └── infer.py                  # Inference + comparison grid
-├── notebooks/
-│   ├── 01_dataset_curation.ipynb
-│   ├── 02_training_workflow.ipynb
-│   ├── 03_inference_comparison.ipynb
-│   └── 04_results_analysis.ipynb
-├── comfyui/
-│   └── comfyui_notes.md          # ComfyUI workflow setup and documentation
-├── results/
-│   └── results_template.md       # Structured results writeup
-├── requirements.txt
-└── README.md
-```
-
----
-
-## Notebooks
-
-| Notebook | Covers |
-|---|---|
-| [01_dataset_curation.ipynb](notebooks/01_dataset_curation.ipynb) | Image pipeline: filter → resize → deduplicate → caption → export |
-| [02_training_workflow.ipynb](notebooks/02_training_workflow.ipynb) | End-to-end training from config → checkpoint → validation |
-| [03_inference_comparison.ipynb](notebooks/03_inference_comparison.ipynb) | Base vs. fine-tuned side-by-side generation on held-out prompts |
-| [04_results_analysis.ipynb](notebooks/04_results_analysis.ipynb) | CLIP score, failure analysis, training curve, honest limitations |
-
----
-
-## Setup
-
-```bash
-pip install -r requirements.txt
-```
-
-Set environment variables:
-
-```bash
-export HF_TOKEN=your_huggingface_token
-export WANDB_API_KEY=your_wandb_key        # optional but recommended
-```
-
-Recommended compute: **NVIDIA T4 16GB** (Kaggle free tier) or **A100 40GB** (Colab Pro). CPU-only is not viable for training.
-
----
-
-## Training Quick Start
-
-```bash
-# 1. Curate and caption dataset
-python scripts/curate_dataset.py --input data/raw/ --output data/processed/
-
-python scripts/generate_captions.py \
-  --image_dir data/processed/ \
-  --output data/metadata.csv \
-  --trigger_word "sks eyewear"
-
-# 2. Launch training
-accelerate launch scripts/train.py --config configs/lora_config.yaml
-
-# 3. Run inference comparison
-python scripts/infer.py \
-  --base_model stabilityai/stable-diffusion-xl-base-1.0 \
-  --lora_weights outputs/lora_weights/ \
-  --prompt "a product photo of sks eyewear on white background, studio lighting" \
-  --output results/comparison_grid.png
-```
-
----
+This project adapts the frozen SDXL 1.0 UNet with a low-rank adapter to
+personalize one pair of pink sunglasses. The frozen experiment uses four
+distinct DreamBooth photographs for training and one withheld photo for
+identity review. A sixth photo was excluded for letterboxing. The
+[image and prompt manifest](configs/eyewear_identity_v1.json) records source
+credits, hashes, image roles, prompts and paired seeds.
 
 ## Results
 
-No training run has been executed in this repository yet, so there are no measured CLIP scores or comparison grids to report here. `notebooks/04_results_analysis.ipynb` and [results/results_template.md](results/results_template.md) define the report format (CLIP score, style-consistency rating, before/after grids, training curve, failure analysis) to be filled in once a run completes on real product images.
+A pipeline test on a separate development subject used one Tesla T4.
+The initial four optimizer steps took 20.1 s and peaked at 7.99 GB of
+allocated GPU memory. The resumed adapter matched the uninterrupted adapter
+bit for bit. Both inference pipelines saved paired 512 px images. These
+measurements characterize execution on the development subject.
+[Smoke measurements and artifacts](results/identity_gpu_smoke_2026-11-08/execution_record.json)
 
----
+Copy controls used 54 development photos from 10 subjects, with the
+sunglasses excluded. At cosine similarity 0.98, SigLIP flagged all exact,
+JPEG and 50% resize copies, 63% of center crops, and 17% of small rotations.
+There were zero false flags among the distinct same-product controls at that
+threshold. This exploratory screen can miss transformed copies and requires
+manual review.
 
-## Limitations
+The 120-step eyewear pilot completed on one T4 in 433.9 seconds of worker
+wall time, including setup and paired inference. The training loop took 268.2
+seconds and peaked at 7.99 GB of allocated GPU memory. Across six matched
+pairs, mean CLIP text-image cosine was 0.285 for base SDXL and 0.351 for
+the LoRA adapter, a difference of +0.066. Visual review found partial identity
+retention. Several outputs formed catalog collages or changed the frame
+material and shape. The exploratory copy screen flagged zero of 12 images.
+[Measurements](results/eyewear_pilot_2026-12-04/completed.json) ·
+[Visual review](results/eyewear_pilot_2026-12-04/visual_review.md)
 
-- Dataset size (80–150 images) constrains generalization; model memorizes rather than learns broad distribution.
-- Trained on free-tier GPU; no hyperparameter sweep performed.
-- No automated perceptual metric (FID) computed: requires a reference dataset of sufficient size.
-- ComfyUI workflow tested locally; not deployed as a service.
+## Reproduction and limitations
 
----
+Run `python scripts/prepare_eyewear.py --photos /path/to/pink_sunglasses
+--output /path/to/eyewear-run` from this project directory to verify the
+images and write the pinned training configuration. The [GPU runbook](GPU_RUNBOOK.md)
+covers the CUDA command sequence and paired CPU evaluation.
 
-## ComfyUI Integration
-
-A complete ComfyUI workflow is documented in [comfyui/](comfyui/) covering:
-- Loading the LoRA checkpoint alongside the base SDXL model
-- Prompt conditioning for product photography variations
-- Batch generation for style consistency review
-
-See [comfyui/comfyui_notes.md](comfyui/comfyui_notes.md) for setup and workflow explanation.
-
----
-
-## Key Concepts
-
-### LoRA in Diffusion Models
-In diffusion U-Nets, LoRA injects trainable low-rank matrices into cross-attention layers:
-
-```
-W' = W + α · (A · B)   where A ∈ R^(d×r), B ∈ R^(r×k), r << d
-```
-
-Only `A` and `B` are trained, typically <0.5% of total parameters. The frozen base model's general image knowledge is preserved; the adapters steer it toward the target domain.
-
-### Trigger-Word Captioning
-Captions follow the pattern:
-
-```
-"a photo of sks eyewear [auto-generated scene description]"
-```
-
-`sks` is an arbitrary rare token used as a domain identifier. At inference, including `sks eyewear` in the prompt activates the learned style.
+One product and one held-out reference limit what can be inferred
+about other designs or unseen viewpoints. Public source photos may also have
+appeared in SDXL's training data. CLIP measures prompt alignment and visual
+review assesses product identity and possible copying.

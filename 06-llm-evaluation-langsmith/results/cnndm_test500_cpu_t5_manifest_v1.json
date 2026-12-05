@@ -1,0 +1,65 @@
+{
+  "job": "SUM-06",
+  "test_sha256": "04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e",
+  "n": 500,
+  "seed": 0,
+  "ids_file": "results/cnndm_test_sample_seed0_n500.ids.txt",
+  "limit": null,
+  "ids_sha256": "93ca3e495ca44c7142de6d7d4774fb3522b39ea265e088dded94b2ebc2101be2",
+  "decoding": {
+    "prompt": "default",
+    "num_beams": 4,
+    "length_penalty": 1.0,
+    "min_new_tokens": 0,
+    "max_new_tokens": 128,
+    "max_input_tokens": 512,
+    "no_repeat_ngram_size": 3
+  },
+  "prompt_template_sha256": "bebc0c27b5bffad07f8657d71988a6e086228343fd95a04c84c880fae3dfc307",
+  "batch_size": 4,
+  "checkpoint_dir": "outputs/cnndm_test500_cpu_t5_v1/predictions.checkpoints",
+  "runs": {
+    "t5_base": {
+      "model": "t5-base",
+      "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+      "resolved_revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+      "sessions": [
+        {
+          "resolved_revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+          "device": "cpu",
+          "torch": "2.14.1",
+          "transformers": "5.19.0",
+          "threads": 2,
+          "started": "2026-10-26T20:20:53+0100",
+          "resumed_at": 0,
+          "finished": "2026-10-26T20:44:37+0100"
+        }
+      ],
+      "seconds_this_session": 1434.4,
+      "truncated_inputs": 415,
+      "hit_max_new_tokens": 0,
+      "failures": 0
+    },
+    "t5_cnndm": {
+      "model": "flax-community/t5-base-cnn-dm",
+      "revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+      "resolved_revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+      "sessions": [
+        {
+          "resolved_revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+          "device": "cpu",
+          "torch": "2.14.1",
+          "transformers": "5.19.0",
+          "threads": 2,
+          "started": "2026-10-26T20:44:38+0100",
+          "resumed_at": 0,
+          "finished": "2026-10-26T21:10:58+0100"
+        }
+      ],
+      "seconds_this_session": 1580.9,
+      "truncated_inputs": 415,
+      "hit_max_new_tokens": 0,
+      "failures": 0
+    }
+  }
+}

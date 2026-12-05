@@ -1,0 +1,20 @@
+{
+  "split": "heldout",
+  "questions_sha256": "a7ac91dd7966624a59ca49160f33e34faeae09ff2e64f76f95dc6828dd53c732",
+  "db_sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+  "model": "llama3.2:latest",
+  "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+  "variant": "schema_rows",
+  "decoding": {
+    "temperature": 0.0,
+    "top_k": 1,
+    "seed": 0,
+    "num_predict": 256,
+    "num_ctx": 8192,
+    "num_gpu": 0,
+    "num_thread": 6
+  },
+  "prompt_sha256": "1b9f8489de695add51a5f5d6aef0b6c38a0b602e8af7ff88471ee73f0c0bfd76",
+  "config": "configs/frozen_generation_v1.json",
+  "generated_at": "2026-10-24T23:50:46+0200"
+}

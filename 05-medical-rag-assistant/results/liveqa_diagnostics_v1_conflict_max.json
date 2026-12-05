@@ -1,0 +1,3337 @@
+{
+  "status": "measured",
+  "kind": "diagnostic (not a tuning signal)",
+  "k": 10,
+  "depth": 1000,
+  "min_grade_correct": 2,
+  "data": {
+    "medquad_commit": "577bd37b96c02d1833b2c9eed2de9f96964e96cb",
+    "liveqa_commit": "725a2d914e9794afbb897ac2006e3b0c6a7834c4",
+    "qrels_sha256": "565fcbca824f25497d0951417e3e8f8fa6d2c37acae02cd2422e1d7f7981bf9d",
+    "answers_csv_sha256": "0dad0f96fba17eea7592d5f592aa31f2f809bb96eae45a2663422958060a0929",
+    "questions_xml_sha256": "f6384fcf03e9b1bd0d9a15f6ea1a1aafc9491082e63fef0922ae2d6bc451805b",
+    "license": "CC BY 4.0 (MedQuAD and LiveQA-Med repositories)",
+    "corpus_version": "v1",
+    "medquad_answers_indexed": 16373,
+    "medquad_answers_by_source": {
+      "CDC": 270,
+      "CancerGov": 695,
+      "GARD": 5389,
+      "GHR": 5430,
+      "MPlusHealthTopics": 981,
+      "NHLBI": 559,
+      "NIDDK": 1192,
+      "NIHSeniorHealth": 769,
+      "NINDS": 1088
+    },
+    "liveqa_questions": 104,
+    "judged_questions": 103,
+    "qrels": {
+      "lines": 2479,
+      "pairs": 2311,
+      "conflicting_pairs": 168,
+      "conflict_policy": "max"
+    },
+    "judged_answer_mapping_to_open_corpus": {
+      "source_not_in_open_corpus": 1489,
+      "matched_by_id": 362,
+      "remapped_by_text": 81,
+      "ambiguous": 3,
+      "target_collisions": 0
+    },
+    "exact_question_overlap_with_medquad": {
+      "original": 0,
+      "summary": 1
+    },
+    "open_questions_with_correct_answer_in_corpus": 39
+  },
+  "near_duplicate_questions_vs_medquad": {
+    "original": {
+      "n": 104,
+      "jaccard_ge_0.5": 0,
+      "jaccard_ge_0.8": 0,
+      "jaccard_eq_1": 0,
+      "median_max_jaccard": 0.15
+    },
+    "summary": {
+      "n": 104,
+      "jaccard_ge_0.5": 13,
+      "jaccard_ge_0.8": 1,
+      "jaccard_eq_1": 1,
+      "median_max_jaccard": 0.23076923076923078
+    }
+  },
+  "open": {
+    "bm25__original_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "2-10": 18,
+        "101-1000": 7,
+        "11-100": 8,
+        "1": 4,
+        ">1000": 2
+      },
+      "mean_judged_at_10": 0.1358974358974359,
+      "judged_at_10_95ci": [
+        0.09230769230769231,
+        0.18974358974358976
+      ],
+      "mean_ndcg_at_10": 0.25888549345364,
+      "ndcg_at_10_95ci": [
+        0.17373567499919604,
+        0.3590298578500952
+      ],
+      "mean_condensed_ndcg_at_10": 0.7883074789559492,
+      "condensed_ndcg_at_10_95ci": [
+        0.7020897136157311,
+        0.8622451308149854
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.26543043646339753,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.17973346994263653,
+        0.36475207505282253
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 1,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.265455674488636,
+          "hit_at_10": 0.5
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.2378976256142411,
+          "hit_at_10": 0.5714285714285714
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.052530542010839565,
+          "hit_at_10": 0.25
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.2897011578429841,
+          "hit_at_10": 0.5
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.057967917025517436,
+          "hit_at_10": 0.3333333333333333
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.38898998995197753,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.3154648767857287,
+          "hit_at_10": 0.5
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.7317635051925914,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.3562071871080222,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.0,
+          "hit_at_10": 0.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6062493248765826,
+          "hit_at_10": 1.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.16675926574816735,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.0,
+          "hit_at_10": 0.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.1773678722903355,
+          "hit_at_10": 1.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.3175180303002255,
+          "hit_at_10": 1.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.09581564728760897,
+          "condensed_ndcg_at_10": 0.9154458786520727,
+          "duplicate_credit_ndcg_at_10": 0.3510684246681534,
+          "unjudged_duplicates_of_correct_in_top10": 4
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.7317635051925914,
+          "condensed_ndcg_at_10": 0.794020039556244,
+          "duplicate_credit_ndcg_at_10": 0.7317635051925914,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 427,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.5486484523511332,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 129,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.4306765580733931,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 17,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.042017304057635624,
+          "condensed_ndcg_at_10": 0.7728901377754355,
+          "duplicate_credit_ndcg_at_10": 0.042017304057635624,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 219,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.7967075809905066,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 43,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.956591277102318,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.956591277102318,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3562071871080222,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3562071871080222,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 33,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.7097885253554791,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714575,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714575,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.7674496192416076,
+          "condensed_ndcg_at_10": 0.850155667654792,
+          "duplicate_credit_ndcg_at_10": 0.7674496192416076,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.350691567539166,
+          "condensed_ndcg_at_10": 0.754160447903259,
+          "duplicate_credit_ndcg_at_10": 0.350691567539166,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.21012216804335826,
+          "condensed_ndcg_at_10": 0.4866937148938299,
+          "duplicate_credit_ndcg_at_10": 0.21012216804335826,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": null,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 16,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.6624693985322554,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6062493248765826,
+          "condensed_ndcg_at_10": 0.9218235822624828,
+          "duplicate_credit_ndcg_at_10": 0.6062493248765826,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.18543279769614657,
+          "condensed_ndcg_at_10": 0.6732934624429354,
+          "duplicate_credit_ndcg_at_10": 0.18543279769614657,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.3183459720749095,
+          "condensed_ndcg_at_10": 0.902688816176951,
+          "duplicate_credit_ndcg_at_10": 0.3183459720749095,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.45963400782904557,
+          "condensed_ndcg_at_10": 0.7599524252759141,
+          "duplicate_credit_ndcg_at_10": 0.45963400782904557,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3950679673211227,
+          "condensed_ndcg_at_10": 0.9173194127129571,
+          "duplicate_credit_ndcg_at_10": 0.3950679673211227,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 239,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.15411513526971218,
+          "condensed_ndcg_at_10": 0.7688272334591923,
+          "duplicate_credit_ndcg_at_10": 0.15411513526971218,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714574,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714574,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 158,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 154,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.2632766516332436,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.16675926574816735,
+          "condensed_ndcg_at_10": 0.8775569254358513,
+          "duplicate_credit_ndcg_at_10": 0.16675926574816735,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 884,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 41,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": null,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 26,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.1773678722903355,
+          "condensed_ndcg_at_10": 0.9368202891281245,
+          "duplicate_credit_ndcg_at_10": 0.1773678722903355,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.20438239758848614,
+          "condensed_ndcg_at_10": 0.9197207891481876,
+          "duplicate_credit_ndcg_at_10": 0.20438239758848614,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 8,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.22479379256114765,
+          "condensed_ndcg_at_10": 0.7768062610832324,
+          "duplicate_credit_ndcg_at_10": 0.22479379256114765,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 89,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.07808810378894336,
+          "condensed_ndcg_at_10": 0.7807789774739649,
+          "duplicate_credit_ndcg_at_10": 0.07808810378894336,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 59,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.17250145922778595,
+          "condensed_ndcg_at_10": 0.5967557363289646,
+          "duplicate_credit_ndcg_at_10": 0.17250145922778595,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.2725251305810985,
+          "condensed_ndcg_at_10": 0.9866010634294783,
+          "duplicate_credit_ndcg_at_10": 0.2725251305810985,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.5912352048230277,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5912352048230277,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.3175180303002255,
+          "condensed_ndcg_at_10": 0.9401136515521371,
+          "duplicate_credit_ndcg_at_10": 0.3175180303002255,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    },
+    "bm25__summary_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "2-10": 24,
+        "11-100": 6,
+        "1": 8,
+        "101-1000": 1
+      },
+      "mean_judged_at_10": 0.21025641025641023,
+      "judged_at_10_95ci": [
+        0.15384615384615385,
+        0.27435897435897433
+      ],
+      "mean_ndcg_at_10": 0.43439394286274396,
+      "ndcg_at_10_95ci": [
+        0.34195595419201713,
+        0.5366617552154592
+      ],
+      "mean_condensed_ndcg_at_10": 0.9142906667295596,
+      "condensed_ndcg_at_10_95ci": [
+        0.875313899883903,
+        0.9501701028770151
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.4434075855458086,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.35283048050302035,
+        0.5456753978985238
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 1,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.5287182962593532,
+          "hit_at_10": 1.0
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.4734133118755211,
+          "hit_at_10": 1.0
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.4988405318939524,
+          "hit_at_10": 0.75
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.29249982895808196,
+          "hit_at_10": 0.5
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.03861568461361751,
+          "hit_at_10": 0.3333333333333333
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.6777780302544364,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.33830488251572005,
+          "hit_at_10": 1.0
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.5937869721065654,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.5,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.0,
+          "hit_at_10": 0.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.0,
+          "hit_at_10": 0.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6929160090860864,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.5,
+          "hit_at_10": 1.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.5102999951197588,
+          "hit_at_10": 1.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.28734691934182727,
+          "hit_at_10": 1.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.11584705384085252,
+          "condensed_ndcg_at_10": 0.9154458786520727,
+          "duplicate_credit_ndcg_at_10": 0.4673791184803735,
+          "unjudged_duplicates_of_correct_in_top10": 5
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.5937869721065654,
+          "condensed_ndcg_at_10": 0.8320305769364033,
+          "duplicate_credit_ndcg_at_10": 0.5937869721065654,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.5188597892730274,
+          "condensed_ndcg_at_10": 0.9505808121311283,
+          "duplicate_credit_ndcg_at_10": 0.5188597892730274,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3333333333333333,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3333333333333333,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.1202263438974027,
+          "condensed_ndcg_at_10": 0.5909078309029832,
+          "duplicate_credit_ndcg_at_10": 0.1202263438974027,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.52129602861432,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.52129602861432,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 18,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 14,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.8453596772450142,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.38685280723454163,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.38685280723454163,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.5794711699168514,
+          "condensed_ndcg_at_10": 0.850155667654792,
+          "duplicate_credit_ndcg_at_10": 0.5794711699168514,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.6241797194087297,
+          "condensed_ndcg_at_10": 0.95954002623952,
+          "duplicate_credit_ndcg_at_10": 0.6241797194087297,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.9,
+          "ndcg_at_10": 0.843136345390032,
+          "condensed_ndcg_at_10": 0.9815180500610463,
+          "duplicate_credit_ndcg_at_10": 0.843136345390032,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714574,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714574,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.41797165436458755,
+          "condensed_ndcg_at_10": 0.6624693985322554,
+          "duplicate_credit_ndcg_at_10": 0.41797165436458755,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 82,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.7698986984637216,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.19815748579474593,
+          "condensed_ndcg_at_10": 0.6732934624429354,
+          "duplicate_credit_ndcg_at_10": 0.19815748579474593,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.3615612098837835,
+          "condensed_ndcg_at_10": 0.723342551541823,
+          "duplicate_credit_ndcg_at_10": 0.3615612098837835,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.9939948506250893,
+          "condensed_ndcg_at_10": 0.9939948506250893,
+          "duplicate_credit_ndcg_at_10": 0.9939948506250893,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5787641110093001,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5787641110093001,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.664656983009178,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.664656983009178,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.17660976503144013,
+          "condensed_ndcg_at_10": 0.8388897867239659,
+          "duplicate_credit_ndcg_at_10": 0.17660976503144013,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.6929160090860864,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6929160090860864,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 554,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.08372491399919348,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.08372491399919348,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.5102999951197588,
+          "condensed_ndcg_at_10": 0.8099549672338208,
+          "duplicate_credit_ndcg_at_10": 0.5102999951197588,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.23752648773620624,
+          "condensed_ndcg_at_10": 0.9052598568324597,
+          "duplicate_credit_ndcg_at_10": 0.23752648773620624,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 97,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.8381840863879982,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 64,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.5967557363289646,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.378678865235676,
+          "condensed_ndcg_at_10": 0.9866010634294783,
+          "duplicate_credit_ndcg_at_10": 0.378678865235676,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.5912352048230277,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5912352048230277,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.28734691934182727,
+          "condensed_ndcg_at_10": 0.9331530240873536,
+          "duplicate_credit_ndcg_at_10": 0.28734691934182727,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    },
+    "dense__original_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "2-10": 15,
+        "1": 12,
+        ">1000": 2,
+        "11-100": 6,
+        "101-1000": 4
+      },
+      "mean_judged_at_10": 0.17435897435897435,
+      "judged_at_10_95ci": [
+        0.12307692307692307,
+        0.23589743589743592
+      ],
+      "mean_ndcg_at_10": 0.3868342240695251,
+      "ndcg_at_10_95ci": [
+        0.27732354215108446,
+        0.5003687118800833
+      ],
+      "mean_condensed_ndcg_at_10": 0.84664120800338,
+      "condensed_ndcg_at_10_95ci": [
+        0.7640567751194104,
+        0.9171230883708879
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.3990626979332095,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.2878781368848058,
+        0.5143169092898858
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 1,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.5135571978094686,
+          "hit_at_10": 0.875
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.21391763277996406,
+          "hit_at_10": 0.42857142857142855
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.23564326327695528,
+          "hit_at_10": 0.5
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.15833234101619864,
+          "hit_at_10": 0.5
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.20359216220102386,
+          "hit_at_10": 0.6666666666666666
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.6942057078829762,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.1445324131589439,
+          "hit_at_10": 0.5
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.8847550122858199,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.16006965043811028,
+          "hit_at_10": 1.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.7301212992743541,
+          "hit_at_10": 1.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6557653009549249,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.0,
+          "hit_at_10": 0.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.18578731796324632,
+          "hit_at_10": 1.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.2545692994950495,
+          "condensed_ndcg_at_10": 0.9647106913470219,
+          "duplicate_credit_ndcg_at_10": 0.7967610662472991,
+          "unjudged_duplicates_of_correct_in_top10": 5
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.8847550122858199,
+          "condensed_ndcg_at_10": 0.995565598754067,
+          "duplicate_credit_ndcg_at_10": 0.8847550122858199,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.2724803612044869,
+          "condensed_ndcg_at_10": 0.7968953347591401,
+          "duplicate_credit_ndcg_at_10": 0.2724803612044869,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": null,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.07287434819859795,
+          "condensed_ndcg_at_10": 0.7508049676900799,
+          "duplicate_credit_ndcg_at_10": 0.07287434819859795,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.35583989829307827,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.35583989829307827,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8687949224876581,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8687949224876581,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.16006965043811028,
+          "condensed_ndcg_at_10": 0.9395225786842207,
+          "duplicate_credit_ndcg_at_10": 0.09478836436955079,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.617018461920753,
+          "condensed_ndcg_at_10": 0.929598662369832,
+          "duplicate_credit_ndcg_at_10": 0.617018461920753,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.4963314639692021,
+          "condensed_ndcg_at_10": 0.8326724119583713,
+          "duplicate_credit_ndcg_at_10": 0.4963314639692021,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.6,
+          "ndcg_at_10": 0.5867331548147429,
+          "condensed_ndcg_at_10": 0.9872375505508731,
+          "duplicate_credit_ndcg_at_10": 0.5867331548147429,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": null,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.2853100403888227,
+          "condensed_ndcg_at_10": 0.8641373631269654,
+          "duplicate_credit_ndcg_at_10": 0.2853100403888227,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.7301212992743541,
+          "condensed_ndcg_at_10": 0.850834274847108,
+          "duplicate_credit_ndcg_at_10": 0.7301212992743541,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 581,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.5562983930884396,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.6356160813941146,
+          "condensed_ndcg_at_10": 0.7570296354547074,
+          "duplicate_credit_ndcg_at_10": 0.6356160813941146,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.7527953343718377,
+          "condensed_ndcg_at_10": 0.958112357101974,
+          "duplicate_credit_ndcg_at_10": 0.7527953343718377,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3267557676820653,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3267557676820653,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 633,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.0628377571944719,
+          "condensed_ndcg_at_10": 0.7016774512559333,
+          "duplicate_credit_ndcg_at_10": 0.0628377571944719,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.2890648263178878,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.2890648263178878,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.9197207891481876,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.9197207891481876,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.5801197855253662,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.6557653009549249,
+          "condensed_ndcg_at_10": 0.924492505125147,
+          "duplicate_credit_ndcg_at_10": 0.6557653009549249,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 437,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3562071871080222,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3562071871080222,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.2658200052773918,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.2658200052773918,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 228,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.6071230306435469,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 28,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.9197207891481876,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.7446928621459256,
+          "condensed_ndcg_at_10": 0.7768062610832324,
+          "duplicate_credit_ndcg_at_10": 0.7446928621459256,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 41,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.5861392609858621,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 69,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.965405698280556,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3065735963827292,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3065735963827292,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 8,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.18578731796324632,
+          "condensed_ndcg_at_10": 0.7741025103511899,
+          "duplicate_credit_ndcg_at_10": 0.18578731796324632,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    },
+    "hybrid_rrf_bm25_dense__original_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "1": 12,
+        "2-10": 17,
+        "101-1000": 3,
+        "11-100": 6,
+        ">1000": 1
+      },
+      "mean_judged_at_10": 0.20769230769230768,
+      "judged_at_10_95ci": [
+        0.158974358974359,
+        0.2641025641025641
+      ],
+      "mean_ndcg_at_10": 0.45320903708414323,
+      "ndcg_at_10_95ci": [
+        0.35049574269212525,
+        0.5663860038283641
+      ],
+      "mean_condensed_ndcg_at_10": 0.8610349277224287,
+      "condensed_ndcg_at_10_95ci": [
+        0.7941818648287343,
+        0.9176995337309404
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.46098628445254664,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.35572691646629173,
+        0.5744019945573353
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 1,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.4891208322885952,
+          "hit_at_10": 0.875
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.33368538703548806,
+          "hit_at_10": 0.7142857142857143
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.1280548365700206,
+          "hit_at_10": 0.25
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.5556031021657076,
+          "hit_at_10": 0.75
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.35996131554548066,
+          "hit_at_10": 0.6666666666666666
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.7366072980186844,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.5,
+          "hit_at_10": 0.5
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.8940230932989451,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.2703100617476216,
+          "hit_at_10": 1.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.7714582001381546,
+          "hit_at_10": 1.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.4201682433755994,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.4306765580733931,
+          "hit_at_10": 1.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.051270813197979145,
+          "hit_at_10": 0.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.300750811275991,
+          "hit_at_10": 1.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.37588051888963964,
+          "condensed_ndcg_at_10": 0.9447177647192349,
+          "duplicate_credit_ndcg_at_10": 0.7894338547317881,
+          "unjudged_duplicates_of_correct_in_top10": 5
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.8940230932989451,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8940230932989451,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.18599678243396148,
+          "condensed_ndcg_at_10": 0.7968953347591401,
+          "duplicate_credit_ndcg_at_10": 0.18599678243396148,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 280,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.4306765580733931,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.1008858842370217,
+          "condensed_ndcg_at_10": 0.7237290302918467,
+          "duplicate_credit_ndcg_at_10": 0.1008858842370217,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.10654373218155079,
+          "condensed_ndcg_at_10": 0.7967075809905066,
+          "duplicate_credit_ndcg_at_10": 0.10654373218155079,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.2703100617476216,
+          "condensed_ndcg_at_10": 0.886079072499217,
+          "duplicate_credit_ndcg_at_10": 0.16006937327320508,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8893967710858566,
+          "condensed_ndcg_at_10": 0.9607618369839246,
+          "duplicate_credit_ndcg_at_10": 0.8893967710858566,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.5156711544159007,
+          "condensed_ndcg_at_10": 0.819543704499415,
+          "duplicate_credit_ndcg_at_10": 0.5156711544159007,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.4056756140985316,
+          "condensed_ndcg_at_10": 0.9872375505508731,
+          "duplicate_credit_ndcg_at_10": 0.4056756140985316,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": null,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.41797165436458755,
+          "condensed_ndcg_at_10": 0.8641373631269654,
+          "duplicate_credit_ndcg_at_10": 0.41797165436458755,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.7714582001381546,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.7714582001381546,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 15,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.6732934624429354,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.5678406021574751,
+          "condensed_ndcg_at_10": 0.723342551541823,
+          "duplicate_credit_ndcg_at_10": 0.5678406021574751,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.9053739938798936,
+          "condensed_ndcg_at_10": 0.9116730277265138,
+          "duplicate_credit_ndcg_at_10": 0.9053739938798936,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5787641110093001,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5787641110093001,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 295,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.2430058276922926,
+          "condensed_ndcg_at_10": 0.7016774512559333,
+          "duplicate_credit_ndcg_at_10": 0.2430058276922926,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.6240505200038378,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6240505200038378,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 48,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.6304232463627126,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.4201682433755994,
+          "condensed_ndcg_at_10": 0.8882809462167054,
+          "duplicate_credit_ndcg_at_10": 0.4201682433755994,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 538,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714574,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714574,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.16927654709047402,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.16927654709047402,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.4306765580733931,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.4306765580733931,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 15,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.051270813197979145,
+          "condensed_ndcg_at_10": 0.8058978804587239,
+          "duplicate_credit_ndcg_at_10": 0.051270813197979145,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.26406812257259094,
+          "condensed_ndcg_at_10": 0.9197207891481876,
+          "duplicate_credit_ndcg_at_10": 0.26406812257259094,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.30777676465724374,
+          "condensed_ndcg_at_10": 0.7768062610832324,
+          "duplicate_credit_ndcg_at_10": 0.30777676465724374,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 22,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.07307367417534505,
+          "condensed_ndcg_at_10": 0.7188622583515407,
+          "duplicate_credit_ndcg_at_10": 0.07307367417534505,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 38,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.06336908680171814,
+          "condensed_ndcg_at_10": 0.7215634034161573,
+          "duplicate_credit_ndcg_at_10": 0.06336908680171814,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.5306643390034109,
+          "condensed_ndcg_at_10": 0.9866010634294783,
+          "duplicate_credit_ndcg_at_10": 0.5306643390034109,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.5802792108518124,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5802792108518124,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.300750811275991,
+          "condensed_ndcg_at_10": 0.9117340432462635,
+          "duplicate_credit_ndcg_at_10": 0.300750811275991,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    },
+    "dense__summary_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "2-10": 20,
+        "1": 14,
+        "101-1000": 2,
+        "11-100": 3
+      },
+      "mean_judged_at_10": 0.21282051282051284,
+      "judged_at_10_95ci": [
+        0.158974358974359,
+        0.27435897435897433
+      ],
+      "mean_ndcg_at_10": 0.4699852260374217,
+      "ndcg_at_10_95ci": [
+        0.3723927931706094,
+        0.5725443046697526
+      ],
+      "mean_condensed_ndcg_at_10": 0.9364471240613028,
+      "condensed_ndcg_at_10_95ci": [
+        0.8970424467790216,
+        0.9690169047779611
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.46912788185443705,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.3714691412778833,
+        0.5717286266936166
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 1,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.5287950413324817,
+          "hit_at_10": 0.875
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.37449737301573666,
+          "hit_at_10": 0.8571428571428571
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.48993873807683225,
+          "hit_at_10": 0.75
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.36529375882114395,
+          "hit_at_10": 1.0
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.17530668447935172,
+          "hit_at_10": 0.6666666666666666
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.7485413400385146,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.49795536847938027,
+          "hit_at_10": 1.0
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.8915984746449336,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.27617327044925716,
+          "hit_at_10": 1.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.4915134807812992,
+          "hit_at_10": 1.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.5392102549716467,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6309297535714574,
+          "hit_at_10": 1.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.16786000193345266,
+          "hit_at_10": 1.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.040453179271640535,
+          "hit_at_10": 0.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.16971286633003296,
+          "condensed_ndcg_at_10": 0.9830964408790908,
+          "duplicate_credit_ndcg_at_10": 0.13886244387355454,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.8915984746449336,
+          "condensed_ndcg_at_10": 0.9975753813459886,
+          "duplicate_credit_ndcg_at_10": 0.8915984746449336,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.7043515158965542,
+          "condensed_ndcg_at_10": 0.9828921171931015,
+          "duplicate_credit_ndcg_at_10": 0.7043515158965542,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 466,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.27861379164063477,
+          "condensed_ndcg_at_10": 0.4229364891032768,
+          "duplicate_credit_ndcg_at_10": 0.27861379164063477,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.8262346571285599,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8262346571285599,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 8,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3154648767857287,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3154648767857287,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8200261225503443,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8200261225503443,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.27617327044925716,
+          "condensed_ndcg_at_10": 0.9891413446337513,
+          "duplicate_credit_ndcg_at_10": 0.2735872697693364,
+          "unjudged_duplicates_of_correct_in_top10": 1
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.5650320696950111,
+          "condensed_ndcg_at_10": 0.850155667654792,
+          "duplicate_credit_ndcg_at_10": 0.5650320696950111,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.37294562248857793,
+          "condensed_ndcg_at_10": 0.8208328836574337,
+          "duplicate_credit_ndcg_at_10": 0.37294562248857793,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.7466674879442274,
+          "condensed_ndcg_at_10": 0.9912371543266705,
+          "duplicate_credit_ndcg_at_10": 0.7466674879442274,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.38685280723454163,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.38685280723454163,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.249312155725183,
+          "condensed_ndcg_at_10": 0.7221796348700537,
+          "duplicate_credit_ndcg_at_10": 0.249312155725183,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.4915134807812992,
+          "condensed_ndcg_at_10": 0.7521866188906461,
+          "duplicate_credit_ndcg_at_10": 0.4915134807812992,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 445,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.9514426589871553,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.6693491371984247,
+          "condensed_ndcg_at_10": 0.9363759000898352,
+          "duplicate_credit_ndcg_at_10": 0.6693491371984247,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8277335428786045,
+          "condensed_ndcg_at_10": 0.9939948506250893,
+          "duplicate_credit_ndcg_at_10": 0.8277335428786045,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.498108371903831,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.498108371903831,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.625009130742784,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.625009130742784,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714574,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714574,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.3649809833873031,
+          "condensed_ndcg_at_10": 0.7433711048121645,
+          "duplicate_credit_ndcg_at_10": 0.3649809833873031,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.6,
+          "ndcg_at_10": 0.5392102549716467,
+          "condensed_ndcg_at_10": 0.9133856366276485,
+          "duplicate_credit_ndcg_at_10": 0.5392102549716467,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3562071871080222,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.3562071871080222,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": 6,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.08372491399919348,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.08372491399919348,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6309297535714574,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6309297535714574,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 8,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.16786000193345266,
+          "condensed_ndcg_at_10": 0.9408773759032214,
+          "duplicate_credit_ndcg_at_10": 0.16786000193345266,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.6934264036172708,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6934264036172708,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.3562897316043094,
+          "condensed_ndcg_at_10": 0.9312085501318463,
+          "duplicate_credit_ndcg_at_10": 0.3562897316043094,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 14,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.9397750380689089,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.1901072604051544,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.1901072604051544,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 10,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.10311048381014636,
+          "condensed_ndcg_at_10": 0.9090110845817906,
+          "duplicate_credit_ndcg_at_10": 0.10311048381014636,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 4,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.45749452618986164,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.45749452618986164,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 16,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.040453179271640535,
+          "condensed_ndcg_at_10": 0.7497619060083429,
+          "duplicate_credit_ndcg_at_10": 0.040453179271640535,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    },
+    "hybrid_rrf_bm25_dense__summary_query": {
+      "n": 39,
+      "first_correct_rank_buckets": {
+        "1": 22,
+        "2-10": 12,
+        "11-100": 5
+      },
+      "mean_judged_at_10": 0.2717948717948718,
+      "judged_at_10_95ci": [
+        0.20769230769230768,
+        0.34102564102564104
+      ],
+      "mean_ndcg_at_10": 0.6381144206348437,
+      "ndcg_at_10_95ci": [
+        0.5342464327541027,
+        0.7441192213664874
+      ],
+      "mean_condensed_ndcg_at_10": 0.938834730563589,
+      "condensed_ndcg_at_10_95ci": [
+        0.8995514241604008,
+        0.972211533691467
+      ],
+      "mean_duplicate_credit_ndcg_at_10": 0.6423851599529805,
+      "duplicate_credit_ndcg_at_10_95ci": [
+        0.5404770165303686,
+        0.7444580258191963
+      ],
+      "queries_with_unjudged_duplicate_of_correct_in_top10": 2,
+      "by_question_type": {
+        "information": {
+          "n": 8,
+          "mean_ndcg_at_10": 0.6000011461607634,
+          "hit_at_10": 0.875
+        },
+        "cause": {
+          "n": 7,
+          "mean_ndcg_at_10": 0.5812190860577465,
+          "hit_at_10": 0.8571428571428571
+        },
+        "treatment": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.7129912352640901,
+          "hit_at_10": 0.75
+        },
+        "diagnosis": {
+          "n": 4,
+          "mean_ndcg_at_10": 0.6315718816923914,
+          "hit_at_10": 0.75
+        },
+        "effect": {
+          "n": 3,
+          "mean_ndcg_at_10": 0.44998738158282,
+          "hit_at_10": 0.6666666666666666
+        },
+        "prognosis": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.7828633913418585,
+          "hit_at_10": 1.0
+        },
+        "susceptibility": {
+          "n": 2,
+          "mean_ndcg_at_10": 0.7258181491881617,
+          "hit_at_10": 1.0
+        },
+        "side_effect": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6550570908607923,
+          "hit_at_10": 1.0
+        },
+        "complication": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "inheritance": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6747542274177744,
+          "hit_at_10": 1.0
+        },
+        "other_question": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.4784020675981326,
+          "hit_at_10": 1.0
+        },
+        "symptom": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "prevention": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.6920493207019488,
+          "hit_at_10": 1.0
+        },
+        "action": {
+          "n": 1,
+          "mean_ndcg_at_10": 1.0,
+          "hit_at_10": 1.0
+        },
+        "comparison": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.44823567779017304,
+          "hit_at_10": 1.0
+        },
+        "person_organization": {
+          "n": 1,
+          "mean_ndcg_at_10": 0.3238435550653264,
+          "hit_at_10": 1.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "TQ1",
+          "type": "effect",
+          "n_correct_in_corpus": 6,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.34996214474846005,
+          "condensed_ndcg_at_10": 0.9694448985080071,
+          "duplicate_credit_ndcg_at_10": 0.7280855459907165,
+          "unjudged_duplicates_of_correct_in_top10": 5
+        },
+        {
+          "id": "TQ101",
+          "type": "side_effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.6,
+          "ndcg_at_10": 0.6550570908607923,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6550570908607923,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ102",
+          "type": "information",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8714766903595357,
+          "condensed_ndcg_at_10": 0.9828921171931015,
+          "duplicate_credit_ndcg_at_10": 0.8714766903595357,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ103",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 33,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ11",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.15905980376892626,
+          "condensed_ndcg_at_10": 0.45571627033948586,
+          "duplicate_credit_ndcg_at_10": 0.15905980376892626,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ14",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.9327783893101107,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.9327783893101107,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ15",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ21",
+          "type": "information",
+          "n_correct_in_corpus": 5,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.9896062251871524,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.9896062251871524,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ24",
+          "type": "complication",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ27",
+          "type": "inheritance",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.6747542274177744,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.46318965958284924,
+          "unjudged_duplicates_of_correct_in_top10": 1
+        },
+        {
+          "id": "TQ31",
+          "type": "information",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.5,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.5,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ36",
+          "type": "cause",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.554067341485472,
+          "condensed_ndcg_at_10": 0.850155667654792,
+          "duplicate_credit_ndcg_at_10": 0.554067341485472,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ37",
+          "type": "information",
+          "n_correct_in_corpus": 7,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.7,
+          "ndcg_at_10": 0.6239597234505941,
+          "condensed_ndcg_at_10": 0.969130110363097,
+          "duplicate_credit_ndcg_at_10": 0.6239597234505941,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ38",
+          "type": "treatment",
+          "n_correct_in_corpus": 10,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.9,
+          "ndcg_at_10": 0.9191865517462499,
+          "condensed_ndcg_at_10": 0.9912371543266705,
+          "duplicate_credit_ndcg_at_10": 0.9191865517462499,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ4",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ49",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.6624693985322554,
+          "condensed_ndcg_at_10": 0.7221796348700537,
+          "duplicate_credit_ndcg_at_10": 0.6624693985322554,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ51",
+          "type": "other_question",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 9,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.4784020675981326,
+          "condensed_ndcg_at_10": 0.7698986984637216,
+          "duplicate_credit_ndcg_at_10": 0.4784020675981326,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ53",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 12,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.6732934624429354,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ58",
+          "type": "prognosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.582732557145189,
+          "condensed_ndcg_at_10": 0.7570296354547074,
+          "duplicate_credit_ndcg_at_10": 0.582732557145189,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ59",
+          "type": "symptom",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ63",
+          "type": "prognosis",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.9829942255385279,
+          "condensed_ndcg_at_10": 0.9939948506250893,
+          "duplicate_credit_ndcg_at_10": 0.9829942255385279,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ69",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.6166447933969998,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.6166447933969998,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ7",
+          "type": "cause",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.8139115858116671,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8139115858116671,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ70",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ73",
+          "type": "information",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ75",
+          "type": "susceptibility",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 3,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.45163629837632346,
+          "condensed_ndcg_at_10": 0.8817158431580205,
+          "duplicate_credit_ndcg_at_10": 0.45163629837632346,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ79",
+          "type": "prevention",
+          "n_correct_in_corpus": 8,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.6920493207019488,
+          "condensed_ndcg_at_10": 0.977796984309628,
+          "duplicate_credit_ndcg_at_10": 0.6920493207019488,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ80",
+          "type": "treatment",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 21,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ81",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ82",
+          "type": "information",
+          "n_correct_in_corpus": 9,
+          "first_correct_rank": 7,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.15249713175656968,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.15249713175656968,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ85",
+          "type": "action",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ86",
+          "type": "comparison",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 2,
+          "judged_at_10": 0.3,
+          "ndcg_at_10": 0.44823567779017304,
+          "condensed_ndcg_at_10": 0.9408773759032214,
+          "duplicate_credit_ndcg_at_10": 0.44823567779017304,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ87",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 1.0,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 1.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ9",
+          "type": "cause",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.7125794632086188,
+          "condensed_ndcg_at_10": 0.929501860342222,
+          "duplicate_credit_ndcg_at_10": 0.7125794632086188,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ91",
+          "type": "effect",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 17,
+          "judged_at_10": 0.0,
+          "ndcg_at_10": 0.0,
+          "condensed_ndcg_at_10": 0.9903929125301808,
+          "duplicate_credit_ndcg_at_10": 0.0,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ95",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 1,
+          "first_correct_rank": 13,
+          "judged_at_10": 0.1,
+          "ndcg_at_10": 0.07808810378894336,
+          "condensed_ndcg_at_10": 0.8381840863879982,
+          "duplicate_credit_ndcg_at_10": 0.07808810378894336,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ96",
+          "type": "cause",
+          "n_correct_in_corpus": 4,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.5,
+          "ndcg_at_10": 0.8289154081295415,
+          "condensed_ndcg_at_10": 0.9866010634294783,
+          "duplicate_credit_ndcg_at_10": 0.8289154081295415,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ97",
+          "type": "diagnosis",
+          "n_correct_in_corpus": 2,
+          "first_correct_rank": 1,
+          "judged_at_10": 0.2,
+          "ndcg_at_10": 0.8315546295836226,
+          "condensed_ndcg_at_10": 1.0,
+          "duplicate_credit_ndcg_at_10": 0.8315546295836226,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        },
+        {
+          "id": "TQ99",
+          "type": "person_organization",
+          "n_correct_in_corpus": 3,
+          "first_correct_rank": 5,
+          "judged_at_10": 0.4,
+          "ndcg_at_10": 0.3238435550653264,
+          "condensed_ndcg_at_10": 0.9345118656775607,
+          "duplicate_credit_ndcg_at_10": 0.3238435550653264,
+          "unjudged_duplicates_of_correct_in_top10": 0
+        }
+      ]
+    }
+  },
+  "dense_truncation": {
+    "max_length": 256,
+    "corpus_share_truncated": 0.38991021804189824,
+    "correct_answers_share_truncated": 0.4158415841584158,
+    "original_queries_truncated": 0
+  },
+  "encoder": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
+    "max_length": 256
+  }
+}

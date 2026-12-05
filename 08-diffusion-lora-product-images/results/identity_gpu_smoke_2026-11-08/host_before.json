@@ -1,0 +1,7 @@
+{
+  "gpu_name": "Tesla T4",
+  "gpu_free_bytes": 15526068224,
+  "disk_free_bytes": 20937494528,
+  "host_available_bytes": 32085499904,
+  "torch": "2.11.0+cu130"
+}

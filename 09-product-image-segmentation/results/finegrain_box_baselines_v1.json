@@ -1,0 +1,5325 @@
+{
+ "smoke_run": false,
+ "created_utc": "2026-10-24T22:23:29+00:00",
+ "git_commit": "cb4c988a9ee06716e5ff3ca79a2ffff9fdc4daf4",
+ "protocol": {
+  "name": "box",
+  "box_margin": 0.05,
+  "threshold": 0.5,
+  "boundary_tolerance": "0.75% of image diagonal",
+  "ci": "95% percentile, cluster bootstrap, 2000 draws, seed 0",
+  "unit": "row (one target mask)"
+ },
+ "dataset": {
+  "dataset": "finegrain/finegrain-product-masks-lite",
+  "revision": "17c618f809f87091e35533e0c4dacda065448d7d",
+  "parquet_sha256": "09523852fe7b22f2f4c356ee209cd5384e18ecefdf512658e95ae1b0c7c42ad3",
+  "license": "MIT (dataset card)",
+  "manifest_sha256": "7daa1d492108f1ce934c11817f4a122517269a903de0b7ddce91d7d47f169dda",
+  "units": 120,
+  "clusters": 102
+ },
+ "environment": {
+  "python": "3.12.2",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "processor": "arm",
+  "numpy": "2.5.4",
+  "opencv": "4.14.0",
+  "threads": null
+ },
+ "methods": {
+  "box_fill": {
+   "load_s": 0.0
+  },
+  "center_rectangle": {
+   "fraction": 0.7,
+   "load_s": 0.0
+  },
+  "grabcut": {
+   "iterations": 5,
+   "max_side": 512,
+   "seed": 0,
+   "load_s": 0.0
+  }
+ },
+ "summary": {
+  "box_fill": {
+   "iou": {
+    "mean": 0.47794945833333335,
+    "ci_low": 0.4491830070567145,
+    "ci_high": 0.5090556547741597,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "dice": {
+    "mean": 0.6240949583333333,
+    "ci_low": 0.5950543640841771,
+    "ci_high": 0.6534879328896661,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "precision": {
+    "mean": 0.47794945833333335,
+    "ci_low": 0.4491830070567145,
+    "ci_high": 0.5090556547741597,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "recall": {
+    "mean": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "boundary_f1": {
+    "mean": 0.034628991666666664,
+    "ci_low": 0.018760649152542375,
+    "ci_high": 0.052225502405263066,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "mae": {
+    "mean": 0.1515812,
+    "ci_low": 0.1274125982675564,
+    "ci_high": 0.17716259770523593,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "uncertain_fraction": {
+    "mean": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "latency_ms": {
+    "median": 5.615,
+    "p90": 17.246000000000002,
+    "mean": 8.095333333333334
+   }
+  },
+  "center_rectangle": {
+   "iou": {
+    "mean": 0.5470620416666667,
+    "ci_low": 0.519057693513431,
+    "ci_high": 0.574065102542373,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "dice": {
+    "mean": 0.6871214166666666,
+    "ci_low": 0.6588898530752917,
+    "ci_high": 0.7144819541361789,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "precision": {
+    "mean": 0.7063112833333334,
+    "ci_low": 0.6660623646394951,
+    "ci_high": 0.7483015381018028,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "recall": {
+    "mean": 0.7242399166666668,
+    "ci_low": 0.7052829856557377,
+    "ci_high": 0.7412592665881994,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "boundary_f1": {
+    "mean": 0.2003041,
+    "ci_low": 0.17570144151823877,
+    "ci_high": 0.22733844864071032,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "mae": {
+    "mean": 0.084309275,
+    "ci_low": 0.07042241385371768,
+    "ci_high": 0.09856129741255475,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "uncertain_fraction": {
+    "mean": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "latency_ms": {
+    "median": 5.935,
+    "p90": 19.470000000000006,
+    "mean": 8.358833333333333
+   }
+  },
+  "grabcut": {
+   "iou": {
+    "mean": 0.784393125,
+    "ci_low": 0.7444454100073692,
+    "ci_high": 0.8227206690135622,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "dice": {
+    "mean": 0.8564000583333333,
+    "ci_low": 0.8199647501462438,
+    "ci_high": 0.8886446228150408,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "precision": {
+    "mean": 0.8474723999999999,
+    "ci_low": 0.8069884065826332,
+    "ci_high": 0.8832719991664291,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "recall": {
+    "mean": 0.8965174,
+    "ci_low": 0.866385045976387,
+    "ci_high": 0.9239863774197504,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "boundary_f1": {
+    "mean": 0.7268026666666666,
+    "ci_low": 0.6873369064583333,
+    "ci_high": 0.7661885184630877,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "mae": {
+    "mean": 0.03502226666666666,
+    "ci_low": 0.025217283358589342,
+    "ci_high": 0.04704482847977379,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "uncertain_fraction": {
+    "mean": 0.0029383916666666666,
+    "ci_low": 0.0024885026411290328,
+    "ci_high": 0.0033953158389585345,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "latency_ms": {
+    "median": 604.12,
+    "p90": 2047.7790000000002,
+    "mean": 905.9755833333334
+   }
+  }
+ },
+ "paired_differences": {
+  "center_rectangle - box_fill": {
+   "iou": {
+    "mean": 0.06911258333333334,
+    "ci_low": 0.04891320620004065,
+    "ci_high": 0.08796688430377125,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "dice": {
+    "mean": 0.06302645833333334,
+    "ci_low": 0.04642046731974923,
+    "ci_high": 0.07921717489423584,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "boundary_f1": {
+    "mean": 0.16567510833333332,
+    "ci_low": 0.14515061540600668,
+    "ci_high": 0.18738790694908955,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "mae": {
+    "mean": -0.067271925,
+    "ci_low": -0.08136706571094703,
+    "ci_high": -0.053920376096536174,
+    "n_rows": 120,
+    "n_clusters": 102
+   }
+  },
+  "grabcut - box_fill": {
+   "iou": {
+    "mean": 0.30644366666666667,
+    "ci_low": 0.27078626266806716,
+    "ci_high": 0.34029638012462793,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "dice": {
+    "mean": 0.23230510000000001,
+    "ci_low": 0.2000534170940171,
+    "ci_high": 0.26224759784297524,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "boundary_f1": {
+    "mean": 0.6921736749999999,
+    "ci_low": 0.6508167965439455,
+    "ci_high": 0.7354794592896176,
+    "n_rows": 120,
+    "n_clusters": 102
+   },
+   "mae": {
+    "mean": -0.11655893333333335,
+    "ci_low": -0.13715357018292682,
+    "ci_high": -0.0968111922268908,
+    "n_rows": 120,
+    "n_clusters": 102
+   }
+  }
+ },
+ "rows": {
+  "box_fill": [
+   {
+    "stems": [
+     "fg_000"
+    ],
+    "cluster": 0,
+    "ms": 5.04,
+    "iou": 0.318606,
+    "dice": 0.483247,
+    "precision": 0.318606,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.069875,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_001"
+    ],
+    "cluster": 1,
+    "ms": 4.17,
+    "iou": 0.366293,
+    "dice": 0.536185,
+    "precision": 0.366293,
+    "recall": 1.0,
+    "boundary_f1": 0.054237,
+    "mae": 0.039492,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_002"
+    ],
+    "cluster": 2,
+    "ms": 44.63,
+    "iou": 0.146584,
+    "dice": 0.255688,
+    "precision": 0.146584,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.679044,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_003"
+    ],
+    "cluster": 3,
+    "ms": 9.78,
+    "iou": 0.33059,
+    "dice": 0.496907,
+    "precision": 0.33059,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.33511,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_004"
+    ],
+    "cluster": 4,
+    "ms": 3.23,
+    "iou": 0.453685,
+    "dice": 0.624186,
+    "precision": 0.453685,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.100546,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_005"
+    ],
+    "cluster": 5,
+    "ms": 4.69,
+    "iou": 0.458024,
+    "dice": 0.628281,
+    "precision": 0.458024,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.054303,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_006"
+    ],
+    "cluster": 6,
+    "ms": 5.5,
+    "iou": 0.486546,
+    "dice": 0.6546,
+    "precision": 0.486546,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.118468,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_007"
+    ],
+    "cluster": 7,
+    "ms": 5.6,
+    "iou": 0.676271,
+    "dice": 0.806875,
+    "precision": 0.676271,
+    "recall": 1.0,
+    "boundary_f1": 0.148834,
+    "mae": 0.015165,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_008"
+    ],
+    "cluster": 8,
+    "ms": 5.81,
+    "iou": 0.655288,
+    "dice": 0.791751,
+    "precision": 0.655288,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.028754,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_009"
+    ],
+    "cluster": 9,
+    "ms": 6.07,
+    "iou": 0.567407,
+    "dice": 0.724007,
+    "precision": 0.567407,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.062352,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_010"
+    ],
+    "cluster": 10,
+    "ms": 7.64,
+    "iou": 0.703791,
+    "dice": 0.826147,
+    "precision": 0.703791,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.135419,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_011"
+    ],
+    "cluster": 11,
+    "ms": 4.62,
+    "iou": 0.813012,
+    "dice": 0.896863,
+    "precision": 0.813012,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.045012,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_012"
+    ],
+    "cluster": 12,
+    "ms": 3.08,
+    "iou": 0.748088,
+    "dice": 0.855893,
+    "precision": 0.748088,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.072116,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_013"
+    ],
+    "cluster": 13,
+    "ms": 7.02,
+    "iou": 0.545457,
+    "dice": 0.705885,
+    "precision": 0.545457,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.125078,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_014"
+    ],
+    "cluster": 14,
+    "ms": 4.27,
+    "iou": 0.392695,
+    "dice": 0.563935,
+    "precision": 0.392695,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.088008,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_015"
+    ],
+    "cluster": 14,
+    "ms": 2.53,
+    "iou": 0.297061,
+    "dice": 0.458052,
+    "precision": 0.297061,
+    "recall": 1.0,
+    "boundary_f1": 0.090079,
+    "mae": 0.025863,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_016"
+    ],
+    "cluster": 15,
+    "ms": 2.57,
+    "iou": 0.332969,
+    "dice": 0.49959,
+    "precision": 0.332969,
+    "recall": 1.0,
+    "boundary_f1": 0.026544,
+    "mae": 0.046482,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_017"
+    ],
+    "cluster": 15,
+    "ms": 2.16,
+    "iou": 0.53442,
+    "dice": 0.696576,
+    "precision": 0.53442,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.097411,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_018"
+    ],
+    "cluster": 16,
+    "ms": 3.76,
+    "iou": 0.580651,
+    "dice": 0.734698,
+    "precision": 0.580651,
+    "recall": 1.0,
+    "boundary_f1": 0.609604,
+    "mae": 0.005373,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_019"
+    ],
+    "cluster": 17,
+    "ms": 2.12,
+    "iou": 0.436115,
+    "dice": 0.607354,
+    "precision": 0.436115,
+    "recall": 1.0,
+    "boundary_f1": 0.110913,
+    "mae": 0.020195,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_020"
+    ],
+    "cluster": 18,
+    "ms": 4.11,
+    "iou": 0.461438,
+    "dice": 0.631485,
+    "precision": 0.461438,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.108412,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_021"
+    ],
+    "cluster": 19,
+    "ms": 5.47,
+    "iou": 0.651383,
+    "dice": 0.788894,
+    "precision": 0.651383,
+    "recall": 1.0,
+    "boundary_f1": 0.428235,
+    "mae": 0.014946,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_022"
+    ],
+    "cluster": 20,
+    "ms": 4.46,
+    "iou": 0.394492,
+    "dice": 0.565786,
+    "precision": 0.394492,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.158863,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_023"
+    ],
+    "cluster": 21,
+    "ms": 6.98,
+    "iou": 0.598643,
+    "dice": 0.748939,
+    "precision": 0.598643,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.340752,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_024"
+    ],
+    "cluster": 22,
+    "ms": 3.94,
+    "iou": 0.52811,
+    "dice": 0.691194,
+    "precision": 0.52811,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.269029,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_025"
+    ],
+    "cluster": 23,
+    "ms": 4.78,
+    "iou": 0.737059,
+    "dice": 0.848629,
+    "precision": 0.737059,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.086361,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_026"
+    ],
+    "cluster": 23,
+    "ms": 3.18,
+    "iou": 0.616496,
+    "dice": 0.762756,
+    "precision": 0.616496,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.087885,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_027"
+    ],
+    "cluster": 24,
+    "ms": 1.24,
+    "iou": 0.419282,
+    "dice": 0.590837,
+    "precision": 0.419282,
+    "recall": 1.0,
+    "boundary_f1": 0.00635,
+    "mae": 0.129316,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_028"
+    ],
+    "cluster": 25,
+    "ms": 2.89,
+    "iou": 0.319384,
+    "dice": 0.484141,
+    "precision": 0.319384,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.461519,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_029"
+    ],
+    "cluster": 26,
+    "ms": 0.51,
+    "iou": 0.237277,
+    "dice": 0.383547,
+    "precision": 0.237277,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.555517,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_030"
+    ],
+    "cluster": 27,
+    "ms": 3.64,
+    "iou": 0.711967,
+    "dice": 0.831753,
+    "precision": 0.711967,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.063556,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_031"
+    ],
+    "cluster": 28,
+    "ms": 2.23,
+    "iou": 0.571466,
+    "dice": 0.727303,
+    "precision": 0.571466,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.380875,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_032"
+    ],
+    "cluster": 29,
+    "ms": 4.42,
+    "iou": 0.78033,
+    "dice": 0.876613,
+    "precision": 0.78033,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.050786,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_033"
+    ],
+    "cluster": 29,
+    "ms": 5.63,
+    "iou": 0.591042,
+    "dice": 0.742962,
+    "precision": 0.591042,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.100939,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_034"
+    ],
+    "cluster": 30,
+    "ms": 2.39,
+    "iou": 0.308457,
+    "dice": 0.471482,
+    "precision": 0.308457,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.36751,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_035"
+    ],
+    "cluster": 30,
+    "ms": 2.49,
+    "iou": 0.468725,
+    "dice": 0.638274,
+    "precision": 0.468725,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.068893,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_036"
+    ],
+    "cluster": 31,
+    "ms": 1.19,
+    "iou": 0.312077,
+    "dice": 0.475699,
+    "precision": 0.312077,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.669378,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_037"
+    ],
+    "cluster": 32,
+    "ms": 0.33,
+    "iou": 0.675179,
+    "dice": 0.806098,
+    "precision": 0.675179,
+    "recall": 1.0,
+    "boundary_f1": 0.309384,
+    "mae": 0.136545,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_038"
+    ],
+    "cluster": 33,
+    "ms": 0.68,
+    "iou": 0.504466,
+    "dice": 0.670624,
+    "precision": 0.504466,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.169383,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_039"
+    ],
+    "cluster": 34,
+    "ms": 4.49,
+    "iou": 0.614598,
+    "dice": 0.761301,
+    "precision": 0.614598,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.197696,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_040"
+    ],
+    "cluster": 35,
+    "ms": 4.91,
+    "iou": 0.373146,
+    "dice": 0.543491,
+    "precision": 0.373146,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.341148,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_041"
+    ],
+    "cluster": 36,
+    "ms": 1.41,
+    "iou": 0.306103,
+    "dice": 0.468727,
+    "precision": 0.306103,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.221473,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_042"
+    ],
+    "cluster": 36,
+    "ms": 1.24,
+    "iou": 0.335053,
+    "dice": 0.501932,
+    "precision": 0.335053,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.3295,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_043"
+    ],
+    "cluster": 37,
+    "ms": 6.23,
+    "iou": 0.384951,
+    "dice": 0.555906,
+    "precision": 0.384951,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.067964,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_044"
+    ],
+    "cluster": 37,
+    "ms": 3.95,
+    "iou": 0.731783,
+    "dice": 0.845121,
+    "precision": 0.731783,
+    "recall": 1.0,
+    "boundary_f1": 0.41735,
+    "mae": 0.010147,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_045"
+    ],
+    "cluster": 38,
+    "ms": 4.31,
+    "iou": 0.152145,
+    "dice": 0.264107,
+    "precision": 0.152145,
+    "recall": 1.0,
+    "boundary_f1": 0.052774,
+    "mae": 0.047011,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_046"
+    ],
+    "cluster": 38,
+    "ms": 5.23,
+    "iou": 0.651793,
+    "dice": 0.789194,
+    "precision": 0.651793,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.099939,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_047"
+    ],
+    "cluster": 39,
+    "ms": 12.1,
+    "iou": 0.557798,
+    "dice": 0.716136,
+    "precision": 0.557798,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.299499,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_048"
+    ],
+    "cluster": 39,
+    "ms": 2.53,
+    "iou": 0.232815,
+    "dice": 0.377696,
+    "precision": 0.232815,
+    "recall": 1.0,
+    "boundary_f1": 0.163147,
+    "mae": 0.013881,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_049"
+    ],
+    "cluster": 40,
+    "ms": 3.74,
+    "iou": 0.147882,
+    "dice": 0.257661,
+    "precision": 0.147882,
+    "recall": 1.0,
+    "boundary_f1": 0.076037,
+    "mae": 0.036092,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_050"
+    ],
+    "cluster": 40,
+    "ms": 15.63,
+    "iou": 0.709807,
+    "dice": 0.830278,
+    "precision": 0.709807,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.107391,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_051"
+    ],
+    "cluster": 41,
+    "ms": 2.43,
+    "iou": 0.101092,
+    "dice": 0.183621,
+    "precision": 0.101092,
+    "recall": 1.0,
+    "boundary_f1": 0.046501,
+    "mae": 0.065176,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_052"
+    ],
+    "cluster": 41,
+    "ms": 2.4,
+    "iou": 0.582715,
+    "dice": 0.736349,
+    "precision": 0.582715,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.117092,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_053"
+    ],
+    "cluster": 42,
+    "ms": 4.93,
+    "iou": 0.259201,
+    "dice": 0.411691,
+    "precision": 0.259201,
+    "recall": 1.0,
+    "boundary_f1": 0.368302,
+    "mae": 0.006778,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_054"
+    ],
+    "cluster": 42,
+    "ms": 18.78,
+    "iou": 0.68546,
+    "dice": 0.81338,
+    "precision": 0.68546,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.05782,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_055"
+    ],
+    "cluster": 43,
+    "ms": 6.66,
+    "iou": 0.060954,
+    "dice": 0.114904,
+    "precision": 0.060954,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.18483,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_056"
+    ],
+    "cluster": 43,
+    "ms": 18.13,
+    "iou": 0.641324,
+    "dice": 0.781472,
+    "precision": 0.641324,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.202748,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_057"
+    ],
+    "cluster": 44,
+    "ms": 5.64,
+    "iou": 0.702075,
+    "dice": 0.824964,
+    "precision": 0.702075,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.085609,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_058"
+    ],
+    "cluster": 45,
+    "ms": 17.39,
+    "iou": 0.817972,
+    "dice": 0.899873,
+    "precision": 0.817972,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.158793,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_059"
+    ],
+    "cluster": 46,
+    "ms": 17.51,
+    "iou": 0.786653,
+    "dice": 0.880589,
+    "precision": 0.786653,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.114815,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_060"
+    ],
+    "cluster": 47,
+    "ms": 19.33,
+    "iou": 0.554326,
+    "dice": 0.713269,
+    "precision": 0.554326,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.383228,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_061"
+    ],
+    "cluster": 48,
+    "ms": 4.05,
+    "iou": 0.791008,
+    "dice": 0.883311,
+    "precision": 0.791008,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.143449,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_062"
+    ],
+    "cluster": 48,
+    "ms": 0.88,
+    "iou": 0.317019,
+    "dice": 0.481418,
+    "precision": 0.317019,
+    "recall": 1.0,
+    "boundary_f1": 0.148174,
+    "mae": 0.026466,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_063"
+    ],
+    "cluster": 48,
+    "ms": 0.73,
+    "iou": 0.311861,
+    "dice": 0.475448,
+    "precision": 0.311861,
+    "recall": 1.0,
+    "boundary_f1": 0.140048,
+    "mae": 0.027804,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_064"
+    ],
+    "cluster": 49,
+    "ms": 14.38,
+    "iou": 0.812091,
+    "dice": 0.896303,
+    "precision": 0.812091,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.094255,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_065"
+    ],
+    "cluster": 49,
+    "ms": 13.93,
+    "iou": 0.360484,
+    "dice": 0.529935,
+    "precision": 0.360484,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.196969,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_066"
+    ],
+    "cluster": 50,
+    "ms": 21.8,
+    "iou": 0.524329,
+    "dice": 0.687947,
+    "precision": 0.524329,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.214052,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_067"
+    ],
+    "cluster": 51,
+    "ms": 7.74,
+    "iou": 0.592382,
+    "dice": 0.74402,
+    "precision": 0.592382,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.175547,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_068"
+    ],
+    "cluster": 52,
+    "ms": 3.6,
+    "iou": 0.408649,
+    "dice": 0.5802,
+    "precision": 0.408649,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.264965,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_069"
+    ],
+    "cluster": 52,
+    "ms": 4.34,
+    "iou": 0.497591,
+    "dice": 0.664522,
+    "precision": 0.497591,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.132393,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_070"
+    ],
+    "cluster": 53,
+    "ms": 6.54,
+    "iou": 0.650772,
+    "dice": 0.788445,
+    "precision": 0.650772,
+    "recall": 1.0,
+    "boundary_f1": 0.026685,
+    "mae": 0.022179,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_071"
+    ],
+    "cluster": 54,
+    "ms": 50.13,
+    "iou": 0.284204,
+    "dice": 0.442615,
+    "precision": 0.284204,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.298485,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_072"
+    ],
+    "cluster": 55,
+    "ms": 34.88,
+    "iou": 0.168644,
+    "dice": 0.288615,
+    "precision": 0.168644,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.322818,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_073"
+    ],
+    "cluster": 56,
+    "ms": 17.23,
+    "iou": 0.204388,
+    "dice": 0.339405,
+    "precision": 0.204388,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.181877,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_074"
+    ],
+    "cluster": 57,
+    "ms": 8.17,
+    "iou": 0.395777,
+    "dice": 0.567107,
+    "precision": 0.395777,
+    "recall": 1.0,
+    "boundary_f1": 0.145168,
+    "mae": 0.020186,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_075"
+    ],
+    "cluster": 58,
+    "ms": 10.07,
+    "iou": 0.300121,
+    "dice": 0.461682,
+    "precision": 0.300121,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.069621,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_076"
+    ],
+    "cluster": 59,
+    "ms": 13.16,
+    "iou": 0.360708,
+    "dice": 0.530177,
+    "precision": 0.360708,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.21299,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_077"
+    ],
+    "cluster": 60,
+    "ms": 31.43,
+    "iou": 0.13791,
+    "dice": 0.242392,
+    "precision": 0.13791,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.347982,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_078"
+    ],
+    "cluster": 61,
+    "ms": 7.42,
+    "iou": 0.477764,
+    "dice": 0.646604,
+    "precision": 0.477764,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.160862,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_079"
+    ],
+    "cluster": 62,
+    "ms": 6.05,
+    "iou": 0.398817,
+    "dice": 0.570221,
+    "precision": 0.398817,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.221367,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_080"
+    ],
+    "cluster": 63,
+    "ms": 4.06,
+    "iou": 0.614829,
+    "dice": 0.761479,
+    "precision": 0.614829,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.034746,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_081"
+    ],
+    "cluster": 64,
+    "ms": 2.69,
+    "iou": 0.631816,
+    "dice": 0.774372,
+    "precision": 0.631816,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.037023,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_082"
+    ],
+    "cluster": 65,
+    "ms": 3.33,
+    "iou": 0.435476,
+    "dice": 0.606734,
+    "precision": 0.435476,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.052903,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_083"
+    ],
+    "cluster": 66,
+    "ms": 19.29,
+    "iou": 0.344174,
+    "dice": 0.512097,
+    "precision": 0.344174,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.207981,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_084"
+    ],
+    "cluster": 67,
+    "ms": 13.33,
+    "iou": 0.22352,
+    "dice": 0.365372,
+    "precision": 0.22352,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.263969,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_085"
+    ],
+    "cluster": 68,
+    "ms": 14.33,
+    "iou": 0.608229,
+    "dice": 0.756396,
+    "precision": 0.608229,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.048579,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_086"
+    ],
+    "cluster": 69,
+    "ms": 13.42,
+    "iou": 0.446082,
+    "dice": 0.616953,
+    "precision": 0.446082,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.165415,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_087"
+    ],
+    "cluster": 70,
+    "ms": 7.14,
+    "iou": 0.335687,
+    "dice": 0.502643,
+    "precision": 0.335687,
+    "recall": 1.0,
+    "boundary_f1": 0.120958,
+    "mae": 0.034679,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_088"
+    ],
+    "cluster": 71,
+    "ms": 7.91,
+    "iou": 0.207638,
+    "dice": 0.343875,
+    "precision": 0.207638,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.126955,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_089"
+    ],
+    "cluster": 72,
+    "ms": 9.43,
+    "iou": 0.623013,
+    "dice": 0.767724,
+    "precision": 0.623013,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.056262,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_090"
+    ],
+    "cluster": 73,
+    "ms": 9.39,
+    "iou": 0.44418,
+    "dice": 0.615131,
+    "precision": 0.44418,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.068919,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_091"
+    ],
+    "cluster": 74,
+    "ms": 7.23,
+    "iou": 0.70333,
+    "dice": 0.825829,
+    "precision": 0.70333,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.023749,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_092"
+    ],
+    "cluster": 75,
+    "ms": 9.08,
+    "iou": 0.664451,
+    "dice": 0.798403,
+    "precision": 0.664451,
+    "recall": 1.0,
+    "boundary_f1": 0.330692,
+    "mae": 0.020546,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_093"
+    ],
+    "cluster": 76,
+    "ms": 7.67,
+    "iou": 0.660577,
+    "dice": 0.7956,
+    "precision": 0.660577,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.03249,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_094"
+    ],
+    "cluster": 77,
+    "ms": 6.94,
+    "iou": 0.351927,
+    "dice": 0.52063,
+    "precision": 0.351927,
+    "recall": 1.0,
+    "boundary_f1": 0.018037,
+    "mae": 0.039287,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_095"
+    ],
+    "cluster": 78,
+    "ms": 6.66,
+    "iou": 0.590459,
+    "dice": 0.742501,
+    "precision": 0.590459,
+    "recall": 1.0,
+    "boundary_f1": 0.047386,
+    "mae": 0.026699,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_096"
+    ],
+    "cluster": 79,
+    "ms": 6.24,
+    "iou": 0.365121,
+    "dice": 0.534928,
+    "precision": 0.365121,
+    "recall": 1.0,
+    "boundary_f1": 0.017735,
+    "mae": 0.038803,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_097"
+    ],
+    "cluster": 79,
+    "ms": 14.37,
+    "iou": 0.328402,
+    "dice": 0.494432,
+    "precision": 0.328402,
+    "recall": 1.0,
+    "boundary_f1": 0.010482,
+    "mae": 0.049241,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_098"
+    ],
+    "cluster": 80,
+    "ms": 13.55,
+    "iou": 0.595077,
+    "dice": 0.746142,
+    "precision": 0.595077,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.112963,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_099"
+    ],
+    "cluster": 81,
+    "ms": 6.39,
+    "iou": 0.443285,
+    "dice": 0.614272,
+    "precision": 0.443285,
+    "recall": 1.0,
+    "boundary_f1": 0.051583,
+    "mae": 0.036055,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_100"
+    ],
+    "cluster": 82,
+    "ms": 15.76,
+    "iou": 0.065994,
+    "dice": 0.123817,
+    "precision": 0.065994,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.280655,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_101"
+    ],
+    "cluster": 83,
+    "ms": 8.69,
+    "iou": 0.540686,
+    "dice": 0.701877,
+    "precision": 0.540686,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.06363,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_102"
+    ],
+    "cluster": 84,
+    "ms": 11.25,
+    "iou": 0.591602,
+    "dice": 0.743404,
+    "precision": 0.591602,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.172745,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_103"
+    ],
+    "cluster": 85,
+    "ms": 11.92,
+    "iou": 0.570521,
+    "dice": 0.726537,
+    "precision": 0.570521,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.202437,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_104"
+    ],
+    "cluster": 86,
+    "ms": 15.23,
+    "iou": 0.598853,
+    "dice": 0.749103,
+    "precision": 0.598853,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.353524,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_105"
+    ],
+    "cluster": 87,
+    "ms": 12.12,
+    "iou": 0.438401,
+    "dice": 0.609567,
+    "precision": 0.438401,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.182168,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_106"
+    ],
+    "cluster": 88,
+    "ms": 12.65,
+    "iou": 0.369704,
+    "dice": 0.539831,
+    "precision": 0.369704,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.33351,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_107"
+    ],
+    "cluster": 89,
+    "ms": 19.08,
+    "iou": 0.093879,
+    "dice": 0.171645,
+    "precision": 0.093879,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.679146,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_108"
+    ],
+    "cluster": 90,
+    "ms": 14.99,
+    "iou": 0.472449,
+    "dice": 0.641718,
+    "precision": 0.472449,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.206972,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_109"
+    ],
+    "cluster": 91,
+    "ms": 8.22,
+    "iou": 0.417797,
+    "dice": 0.589361,
+    "precision": 0.417797,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.113411,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_110"
+    ],
+    "cluster": 92,
+    "ms": 11.81,
+    "iou": 0.20668,
+    "dice": 0.342559,
+    "precision": 0.20668,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.212887,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_111"
+    ],
+    "cluster": 93,
+    "ms": 3.06,
+    "iou": 0.597488,
+    "dice": 0.748035,
+    "precision": 0.597488,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.165235,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_112"
+    ],
+    "cluster": 94,
+    "ms": 1.97,
+    "iou": 0.642384,
+    "dice": 0.782258,
+    "precision": 0.642384,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.059187,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_113"
+    ],
+    "cluster": 95,
+    "ms": 1.59,
+    "iou": 0.505483,
+    "dice": 0.671522,
+    "precision": 0.505483,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.105574,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_114"
+    ],
+    "cluster": 96,
+    "ms": 1.0,
+    "iou": 0.609335,
+    "dice": 0.757251,
+    "precision": 0.609335,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.122873,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_115"
+    ],
+    "cluster": 97,
+    "ms": 3.58,
+    "iou": 0.671229,
+    "dice": 0.803276,
+    "precision": 0.671229,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.199616,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_116"
+    ],
+    "cluster": 98,
+    "ms": 1.05,
+    "iou": 0.481679,
+    "dice": 0.65018,
+    "precision": 0.481679,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.203819,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_117"
+    ],
+    "cluster": 99,
+    "ms": 1.08,
+    "iou": 0.704136,
+    "dice": 0.826385,
+    "precision": 0.704136,
+    "recall": 1.0,
+    "boundary_f1": 0.19024,
+    "mae": 0.049419,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_118"
+    ],
+    "cluster": 100,
+    "ms": 1.57,
+    "iou": 0.361261,
+    "dice": 0.530774,
+    "precision": 0.361261,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.257268,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_119"
+    ],
+    "cluster": 101,
+    "ms": 2.02,
+    "iou": 0.68211,
+    "dice": 0.811017,
+    "precision": 0.68211,
+    "recall": 1.0,
+    "boundary_f1": 0.0,
+    "mae": 0.080976,
+    "uncertain_fraction": 0.0
+   }
+  ],
+  "center_rectangle": [
+   {
+    "stems": [
+     "fg_000"
+    ],
+    "cluster": 0,
+    "ms": 3.18,
+    "iou": 0.373158,
+    "dice": 0.543504,
+    "precision": 0.448615,
+    "recall": 0.689302,
+    "boundary_f1": 0.217497,
+    "mae": 0.037831,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_001"
+    ],
+    "cluster": 1,
+    "ms": 1.95,
+    "iou": 0.480008,
+    "dice": 0.648656,
+    "precision": 0.566803,
+    "recall": 0.758141,
+    "boundary_f1": 0.322255,
+    "mae": 0.018748,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_002"
+    ],
+    "cluster": 2,
+    "ms": 26.49,
+    "iou": 0.110182,
+    "dice": 0.198493,
+    "precision": 0.128934,
+    "recall": 0.431031,
+    "boundary_f1": 0.122921,
+    "mae": 0.405998,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_003"
+    ],
+    "cluster": 3,
+    "ms": 6.31,
+    "iou": 0.452956,
+    "dice": 0.623496,
+    "precision": 0.522126,
+    "recall": 0.77371,
+    "boundary_f1": 0.062996,
+    "mae": 0.154643,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_004"
+    ],
+    "cluster": 4,
+    "ms": 3.61,
+    "iou": 0.646636,
+    "dice": 0.785402,
+    "precision": 0.756748,
+    "recall": 0.816311,
+    "boundary_f1": 0.222607,
+    "mae": 0.037247,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_005"
+    ],
+    "cluster": 5,
+    "ms": 2.19,
+    "iou": 0.653666,
+    "dice": 0.790566,
+    "precision": 0.764781,
+    "recall": 0.81815,
+    "boundary_f1": 0.287441,
+    "mae": 0.019893,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_006"
+    ],
+    "cluster": 6,
+    "ms": 3.8,
+    "iou": 0.642322,
+    "dice": 0.782212,
+    "precision": 0.779075,
+    "recall": 0.785374,
+    "boundary_f1": 0.166148,
+    "mae": 0.049095,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_007"
+    ],
+    "cluster": 7,
+    "ms": 2.63,
+    "iou": 0.688172,
+    "dice": 0.815287,
+    "precision": 0.970617,
+    "recall": 0.702814,
+    "boundary_f1": 0.257309,
+    "mae": 0.010089,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_008"
+    ],
+    "cluster": 8,
+    "ms": 3.9,
+    "iou": 0.73289,
+    "dice": 0.845858,
+    "precision": 0.988652,
+    "recall": 0.739107,
+    "boundary_f1": 0.283001,
+    "mae": 0.014724,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_009"
+    ],
+    "cluster": 9,
+    "ms": 4.77,
+    "iou": 0.805072,
+    "dice": 0.892011,
+    "precision": 0.963158,
+    "recall": 0.830651,
+    "boundary_f1": 0.420245,
+    "mae": 0.016448,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_010"
+    ],
+    "cluster": 10,
+    "ms": 9.42,
+    "iou": 0.654853,
+    "dice": 0.791434,
+    "precision": 0.963766,
+    "recall": 0.671383,
+    "boundary_f1": 0.07275,
+    "mae": 0.113855,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_011"
+    ],
+    "cluster": 11,
+    "ms": 2.95,
+    "iou": 0.580626,
+    "dice": 0.734679,
+    "precision": 0.976795,
+    "recall": 0.588747,
+    "boundary_f1": 0.059846,
+    "mae": 0.083224,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_012"
+    ],
+    "cluster": 12,
+    "ms": 3.29,
+    "iou": 0.611127,
+    "dice": 0.758633,
+    "precision": 0.958461,
+    "recall": 0.627754,
+    "boundary_f1": 0.051182,
+    "mae": 0.085547,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_013"
+    ],
+    "cluster": 13,
+    "ms": 6.56,
+    "iou": 0.721972,
+    "dice": 0.838541,
+    "precision": 0.886035,
+    "recall": 0.79588,
+    "boundary_f1": 0.187574,
+    "mae": 0.046003,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_014"
+    ],
+    "cluster": 14,
+    "ms": 6.06,
+    "iou": 0.586079,
+    "dice": 0.739029,
+    "precision": 0.665954,
+    "recall": 0.830117,
+    "boundary_f1": 0.179411,
+    "mae": 0.033363,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_015"
+    ],
+    "cluster": 14,
+    "ms": 1.21,
+    "iou": 0.46937,
+    "dice": 0.638872,
+    "precision": 0.512981,
+    "recall": 0.846649,
+    "boundary_f1": 0.459798,
+    "mae": 0.010461,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_016"
+    ],
+    "cluster": 15,
+    "ms": 2.18,
+    "iou": 0.559926,
+    "dice": 0.717888,
+    "precision": 0.602873,
+    "recall": 0.887133,
+    "boundary_f1": 0.369473,
+    "mae": 0.016178,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_017"
+    ],
+    "cluster": 15,
+    "ms": 7.13,
+    "iou": 0.611229,
+    "dice": 0.758712,
+    "precision": 0.793047,
+    "recall": 0.727226,
+    "boundary_f1": 0.126125,
+    "mae": 0.05172,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_018"
+    ],
+    "cluster": 16,
+    "ms": 1.81,
+    "iou": 0.731232,
+    "dice": 0.844753,
+    "precision": 0.920152,
+    "recall": 0.780775,
+    "boundary_f1": 0.812194,
+    "mae": 0.002135,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_019"
+    ],
+    "cluster": 17,
+    "ms": 3.43,
+    "iou": 0.625002,
+    "dice": 0.769232,
+    "precision": 0.727481,
+    "recall": 0.816069,
+    "boundary_f1": 0.472893,
+    "mae": 0.007648,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_020"
+    ],
+    "cluster": 18,
+    "ms": 6.25,
+    "iou": 0.494797,
+    "dice": 0.662026,
+    "precision": 0.643095,
+    "recall": 0.682104,
+    "boundary_f1": 0.079694,
+    "mae": 0.064691,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_021"
+    ],
+    "cluster": 19,
+    "ms": 1.62,
+    "iou": 0.657592,
+    "dice": 0.793431,
+    "precision": 0.926097,
+    "recall": 0.694011,
+    "boundary_f1": 0.473584,
+    "mae": 0.010092,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_022"
+    ],
+    "cluster": 20,
+    "ms": 3.57,
+    "iou": 0.470446,
+    "dice": 0.639868,
+    "precision": 0.577365,
+    "recall": 0.717548,
+    "boundary_f1": 0.143814,
+    "mae": 0.083597,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_023"
+    ],
+    "cluster": 21,
+    "ms": 11.88,
+    "iou": 0.658267,
+    "dice": 0.793922,
+    "precision": 0.881773,
+    "recall": 0.72199,
+    "boundary_f1": 0.143703,
+    "mae": 0.190498,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_024"
+    ],
+    "cluster": 22,
+    "ms": 5.23,
+    "iou": 0.647076,
+    "dice": 0.785727,
+    "precision": 0.816261,
+    "recall": 0.757394,
+    "boundary_f1": 0.238135,
+    "mae": 0.124375,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_025"
+    ],
+    "cluster": 23,
+    "ms": 4.58,
+    "iou": 0.651615,
+    "dice": 0.789064,
+    "precision": 0.987797,
+    "recall": 0.656903,
+    "boundary_f1": 0.027384,
+    "mae": 0.085021,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_026"
+    ],
+    "cluster": 23,
+    "ms": 3.57,
+    "iou": 0.559243,
+    "dice": 0.717326,
+    "precision": 0.810254,
+    "recall": 0.643521,
+    "boundary_f1": 0.054439,
+    "mae": 0.071653,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_027"
+    ],
+    "cluster": 24,
+    "ms": 0.81,
+    "iou": 0.398053,
+    "dice": 0.569439,
+    "precision": 0.528376,
+    "recall": 0.617421,
+    "boundary_f1": 0.077553,
+    "mae": 0.087176,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_028"
+    ],
+    "cluster": 25,
+    "ms": 2.09,
+    "iou": 0.387327,
+    "dice": 0.558379,
+    "precision": 0.461269,
+    "recall": 0.707283,
+    "boundary_f1": 0.137538,
+    "mae": 0.242295,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_029"
+    ],
+    "cluster": 26,
+    "ms": 1.06,
+    "iou": 0.297493,
+    "dice": 0.458565,
+    "precision": 0.340274,
+    "recall": 0.702929,
+    "boundary_f1": 0.192882,
+    "mae": 0.286861,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_030"
+    ],
+    "cluster": 27,
+    "ms": 2.73,
+    "iou": 0.656125,
+    "dice": 0.792362,
+    "precision": 0.972756,
+    "recall": 0.668408,
+    "boundary_f1": 0.055962,
+    "mae": 0.055034,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_031"
+    ],
+    "cluster": 28,
+    "ms": 3.53,
+    "iou": 0.669496,
+    "dice": 0.802034,
+    "precision": 0.868649,
+    "recall": 0.744908,
+    "boundary_f1": 0.047572,
+    "mae": 0.186775,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_032"
+    ],
+    "cluster": 29,
+    "ms": 4.39,
+    "iou": 0.628909,
+    "dice": 0.772185,
+    "precision": 1.0,
+    "recall": 0.628909,
+    "boundary_f1": 0.050386,
+    "mae": 0.066948,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_033"
+    ],
+    "cluster": 29,
+    "ms": 4.81,
+    "iou": 0.63954,
+    "dice": 0.780146,
+    "precision": 0.860642,
+    "recall": 0.713419,
+    "boundary_f1": 0.166951,
+    "mae": 0.058659,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_034"
+    ],
+    "cluster": 30,
+    "ms": 1.95,
+    "iou": 0.454896,
+    "dice": 0.625331,
+    "precision": 0.509347,
+    "recall": 0.809711,
+    "boundary_f1": 0.116834,
+    "mae": 0.159053,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_035"
+    ],
+    "cluster": 30,
+    "ms": 0.83,
+    "iou": 0.625911,
+    "dice": 0.76992,
+    "precision": 0.75398,
+    "recall": 0.78655,
+    "boundary_f1": 0.251077,
+    "mae": 0.028573,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_036"
+    ],
+    "cluster": 31,
+    "ms": 1.76,
+    "iou": 0.452882,
+    "dice": 0.623425,
+    "precision": 0.510117,
+    "recall": 0.801445,
+    "boundary_f1": 0.106551,
+    "mae": 0.29401,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_037"
+    ],
+    "cluster": 32,
+    "ms": 0.18,
+    "iou": 0.72588,
+    "dice": 0.841171,
+    "precision": 0.99794,
+    "recall": 0.726969,
+    "boundary_f1": 0.073087,
+    "mae": 0.077919,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_038"
+    ],
+    "cluster": 33,
+    "ms": 0.75,
+    "iou": 0.667513,
+    "dice": 0.800609,
+    "precision": 0.81274,
+    "recall": 0.788835,
+    "boundary_f1": 0.240034,
+    "mae": 0.067753,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_039"
+    ],
+    "cluster": 34,
+    "ms": 3.4,
+    "iou": 0.668365,
+    "dice": 0.801222,
+    "precision": 0.903246,
+    "recall": 0.719906,
+    "boundary_f1": 0.202711,
+    "mae": 0.112615,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_040"
+    ],
+    "cluster": 35,
+    "ms": 7.24,
+    "iou": 0.53022,
+    "dice": 0.692998,
+    "precision": 0.610449,
+    "recall": 0.801365,
+    "boundary_f1": 0.085721,
+    "mae": 0.144187,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_041"
+    ],
+    "cluster": 36,
+    "ms": 2.42,
+    "iou": 0.379519,
+    "dice": 0.55022,
+    "precision": 0.447306,
+    "recall": 0.71464,
+    "boundary_f1": 0.213457,
+    "mae": 0.11415,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_042"
+    ],
+    "cluster": 36,
+    "ms": 1.44,
+    "iou": 0.351287,
+    "dice": 0.519929,
+    "precision": 0.437584,
+    "recall": 0.640451,
+    "boundary_f1": 0.120422,
+    "mae": 0.196362,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_043"
+    ],
+    "cluster": 37,
+    "ms": 5.52,
+    "iou": 0.38173,
+    "dice": 0.55254,
+    "precision": 0.493375,
+    "recall": 0.627827,
+    "boundary_f1": 0.184446,
+    "mae": 0.043255,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_044"
+    ],
+    "cluster": 37,
+    "ms": 5.16,
+    "iou": 0.659299,
+    "dice": 0.794672,
+    "precision": 0.991182,
+    "recall": 0.663189,
+    "boundary_f1": 0.243053,
+    "mae": 0.009487,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_045"
+    ],
+    "cluster": 38,
+    "ms": 4.67,
+    "iou": 0.178049,
+    "dice": 0.302278,
+    "precision": 0.198129,
+    "recall": 0.637265,
+    "boundary_f1": 0.192702,
+    "mae": 0.024818,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_046"
+    ],
+    "cluster": 38,
+    "ms": 9.28,
+    "iou": 0.751906,
+    "dice": 0.858386,
+    "precision": 0.999901,
+    "recall": 0.751961,
+    "boundary_f1": 0.126472,
+    "mae": 0.046415,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_047"
+    ],
+    "cluster": 39,
+    "ms": 11.26,
+    "iou": 0.711521,
+    "dice": 0.831449,
+    "precision": 0.889275,
+    "recall": 0.780684,
+    "boundary_f1": 0.105133,
+    "mae": 0.119578,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_048"
+    ],
+    "cluster": 39,
+    "ms": 6.52,
+    "iou": 0.340906,
+    "dice": 0.508471,
+    "precision": 0.374964,
+    "recall": 0.789618,
+    "boundary_f1": 0.555597,
+    "mae": 0.006431,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_049"
+    ],
+    "cluster": 40,
+    "ms": 3.79,
+    "iou": 0.188076,
+    "dice": 0.316606,
+    "precision": 0.20614,
+    "recall": 0.682163,
+    "boundary_f1": 0.346328,
+    "mae": 0.018446,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_050"
+    ],
+    "cluster": 40,
+    "ms": 9.69,
+    "iou": 0.64146,
+    "dice": 0.781573,
+    "precision": 0.956874,
+    "recall": 0.660557,
+    "boundary_f1": 0.017718,
+    "mae": 0.096984,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_051"
+    ],
+    "cluster": 41,
+    "ms": 2.89,
+    "iou": 0.153828,
+    "dice": 0.266639,
+    "precision": 0.160876,
+    "recall": 0.778317,
+    "boundary_f1": 0.191828,
+    "mae": 0.031381,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_052"
+    ],
+    "cluster": 41,
+    "ms": 3.04,
+    "iou": 0.733557,
+    "dice": 0.846303,
+    "precision": 0.927134,
+    "recall": 0.778435,
+    "boundary_f1": 0.326207,
+    "mae": 0.046232,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_053"
+    ],
+    "cluster": 42,
+    "ms": 6.07,
+    "iou": 0.359792,
+    "dice": 0.529187,
+    "precision": 0.404473,
+    "recall": 0.765094,
+    "boundary_f1": 0.692963,
+    "mae": 0.003229,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_054"
+    ],
+    "cluster": 42,
+    "ms": 15.38,
+    "iou": 0.712788,
+    "dice": 0.832313,
+    "precision": 0.998554,
+    "recall": 0.713524,
+    "boundary_f1": 0.105218,
+    "mae": 0.036227,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_055"
+    ],
+    "cluster": 43,
+    "ms": 5.26,
+    "iou": 0.084652,
+    "dice": 0.156091,
+    "precision": 0.087752,
+    "recall": 0.705591,
+    "boundary_f1": 0.119009,
+    "mae": 0.091536,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_056"
+    ],
+    "cluster": 43,
+    "ms": 9.49,
+    "iou": 0.719462,
+    "dice": 0.836845,
+    "precision": 0.965962,
+    "recall": 0.738176,
+    "boundary_f1": 0.061911,
+    "mae": 0.104346,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_057"
+    ],
+    "cluster": 44,
+    "ms": 5.5,
+    "iou": 0.659328,
+    "dice": 0.794693,
+    "precision": 0.966479,
+    "recall": 0.674758,
+    "boundary_f1": 0.068125,
+    "mae": 0.070336,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_058"
+    ],
+    "cluster": 45,
+    "ms": 12.04,
+    "iou": 0.599409,
+    "dice": 0.749538,
+    "precision": 1.0,
+    "recall": 0.599409,
+    "boundary_f1": 0.0,
+    "mae": 0.285847,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_059"
+    ],
+    "cluster": 46,
+    "ms": 17.02,
+    "iou": 0.622861,
+    "dice": 0.767609,
+    "precision": 1.0,
+    "recall": 0.622861,
+    "boundary_f1": 0.0,
+    "mae": 0.15966,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_060"
+    ],
+    "cluster": 47,
+    "ms": 27.96,
+    "iou": 0.640409,
+    "dice": 0.780792,
+    "precision": 0.832096,
+    "recall": 0.735446,
+    "boundary_f1": 0.050267,
+    "mae": 0.196838,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_061"
+    ],
+    "cluster": 48,
+    "ms": 8.8,
+    "iou": 0.615691,
+    "dice": 0.76214,
+    "precision": 0.995978,
+    "recall": 0.617226,
+    "boundary_f1": 0.037891,
+    "mae": 0.209175,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_062"
+    ],
+    "cluster": 48,
+    "ms": 5.71,
+    "iou": 0.412609,
+    "dice": 0.58418,
+    "precision": 0.481066,
+    "recall": 0.74356,
+    "boundary_f1": 0.38794,
+    "mae": 0.013004,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_063"
+    ],
+    "cluster": 48,
+    "ms": 1.75,
+    "iou": 0.386689,
+    "dice": 0.557716,
+    "precision": 0.456588,
+    "recall": 0.716385,
+    "boundary_f1": 0.390842,
+    "mae": 0.014317,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_064"
+    ],
+    "cluster": 49,
+    "ms": 31.98,
+    "iou": 0.603415,
+    "dice": 0.752662,
+    "precision": 1.0,
+    "recall": 0.603415,
+    "boundary_f1": 0.0,
+    "mae": 0.161547,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_065"
+    ],
+    "cluster": 49,
+    "ms": 12.95,
+    "iou": 0.567074,
+    "dice": 0.723736,
+    "precision": 0.627886,
+    "recall": 0.854123,
+    "boundary_f1": 0.188878,
+    "mae": 0.072398,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_066"
+    ],
+    "cluster": 50,
+    "ms": 20.01,
+    "iou": 0.651582,
+    "dice": 0.789039,
+    "precision": 0.816679,
+    "recall": 0.763209,
+    "boundary_f1": 0.113805,
+    "mae": 0.096293,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_067"
+    ],
+    "cluster": 51,
+    "ms": 5.7,
+    "iou": 0.695504,
+    "dice": 0.82041,
+    "precision": 0.906339,
+    "recall": 0.749364,
+    "boundary_f1": 0.167242,
+    "mae": 0.083698,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_068"
+    ],
+    "cluster": 52,
+    "ms": 4.4,
+    "iou": 0.632386,
+    "dice": 0.7748,
+    "precision": 0.710333,
+    "recall": 0.852137,
+    "boundary_f1": 0.143379,
+    "mae": 0.090701,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_069"
+    ],
+    "cluster": 52,
+    "ms": 1.42,
+    "iou": 0.604513,
+    "dice": 0.753516,
+    "precision": 0.758937,
+    "recall": 0.748171,
+    "boundary_f1": 0.136416,
+    "mae": 0.064181,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_070"
+    ],
+    "cluster": 53,
+    "ms": 6.45,
+    "iou": 0.733314,
+    "dice": 0.846141,
+    "precision": 0.984879,
+    "recall": 0.741664,
+    "boundary_f1": 0.546753,
+    "mae": 0.011148,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_071"
+    ],
+    "cluster": 54,
+    "ms": 26.85,
+    "iou": 0.42,
+    "dice": 0.591549,
+    "precision": 0.467252,
+    "recall": 0.805945,
+    "boundary_f1": 0.106626,
+    "mae": 0.131901,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_072"
+    ],
+    "cluster": 55,
+    "ms": 18.16,
+    "iou": 0.248427,
+    "dice": 0.397984,
+    "precision": 0.26749,
+    "recall": 0.777078,
+    "boundary_f1": 0.147611,
+    "mae": 0.15395,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_073"
+    ],
+    "cluster": 56,
+    "ms": 20.1,
+    "iou": 0.142285,
+    "dice": 0.249124,
+    "precision": 0.176523,
+    "recall": 0.42316,
+    "boundary_f1": 0.178736,
+    "mae": 0.119185,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_074"
+    ],
+    "cluster": 57,
+    "ms": 5.81,
+    "iou": 0.458913,
+    "dice": 0.629116,
+    "precision": 0.568185,
+    "recall": 0.704686,
+    "boundary_f1": 0.34524,
+    "mae": 0.010986,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_075"
+    ],
+    "cluster": 58,
+    "ms": 12.59,
+    "iou": 0.484208,
+    "dice": 0.65248,
+    "precision": 0.526071,
+    "recall": 0.858854,
+    "boundary_f1": 0.306758,
+    "mae": 0.027313,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_076"
+    ],
+    "cluster": 59,
+    "ms": 22.79,
+    "iou": 0.485148,
+    "dice": 0.653333,
+    "precision": 0.567081,
+    "recall": 0.770527,
+    "boundary_f1": 0.196982,
+    "mae": 0.098268,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_077"
+    ],
+    "cluster": 60,
+    "ms": 18.75,
+    "iou": 0.12532,
+    "dice": 0.222728,
+    "precision": 0.142712,
+    "recall": 0.506988,
+    "boundary_f1": 0.056464,
+    "mae": 0.196981,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_078"
+    ],
+    "cluster": 61,
+    "ms": 8.03,
+    "iou": 0.546708,
+    "dice": 0.706931,
+    "precision": 0.698152,
+    "recall": 0.715934,
+    "boundary_f1": 0.069802,
+    "mae": 0.087357,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_079"
+    ],
+    "cluster": 62,
+    "ms": 7.64,
+    "iou": 0.634687,
+    "dice": 0.776524,
+    "precision": 0.704413,
+    "recall": 0.865082,
+    "boundary_f1": 0.131248,
+    "mae": 0.073122,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_080"
+    ],
+    "cluster": 63,
+    "ms": 4.12,
+    "iou": 0.646516,
+    "dice": 0.785314,
+    "precision": 0.885829,
+    "recall": 0.705285,
+    "boundary_f1": 0.260469,
+    "mae": 0.021388,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_081"
+    ],
+    "cluster": 64,
+    "ms": 4.71,
+    "iou": 0.733892,
+    "dice": 0.846526,
+    "precision": 0.969914,
+    "recall": 0.750989,
+    "boundary_f1": 0.239316,
+    "mae": 0.0173,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_082"
+    ],
+    "cluster": 65,
+    "ms": 3.93,
+    "iou": 0.680344,
+    "dice": 0.809768,
+    "precision": 0.765004,
+    "recall": 0.860096,
+    "boundary_f1": 0.436676,
+    "mae": 0.016492,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_083"
+    ],
+    "cluster": 66,
+    "ms": 14.54,
+    "iou": 0.308567,
+    "dice": 0.47161,
+    "precision": 0.401402,
+    "recall": 0.571585,
+    "boundary_f1": 0.338814,
+    "mae": 0.139796,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_084"
+    ],
+    "cluster": 67,
+    "ms": 18.53,
+    "iou": 0.252032,
+    "dice": 0.402597,
+    "precision": 0.293164,
+    "recall": 0.642391,
+    "boundary_f1": 0.136921,
+    "mae": 0.144866,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_085"
+    ],
+    "cluster": 68,
+    "ms": 12.62,
+    "iou": 0.657243,
+    "dice": 0.793176,
+    "precision": 0.889107,
+    "recall": 0.715931,
+    "boundary_f1": 0.177897,
+    "mae": 0.028159,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_086"
+    ],
+    "cluster": 69,
+    "ms": 15.43,
+    "iou": 0.680645,
+    "dice": 0.809981,
+    "precision": 0.77371,
+    "recall": 0.849819,
+    "boundary_f1": 0.175768,
+    "mae": 0.053116,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_087"
+    ],
+    "cluster": 70,
+    "ms": 7.46,
+    "iou": 0.374955,
+    "dice": 0.545407,
+    "precision": 0.459714,
+    "recall": 0.670365,
+    "boundary_f1": 0.410266,
+    "mae": 0.019583,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_088"
+    ],
+    "cluster": 71,
+    "ms": 11.03,
+    "iou": 0.22842,
+    "dice": 0.371893,
+    "precision": 0.264712,
+    "recall": 0.624922,
+    "boundary_f1": 0.184982,
+    "mae": 0.070227,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_089"
+    ],
+    "cluster": 72,
+    "ms": 10.54,
+    "iou": 0.735451,
+    "dice": 0.847562,
+    "precision": 0.962642,
+    "recall": 0.757058,
+    "boundary_f1": 0.200787,
+    "mae": 0.02532,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_090"
+    ],
+    "cluster": 73,
+    "ms": 13.17,
+    "iou": 0.545952,
+    "dice": 0.706299,
+    "precision": 0.673436,
+    "recall": 0.742534,
+    "boundary_f1": 0.205384,
+    "mae": 0.034012,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_091"
+    ],
+    "cluster": 74,
+    "ms": 7.72,
+    "iou": 0.674796,
+    "dice": 0.805825,
+    "precision": 0.981087,
+    "recall": 0.68369,
+    "boundary_f1": 0.170799,
+    "mae": 0.018552,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_092"
+    ],
+    "cluster": 75,
+    "ms": 7.86,
+    "iou": 0.722787,
+    "dice": 0.83909,
+    "precision": 0.987879,
+    "recall": 0.729254,
+    "boundary_f1": 0.454388,
+    "mae": 0.011379,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_093"
+    ],
+    "cluster": 76,
+    "ms": 7.86,
+    "iou": 0.714705,
+    "dice": 0.833619,
+    "precision": 0.978767,
+    "recall": 0.725961,
+    "boundary_f1": 0.205296,
+    "mae": 0.018323,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_094"
+    ],
+    "cluster": 77,
+    "ms": 7.48,
+    "iou": 0.553128,
+    "dice": 0.712276,
+    "precision": 0.612125,
+    "recall": 0.851609,
+    "boundary_f1": 0.383186,
+    "mae": 0.014678,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_095"
+    ],
+    "cluster": 78,
+    "ms": 7.32,
+    "iou": 0.793791,
+    "dice": 0.885043,
+    "precision": 0.9754,
+    "recall": 0.810007,
+    "boundary_f1": 0.507272,
+    "mae": 0.0081,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_096"
+    ],
+    "cluster": 79,
+    "ms": 8.8,
+    "iou": 0.501994,
+    "dice": 0.668437,
+    "precision": 0.583259,
+    "recall": 0.782747,
+    "boundary_f1": 0.399791,
+    "mae": 0.017329,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_097"
+    ],
+    "cluster": 79,
+    "ms": 20.81,
+    "iou": 0.493015,
+    "dice": 0.660428,
+    "precision": 0.551427,
+    "recall": 0.82314,
+    "boundary_f1": 0.283088,
+    "mae": 0.020381,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_098"
+    ],
+    "cluster": 80,
+    "ms": 21.39,
+    "iou": 0.685113,
+    "dice": 0.813136,
+    "precision": 0.90059,
+    "recall": 0.741164,
+    "boundary_f1": 0.12609,
+    "mae": 0.056551,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_099"
+    ],
+    "cluster": 81,
+    "ms": 10.78,
+    "iou": 0.686841,
+    "dice": 0.814352,
+    "precision": 0.775221,
+    "recall": 0.857644,
+    "boundary_f1": 0.440817,
+    "mae": 0.011226,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_100"
+    ],
+    "cluster": 82,
+    "ms": 16.03,
+    "iou": 0.100049,
+    "dice": 0.181899,
+    "precision": 0.103201,
+    "recall": 0.766124,
+    "boundary_f1": 0.100597,
+    "mae": 0.136658,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_101"
+    ],
+    "cluster": 83,
+    "ms": 10.82,
+    "iou": 0.767427,
+    "dice": 0.868412,
+    "precision": 0.913071,
+    "recall": 0.827918,
+    "boundary_f1": 0.32939,
+    "mae": 0.018793,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_102"
+    ],
+    "cluster": 84,
+    "ms": 18.0,
+    "iou": 0.721396,
+    "dice": 0.838152,
+    "precision": 0.925063,
+    "recall": 0.76617,
+    "boundary_f1": 0.142966,
+    "mae": 0.074044,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_103"
+    ],
+    "cluster": 85,
+    "ms": 26.06,
+    "iou": 0.759475,
+    "dice": 0.863297,
+    "precision": 0.934281,
+    "recall": 0.802338,
+    "boundary_f1": 0.201122,
+    "mae": 0.068332,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_104"
+    ],
+    "cluster": 86,
+    "ms": 14.89,
+    "iou": 0.61632,
+    "dice": 0.762621,
+    "precision": 0.84741,
+    "recall": 0.693257,
+    "boundary_f1": 0.032792,
+    "mae": 0.227768,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_105"
+    ],
+    "cluster": 87,
+    "ms": 22.81,
+    "iou": 0.578857,
+    "dice": 0.733261,
+    "precision": 0.694489,
+    "recall": 0.776617,
+    "boundary_f1": 0.112516,
+    "mae": 0.08035,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_106"
+    ],
+    "cluster": 88,
+    "ms": 19.41,
+    "iou": 0.32603,
+    "dice": 0.491738,
+    "precision": 0.431343,
+    "recall": 0.5718,
+    "boundary_f1": 0.097079,
+    "mae": 0.231232,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_107"
+    ],
+    "cluster": 89,
+    "ms": 23.3,
+    "iou": 0.029985,
+    "dice": 0.058223,
+    "precision": 0.03469,
+    "recall": 0.18104,
+    "boundary_f1": 0.162549,
+    "mae": 0.412098,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_108"
+    ],
+    "cluster": 90,
+    "ms": 16.98,
+    "iou": 0.572858,
+    "dice": 0.72843,
+    "precision": 0.71544,
+    "recall": 0.7419,
+    "boundary_f1": 0.13291,
+    "mae": 0.102535,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_109"
+    ],
+    "cluster": 91,
+    "ms": 8.4,
+    "iou": 0.541165,
+    "dice": 0.70228,
+    "precision": 0.650794,
+    "recall": 0.762613,
+    "boundary_f1": 0.181768,
+    "mae": 0.052623,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_110"
+    ],
+    "cluster": 92,
+    "ms": 14.99,
+    "iou": 0.275073,
+    "dice": 0.431462,
+    "precision": 0.306766,
+    "recall": 0.726959,
+    "boundary_f1": 0.162867,
+    "mae": 0.106257,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_111"
+    ],
+    "cluster": 93,
+    "ms": 2.54,
+    "iou": 0.655127,
+    "dice": 0.791633,
+    "precision": 0.878657,
+    "recall": 0.720294,
+    "boundary_f1": 0.054734,
+    "mae": 0.093003,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_112"
+    ],
+    "cluster": 94,
+    "ms": 1.63,
+    "iou": 0.639703,
+    "dice": 0.780267,
+    "precision": 0.903372,
+    "recall": 0.68669,
+    "boundary_f1": 0.179715,
+    "mae": 0.041119,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_113"
+    ],
+    "cluster": 95,
+    "ms": 1.09,
+    "iou": 0.678334,
+    "dice": 0.808342,
+    "precision": 0.822254,
+    "recall": 0.794893,
+    "boundary_f1": 0.17597,
+    "mae": 0.040677,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_114"
+    ],
+    "cluster": 96,
+    "ms": 1.68,
+    "iou": 0.652263,
+    "dice": 0.789539,
+    "precision": 0.885066,
+    "recall": 0.712624,
+    "boundary_f1": 0.08778,
+    "mae": 0.072811,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_115"
+    ],
+    "cluster": 97,
+    "ms": 1.84,
+    "iou": 0.576701,
+    "dice": 0.731529,
+    "precision": 0.866252,
+    "recall": 0.633071,
+    "boundary_f1": 0.045632,
+    "mae": 0.189375,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_116"
+    ],
+    "cluster": 98,
+    "ms": 0.8,
+    "iou": 0.596026,
+    "dice": 0.746887,
+    "precision": 0.741424,
+    "recall": 0.752432,
+    "boundary_f1": 0.121803,
+    "mae": 0.096596,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_117"
+    ],
+    "cluster": 99,
+    "ms": 1.34,
+    "iou": 0.660651,
+    "dice": 0.795653,
+    "precision": 0.969303,
+    "recall": 0.674769,
+    "boundary_f1": 0.065032,
+    "mae": 0.040765,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_118"
+    ],
+    "cluster": 100,
+    "ms": 1.7,
+    "iou": 0.552914,
+    "dice": 0.712099,
+    "precision": 0.61828,
+    "recall": 0.839484,
+    "boundary_f1": 0.115756,
+    "mae": 0.098771,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_119"
+    ],
+    "cluster": 101,
+    "ms": 3.26,
+    "iou": 0.680468,
+    "dice": 0.809856,
+    "precision": 0.967708,
+    "recall": 0.696279,
+    "boundary_f1": 0.30276,
+    "mae": 0.05681,
+    "uncertain_fraction": 0.0
+   }
+  ],
+  "grabcut": [
+   {
+    "stems": [
+     "fg_000"
+    ],
+    "cluster": 0,
+    "ms": 2905.54,
+    "iou": 0.771037,
+    "dice": 0.870718,
+    "precision": 0.81832,
+    "recall": 0.930285,
+    "boundary_f1": 0.830584,
+    "mae": 0.009021,
+    "uncertain_fraction": 0.000648
+   },
+   {
+    "stems": [
+     "fg_001"
+    ],
+    "cluster": 1,
+    "ms": 779.57,
+    "iou": 0.805647,
+    "dice": 0.892364,
+    "precision": 0.834704,
+    "recall": 0.958581,
+    "boundary_f1": 0.791606,
+    "mae": 0.005293,
+    "uncertain_fraction": 0.000719
+   },
+   {
+    "stems": [
+     "fg_002"
+    ],
+    "cluster": 2,
+    "ms": 1230.57,
+    "iou": 0.245439,
+    "dice": 0.394141,
+    "precision": 0.245918,
+    "recall": 0.992128,
+    "boundary_f1": 0.697018,
+    "mae": 0.3562,
+    "uncertain_fraction": 0.004772
+   },
+   {
+    "stems": [
+     "fg_003"
+    ],
+    "cluster": 3,
+    "ms": 1841.76,
+    "iou": 0.731945,
+    "dice": 0.845229,
+    "precision": 0.796618,
+    "recall": 0.900157,
+    "boundary_f1": 0.472119,
+    "mae": 0.054657,
+    "uncertain_fraction": 0.00287
+   },
+   {
+    "stems": [
+     "fg_004"
+    ],
+    "cluster": 4,
+    "ms": 756.2,
+    "iou": 0.866598,
+    "dice": 0.928532,
+    "precision": 0.873985,
+    "recall": 0.990341,
+    "boundary_f1": 0.77778,
+    "mae": 0.012802,
+    "uncertain_fraction": 0.001311
+   },
+   {
+    "stems": [
+     "fg_005"
+    ],
+    "cluster": 5,
+    "ms": 2026.5,
+    "iou": 0.889878,
+    "dice": 0.941731,
+    "precision": 0.968381,
+    "recall": 0.916508,
+    "boundary_f1": 0.792161,
+    "mae": 0.005232,
+    "uncertain_fraction": 0.000849
+   },
+   {
+    "stems": [
+     "fg_006"
+    ],
+    "cluster": 6,
+    "ms": 339.44,
+    "iou": 0.977823,
+    "dice": 0.988787,
+    "precision": 0.997757,
+    "recall": 0.979978,
+    "boundary_f1": 0.937618,
+    "mae": 0.002567,
+    "uncertain_fraction": 0.002031
+   },
+   {
+    "stems": [
+     "fg_007"
+    ],
+    "cluster": 7,
+    "ms": 387.22,
+    "iou": 0.960491,
+    "dice": 0.979847,
+    "precision": 0.99639,
+    "recall": 0.963845,
+    "boundary_f1": 0.991202,
+    "mae": 0.001283,
+    "uncertain_fraction": 0.000138
+   },
+   {
+    "stems": [
+     "fg_008"
+    ],
+    "cluster": 8,
+    "ms": 610.77,
+    "iou": 0.965572,
+    "dice": 0.982485,
+    "precision": 0.999855,
+    "recall": 0.965707,
+    "boundary_f1": 1.0,
+    "mae": 0.001906,
+    "uncertain_fraction": 0.000434
+   },
+   {
+    "stems": [
+     "fg_009"
+    ],
+    "cluster": 9,
+    "ms": 234.57,
+    "iou": 0.986323,
+    "dice": 0.993115,
+    "precision": 0.994961,
+    "recall": 0.991275,
+    "boundary_f1": 0.994274,
+    "mae": 0.001222,
+    "uncertain_fraction": 0.001395
+   },
+   {
+    "stems": [
+     "fg_010"
+    ],
+    "cluster": 10,
+    "ms": 372.07,
+    "iou": 0.979314,
+    "dice": 0.989549,
+    "precision": 0.987638,
+    "recall": 0.991467,
+    "boundary_f1": 0.95837,
+    "mae": 0.00696,
+    "uncertain_fraction": 0.003432
+   },
+   {
+    "stems": [
+     "fg_011"
+    ],
+    "cluster": 11,
+    "ms": 3199.78,
+    "iou": 0.418485,
+    "dice": 0.590045,
+    "precision": 0.99981,
+    "recall": 0.418519,
+    "boundary_f1": 0.246243,
+    "mae": 0.113881,
+    "uncertain_fraction": 0.00259
+   },
+   {
+    "stems": [
+     "fg_012"
+    ],
+    "cluster": 12,
+    "ms": 347.86,
+    "iou": 0.991226,
+    "dice": 0.995594,
+    "precision": 0.999396,
+    "recall": 0.99182,
+    "boundary_f1": 1.0,
+    "mae": 0.002113,
+    "uncertain_fraction": 0.002407
+   },
+   {
+    "stems": [
+     "fg_013"
+    ],
+    "cluster": 13,
+    "ms": 556.88,
+    "iou": 0.931801,
+    "dice": 0.964697,
+    "precision": 0.999338,
+    "recall": 0.932377,
+    "boundary_f1": 0.725548,
+    "mae": 0.010317,
+    "uncertain_fraction": 0.002623
+   },
+   {
+    "stems": [
+     "fg_014"
+    ],
+    "cluster": 14,
+    "ms": 1077.43,
+    "iou": 0.817718,
+    "dice": 0.899719,
+    "precision": 0.836732,
+    "recall": 0.972961,
+    "boundary_f1": 0.763756,
+    "mae": 0.012348,
+    "uncertain_fraction": 0.00095
+   },
+   {
+    "stems": [
+     "fg_015"
+    ],
+    "cluster": 14,
+    "ms": 1275.78,
+    "iou": 0.902183,
+    "dice": 0.948576,
+    "precision": 0.930245,
+    "recall": 0.967645,
+    "boundary_f1": 0.988477,
+    "mae": 0.001147,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_016"
+    ],
+    "cluster": 15,
+    "ms": 2473.3,
+    "iou": 0.559327,
+    "dice": 0.717396,
+    "precision": 0.65351,
+    "recall": 0.795125,
+    "boundary_f1": 0.610477,
+    "mae": 0.014564,
+    "uncertain_fraction": 0.000849
+   },
+   {
+    "stems": [
+     "fg_017"
+    ],
+    "cluster": 15,
+    "ms": 530.48,
+    "iou": 0.978337,
+    "dice": 0.98905,
+    "precision": 0.999298,
+    "recall": 0.97901,
+    "boundary_f1": 0.991218,
+    "mae": 0.002544,
+    "uncertain_fraction": 0.001605
+   },
+   {
+    "stems": [
+     "fg_018"
+    ],
+    "cluster": 16,
+    "ms": 88.17,
+    "iou": 0.958413,
+    "dice": 0.978765,
+    "precision": 0.999799,
+    "recall": 0.958598,
+    "boundary_f1": 0.910463,
+    "mae": 0.000309,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_019"
+    ],
+    "cluster": 17,
+    "ms": 546.59,
+    "iou": 0.937015,
+    "dice": 0.967483,
+    "precision": 0.95152,
+    "recall": 0.983991,
+    "boundary_f1": 0.941843,
+    "mae": 0.001033,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_020"
+    ],
+    "cluster": 18,
+    "ms": 282.14,
+    "iou": 0.794768,
+    "dice": 0.88565,
+    "precision": 0.799634,
+    "recall": 0.992402,
+    "boundary_f1": 0.772505,
+    "mae": 0.023985,
+    "uncertain_fraction": 0.002149
+   },
+   {
+    "stems": [
+     "fg_021"
+    ],
+    "cluster": 19,
+    "ms": 187.93,
+    "iou": 0.97912,
+    "dice": 0.98945,
+    "precision": 0.997781,
+    "recall": 0.981257,
+    "boundary_f1": 0.911765,
+    "mae": 0.000628,
+    "uncertain_fraction": 0.000599
+   },
+   {
+    "stems": [
+     "fg_022"
+    ],
+    "cluster": 20,
+    "ms": 1511.55,
+    "iou": 0.733404,
+    "dice": 0.846201,
+    "precision": 0.751033,
+    "recall": 0.968987,
+    "boundary_f1": 0.777644,
+    "mae": 0.036545,
+    "uncertain_fraction": 0.001573
+   },
+   {
+    "stems": [
+     "fg_023"
+    ],
+    "cluster": 21,
+    "ms": 507.15,
+    "iou": 0.948462,
+    "dice": 0.97355,
+    "precision": 0.971124,
+    "recall": 0.975987,
+    "boundary_f1": 0.479199,
+    "mae": 0.027408,
+    "uncertain_fraction": 0.006177
+   },
+   {
+    "stems": [
+     "fg_024"
+    ],
+    "cluster": 22,
+    "ms": 770.96,
+    "iou": 0.801249,
+    "dice": 0.889659,
+    "precision": 0.826112,
+    "recall": 0.963797,
+    "boundary_f1": 0.260915,
+    "mae": 0.072203,
+    "uncertain_fraction": 0.003798
+   },
+   {
+    "stems": [
+     "fg_025"
+    ],
+    "cluster": 23,
+    "ms": 841.24,
+    "iou": 0.99466,
+    "dice": 0.997323,
+    "precision": 0.99657,
+    "recall": 0.998077,
+    "boundary_f1": 0.99538,
+    "mae": 0.001333,
+    "uncertain_fraction": 0.001665
+   },
+   {
+    "stems": [
+     "fg_026"
+    ],
+    "cluster": 23,
+    "ms": 306.81,
+    "iou": 0.984237,
+    "dice": 0.992056,
+    "precision": 0.998197,
+    "recall": 0.98599,
+    "boundary_f1": 0.978642,
+    "mae": 0.002372,
+    "uncertain_fraction": 0.001464
+   },
+   {
+    "stems": [
+     "fg_027"
+    ],
+    "cluster": 24,
+    "ms": 190.06,
+    "iou": 0.859463,
+    "dice": 0.924421,
+    "precision": 0.865163,
+    "recall": 0.992393,
+    "boundary_f1": 0.475579,
+    "mae": 0.015578,
+    "uncertain_fraction": 0.003557
+   },
+   {
+    "stems": [
+     "fg_028"
+    ],
+    "cluster": 25,
+    "ms": 276.95,
+    "iou": 0.843967,
+    "dice": 0.915382,
+    "precision": 0.844289,
+    "recall": 0.999549,
+    "boundary_f1": 0.584262,
+    "mae": 0.041094,
+    "uncertain_fraction": 0.012078
+   },
+   {
+    "stems": [
+     "fg_029"
+    ],
+    "cluster": 26,
+    "ms": 414.13,
+    "iou": 0.732421,
+    "dice": 0.845546,
+    "precision": 0.739765,
+    "recall": 0.986627,
+    "boundary_f1": 0.356005,
+    "mae": 0.062949,
+    "uncertain_fraction": 0.008353
+   },
+   {
+    "stems": [
+     "fg_030"
+    ],
+    "cluster": 27,
+    "ms": 270.99,
+    "iou": 0.83772,
+    "dice": 0.911695,
+    "precision": 0.993308,
+    "recall": 0.842475,
+    "boundary_f1": 0.56536,
+    "mae": 0.025629,
+    "uncertain_fraction": 0.005917
+   },
+   {
+    "stems": [
+     "fg_031"
+    ],
+    "cluster": 28,
+    "ms": 597.47,
+    "iou": 0.973868,
+    "dice": 0.986761,
+    "precision": 0.998271,
+    "recall": 0.975513,
+    "boundary_f1": 0.880016,
+    "mae": 0.013784,
+    "uncertain_fraction": 0.005222
+   },
+   {
+    "stems": [
+     "fg_032"
+    ],
+    "cluster": 29,
+    "ms": 136.95,
+    "iou": 0.93511,
+    "dice": 0.966467,
+    "precision": 0.999261,
+    "recall": 0.935758,
+    "boundary_f1": 0.890813,
+    "mae": 0.011867,
+    "uncertain_fraction": 0.002904
+   },
+   {
+    "stems": [
+     "fg_033"
+    ],
+    "cluster": 29,
+    "ms": 136.39,
+    "iou": 0.952146,
+    "dice": 0.975487,
+    "precision": 0.990365,
+    "recall": 0.961049,
+    "boundary_f1": 0.907364,
+    "mae": 0.007213,
+    "uncertain_fraction": 0.003445
+   },
+   {
+    "stems": [
+     "fg_034"
+    ],
+    "cluster": 30,
+    "ms": 1653.78,
+    "iou": 0.721501,
+    "dice": 0.838223,
+    "precision": 0.739309,
+    "recall": 0.967694,
+    "boundary_f1": 0.561636,
+    "mae": 0.061346,
+    "uncertain_fraction": 0.004722
+   },
+   {
+    "stems": [
+     "fg_035"
+    ],
+    "cluster": 30,
+    "ms": 184.76,
+    "iou": 0.964844,
+    "dice": 0.982107,
+    "precision": 0.987249,
+    "recall": 0.977019,
+    "boundary_f1": 0.9592,
+    "mae": 0.002164,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_036"
+    ],
+    "cluster": 31,
+    "ms": 769.79,
+    "iou": 0.94825,
+    "dice": 0.973438,
+    "precision": 0.984221,
+    "recall": 0.962889,
+    "boundary_f1": 0.895996,
+    "mae": 0.016626,
+    "uncertain_fraction": 0.011324
+   },
+   {
+    "stems": [
+     "fg_037"
+    ],
+    "cluster": 32,
+    "ms": 127.62,
+    "iou": 0.0,
+    "dice": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "boundary_f1": 0.0,
+    "mae": 0.283826,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_038"
+    ],
+    "cluster": 33,
+    "ms": 891.91,
+    "iou": 0.550791,
+    "dice": 0.710336,
+    "precision": 0.86938,
+    "recall": 0.600483,
+    "boundary_f1": 0.540444,
+    "mae": 0.084417,
+    "uncertain_fraction": 0.006537
+   },
+   {
+    "stems": [
+     "fg_039"
+    ],
+    "cluster": 34,
+    "ms": 252.36,
+    "iou": 0.97574,
+    "dice": 0.987721,
+    "precision": 0.991824,
+    "recall": 0.983653,
+    "boundary_f1": 0.967504,
+    "mae": 0.008419,
+    "uncertain_fraction": 0.007673
+   },
+   {
+    "stems": [
+     "fg_040"
+    ],
+    "cluster": 35,
+    "ms": 823.23,
+    "iou": 0.949996,
+    "dice": 0.974357,
+    "precision": 0.99499,
+    "recall": 0.954562,
+    "boundary_f1": 0.87184,
+    "mae": 0.010409,
+    "uncertain_fraction": 0.003824
+   },
+   {
+    "stems": [
+     "fg_041"
+    ],
+    "cluster": 36,
+    "ms": 681.49,
+    "iou": 0.707259,
+    "dice": 0.828531,
+    "precision": 0.976036,
+    "recall": 0.719758,
+    "boundary_f1": 0.860944,
+    "mae": 0.029374,
+    "uncertain_fraction": 0.004409
+   },
+   {
+    "stems": [
+     "fg_042"
+    ],
+    "cluster": 36,
+    "ms": 1186.28,
+    "iou": 0.715179,
+    "dice": 0.833941,
+    "precision": 0.725359,
+    "recall": 0.980754,
+    "boundary_f1": 0.830503,
+    "mae": 0.065086,
+    "uncertain_fraction": 0.005848
+   },
+   {
+    "stems": [
+     "fg_043"
+    ],
+    "cluster": 37,
+    "ms": 1552.47,
+    "iou": 0.623055,
+    "dice": 0.767756,
+    "precision": 0.648258,
+    "recall": 0.941266,
+    "boundary_f1": 0.831189,
+    "mae": 0.024255,
+    "uncertain_fraction": 0.000834
+   },
+   {
+    "stems": [
+     "fg_044"
+    ],
+    "cluster": 37,
+    "ms": 225.69,
+    "iou": 0.987857,
+    "dice": 0.993891,
+    "precision": 0.993078,
+    "recall": 0.994706,
+    "boundary_f1": 0.995906,
+    "mae": 0.000361,
+    "uncertain_fraction": 0.000326
+   },
+   {
+    "stems": [
+     "fg_045"
+    ],
+    "cluster": 38,
+    "ms": 401.07,
+    "iou": 0.684378,
+    "dice": 0.812618,
+    "precision": 0.779372,
+    "recall": 0.848827,
+    "boundary_f1": 0.879158,
+    "mae": 0.003287,
+    "uncertain_fraction": 0.000651
+   },
+   {
+    "stems": [
+     "fg_046"
+    ],
+    "cluster": 38,
+    "ms": 928.45,
+    "iou": 0.892055,
+    "dice": 0.942948,
+    "precision": 0.983166,
+    "recall": 0.905891,
+    "boundary_f1": 0.484737,
+    "mae": 0.020531,
+    "uncertain_fraction": 0.001942
+   },
+   {
+    "stems": [
+     "fg_047"
+    ],
+    "cluster": 39,
+    "ms": 517.44,
+    "iou": 0.955018,
+    "dice": 0.976992,
+    "precision": 0.999639,
+    "recall": 0.955348,
+    "boundary_f1": 0.759027,
+    "mae": 0.017225,
+    "uncertain_fraction": 0.004822
+   },
+   {
+    "stems": [
+     "fg_048"
+    ],
+    "cluster": 39,
+    "ms": 177.66,
+    "iou": 0.760709,
+    "dice": 0.864094,
+    "precision": 0.846625,
+    "recall": 0.882299,
+    "boundary_f1": 0.703296,
+    "mae": 0.001169,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_049"
+    ],
+    "cluster": 40,
+    "ms": 273.03,
+    "iou": 0.797997,
+    "dice": 0.887651,
+    "precision": 0.84391,
+    "recall": 0.936174,
+    "boundary_f1": 0.93417,
+    "mae": 0.001504,
+    "uncertain_fraction": 0.00052
+   },
+   {
+    "stems": [
+     "fg_050"
+    ],
+    "cluster": 40,
+    "ms": 129.96,
+    "iou": 0.992607,
+    "dice": 0.99629,
+    "precision": 0.997796,
+    "recall": 0.994788,
+    "boundary_f1": 1.0,
+    "mae": 0.002374,
+    "uncertain_fraction": 0.004872
+   },
+   {
+    "stems": [
+     "fg_051"
+    ],
+    "cluster": 41,
+    "ms": 230.93,
+    "iou": 0.883306,
+    "dice": 0.938038,
+    "precision": 0.951134,
+    "recall": 0.925297,
+    "boundary_f1": 0.891222,
+    "mae": 0.000896,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_052"
+    ],
+    "cluster": 41,
+    "ms": 153.01,
+    "iou": 0.984385,
+    "dice": 0.992131,
+    "precision": 0.998715,
+    "recall": 0.985634,
+    "boundary_f1": 0.970676,
+    "mae": 0.003112,
+    "uncertain_fraction": 0.00582
+   },
+   {
+    "stems": [
+     "fg_053"
+    ],
+    "cluster": 42,
+    "ms": 268.48,
+    "iou": 0.905349,
+    "dice": 0.950324,
+    "precision": 0.926856,
+    "recall": 0.975011,
+    "boundary_f1": 0.982632,
+    "mae": 0.000242,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_054"
+    ],
+    "cluster": 42,
+    "ms": 302.13,
+    "iou": 0.987884,
+    "dice": 0.993905,
+    "precision": 0.999763,
+    "recall": 0.988116,
+    "boundary_f1": 0.999619,
+    "mae": 0.001647,
+    "uncertain_fraction": 0.00147
+   },
+   {
+    "stems": [
+     "fg_055"
+    ],
+    "cluster": 43,
+    "ms": 1187.61,
+    "iou": 0.259291,
+    "dice": 0.411804,
+    "precision": 0.260803,
+    "recall": 0.978129,
+    "boundary_f1": 0.690447,
+    "mae": 0.033696,
+    "uncertain_fraction": 0.002424
+   },
+   {
+    "stems": [
+     "fg_056"
+    ],
+    "cluster": 43,
+    "ms": 326.63,
+    "iou": 0.989261,
+    "dice": 0.994602,
+    "precision": 0.992443,
+    "recall": 0.996769,
+    "boundary_f1": 0.934521,
+    "mae": 0.004324,
+    "uncertain_fraction": 0.004443
+   },
+   {
+    "stems": [
+     "fg_057"
+    ],
+    "cluster": 44,
+    "ms": 403.81,
+    "iou": 0.910739,
+    "dice": 0.953285,
+    "precision": 0.999816,
+    "recall": 0.910892,
+    "boundary_f1": 0.73908,
+    "mae": 0.018097,
+    "uncertain_fraction": 0.002162
+   },
+   {
+    "stems": [
+     "fg_058"
+    ],
+    "cluster": 45,
+    "ms": 623.15,
+    "iou": 0.820103,
+    "dice": 0.901161,
+    "precision": 0.999559,
+    "recall": 0.820399,
+    "boundary_f1": 0.453078,
+    "mae": 0.12822,
+    "uncertain_fraction": 0.01012
+   },
+   {
+    "stems": [
+     "fg_059"
+    ],
+    "cluster": 46,
+    "ms": 258.13,
+    "iou": 0.949022,
+    "dice": 0.973845,
+    "precision": 0.999647,
+    "recall": 0.94934,
+    "boundary_f1": 0.620401,
+    "mae": 0.021817,
+    "uncertain_fraction": 0.005004
+   },
+   {
+    "stems": [
+     "fg_060"
+    ],
+    "cluster": 47,
+    "ms": 399.36,
+    "iou": 0.981183,
+    "dice": 0.990502,
+    "precision": 0.998982,
+    "recall": 0.982165,
+    "boundary_f1": 0.855905,
+    "mae": 0.009505,
+    "uncertain_fraction": 0.005089
+   },
+   {
+    "stems": [
+     "fg_061"
+    ],
+    "cluster": 48,
+    "ms": 949.5,
+    "iou": 0.82386,
+    "dice": 0.903425,
+    "precision": 0.997959,
+    "recall": 0.825251,
+    "boundary_f1": 0.473596,
+    "mae": 0.095992,
+    "uncertain_fraction": 0.006123
+   },
+   {
+    "stems": [
+     "fg_062"
+    ],
+    "cluster": 48,
+    "ms": 165.36,
+    "iou": 0.812591,
+    "dice": 0.896607,
+    "precision": 0.997424,
+    "recall": 0.8143,
+    "boundary_f1": 0.730807,
+    "mae": 0.002307,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_063"
+    ],
+    "cluster": 48,
+    "ms": 381.81,
+    "iou": 0.599235,
+    "dice": 0.749402,
+    "precision": 0.732218,
+    "recall": 0.767413,
+    "boundary_f1": 0.537688,
+    "mae": 0.006467,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_064"
+    ],
+    "cluster": 49,
+    "ms": 317.08,
+    "iou": 0.962072,
+    "dice": 0.980669,
+    "precision": 0.999046,
+    "recall": 0.962957,
+    "boundary_f1": 0.792434,
+    "mae": 0.015899,
+    "uncertain_fraction": 0.004444
+   },
+   {
+    "stems": [
+     "fg_065"
+    ],
+    "cluster": 49,
+    "ms": 176.67,
+    "iou": 0.978974,
+    "dice": 0.989375,
+    "precision": 0.992919,
+    "recall": 0.985857,
+    "boundary_f1": 0.995452,
+    "mae": 0.002881,
+    "uncertain_fraction": 0.004754
+   },
+   {
+    "stems": [
+     "fg_066"
+    ],
+    "cluster": 50,
+    "ms": 273.77,
+    "iou": 0.916978,
+    "dice": 0.956691,
+    "precision": 0.998962,
+    "recall": 0.917853,
+    "boundary_f1": 0.915682,
+    "mae": 0.020292,
+    "uncertain_fraction": 0.007179
+   },
+   {
+    "stems": [
+     "fg_067"
+    ],
+    "cluster": 51,
+    "ms": 247.3,
+    "iou": 0.973855,
+    "dice": 0.986754,
+    "precision": 0.997607,
+    "recall": 0.976136,
+    "boundary_f1": 0.955439,
+    "mae": 0.007207,
+    "uncertain_fraction": 0.005629
+   },
+   {
+    "stems": [
+     "fg_068"
+    ],
+    "cluster": 52,
+    "ms": 189.12,
+    "iou": 0.974538,
+    "dice": 0.987105,
+    "precision": 0.996784,
+    "recall": 0.977612,
+    "boundary_f1": 0.957757,
+    "mae": 0.005259,
+    "uncertain_fraction": 0.006432
+   },
+   {
+    "stems": [
+     "fg_069"
+    ],
+    "cluster": 52,
+    "ms": 228.87,
+    "iou": 0.845652,
+    "dice": 0.916372,
+    "precision": 0.868691,
+    "recall": 0.969592,
+    "boundary_f1": 0.738482,
+    "mae": 0.023441,
+    "uncertain_fraction": 0.003135
+   },
+   {
+    "stems": [
+     "fg_070"
+    ],
+    "cluster": 53,
+    "ms": 3403.14,
+    "iou": 0.745615,
+    "dice": 0.854272,
+    "precision": 0.976025,
+    "recall": 0.759527,
+    "boundary_f1": 0.688693,
+    "mae": 0.010709,
+    "uncertain_fraction": 0.000472
+   },
+   {
+    "stems": [
+     "fg_071"
+    ],
+    "cluster": 54,
+    "ms": 428.37,
+    "iou": 0.770394,
+    "dice": 0.870308,
+    "precision": 0.907055,
+    "recall": 0.836423,
+    "boundary_f1": 0.790421,
+    "mae": 0.029843,
+    "uncertain_fraction": 0.004739
+   },
+   {
+    "stems": [
+     "fg_072"
+    ],
+    "cluster": 55,
+    "ms": 1056.16,
+    "iou": 0.460467,
+    "dice": 0.630575,
+    "precision": 0.480587,
+    "recall": 0.916661,
+    "boundary_f1": 0.483471,
+    "mae": 0.070605,
+    "uncertain_fraction": 0.004115
+   },
+   {
+    "stems": [
+     "fg_073"
+    ],
+    "cluster": 56,
+    "ms": 998.03,
+    "iou": 0.333838,
+    "dice": 0.500568,
+    "precision": 0.364904,
+    "recall": 0.7968,
+    "boundary_f1": 0.506305,
+    "mae": 0.074348,
+    "uncertain_fraction": 0.00226
+   },
+   {
+    "stems": [
+     "fg_074"
+    ],
+    "cluster": 57,
+    "ms": 2887.64,
+    "iou": 0.37321,
+    "dice": 0.543559,
+    "precision": 0.538221,
+    "recall": 0.549003,
+    "boundary_f1": 0.483292,
+    "mae": 0.012197,
+    "uncertain_fraction": 0.000224
+   },
+   {
+    "stems": [
+     "fg_075"
+    ],
+    "cluster": 58,
+    "ms": 2574.88,
+    "iou": 0.500817,
+    "dice": 0.667393,
+    "precision": 0.557799,
+    "recall": 0.830581,
+    "boundary_f1": 0.618582,
+    "mae": 0.024747,
+    "uncertain_fraction": 0.001207
+   },
+   {
+    "stems": [
+     "fg_076"
+    ],
+    "cluster": 59,
+    "ms": 744.81,
+    "iou": 0.669838,
+    "dice": 0.802279,
+    "precision": 0.739271,
+    "recall": 0.877028,
+    "boundary_f1": 0.544064,
+    "mae": 0.052185,
+    "uncertain_fraction": 0.004902
+   },
+   {
+    "stems": [
+     "fg_077"
+    ],
+    "cluster": 60,
+    "ms": 1963.39,
+    "iou": 0.014225,
+    "dice": 0.028051,
+    "precision": 0.024264,
+    "recall": 0.033239,
+    "boundary_f1": 0.183521,
+    "mae": 0.128235,
+    "uncertain_fraction": 0.002283
+   },
+   {
+    "stems": [
+     "fg_078"
+    ],
+    "cluster": 61,
+    "ms": 1085.12,
+    "iou": 0.634674,
+    "dice": 0.776515,
+    "precision": 0.7157,
+    "recall": 0.848624,
+    "boundary_f1": 0.454127,
+    "mae": 0.071979,
+    "uncertain_fraction": 0.004101
+   },
+   {
+    "stems": [
+     "fg_079"
+    ],
+    "cluster": 62,
+    "ms": 2070.27,
+    "iou": 0.863836,
+    "dice": 0.926944,
+    "precision": 0.966794,
+    "recall": 0.890249,
+    "boundary_f1": 0.643741,
+    "mae": 0.020735,
+    "uncertain_fraction": 0.003178
+   },
+   {
+    "stems": [
+     "fg_080"
+    ],
+    "cluster": 63,
+    "ms": 4631.5,
+    "iou": 0.875075,
+    "dice": 0.933376,
+    "precision": 0.905354,
+    "recall": 0.963188,
+    "boundary_f1": 0.82292,
+    "mae": 0.007635,
+    "uncertain_fraction": 0.000638
+   },
+   {
+    "stems": [
+     "fg_081"
+    ],
+    "cluster": 64,
+    "ms": 814.22,
+    "iou": 0.960405,
+    "dice": 0.979803,
+    "precision": 0.998163,
+    "recall": 0.962106,
+    "boundary_f1": 0.975048,
+    "mae": 0.002504,
+    "uncertain_fraction": 0.000602
+   },
+   {
+    "stems": [
+     "fg_082"
+    ],
+    "cluster": 65,
+    "ms": 1870.52,
+    "iou": 0.562276,
+    "dice": 0.719816,
+    "precision": 0.906977,
+    "recall": 0.596686,
+    "boundary_f1": 0.558357,
+    "mae": 0.018973,
+    "uncertain_fraction": 0.000737
+   },
+   {
+    "stems": [
+     "fg_083"
+    ],
+    "cluster": 66,
+    "ms": 2185.34,
+    "iou": 0.427029,
+    "dice": 0.598487,
+    "precision": 0.474885,
+    "recall": 0.809069,
+    "boundary_f1": 0.513491,
+    "mae": 0.118549,
+    "uncertain_fraction": 0.003171
+   },
+   {
+    "stems": [
+     "fg_084"
+    ],
+    "cluster": 67,
+    "ms": 1622.88,
+    "iou": 0.403163,
+    "dice": 0.574648,
+    "precision": 0.404297,
+    "recall": 0.993086,
+    "boundary_f1": 0.633355,
+    "mae": 0.112052,
+    "uncertain_fraction": 0.006232
+   },
+   {
+    "stems": [
+     "fg_085"
+    ],
+    "cluster": 68,
+    "ms": 316.43,
+    "iou": 0.976547,
+    "dice": 0.988135,
+    "precision": 0.988659,
+    "recall": 0.98761,
+    "boundary_f1": 0.879527,
+    "mae": 0.001873,
+    "uncertain_fraction": 0.001214
+   },
+   {
+    "stems": [
+     "fg_086"
+    ],
+    "cluster": 69,
+    "ms": 2045.28,
+    "iou": 0.633676,
+    "dice": 0.775767,
+    "precision": 0.685429,
+    "recall": 0.893531,
+    "boundary_f1": 0.283643,
+    "mae": 0.068776,
+    "uncertain_fraction": 0.00232
+   },
+   {
+    "stems": [
+     "fg_087"
+    ],
+    "cluster": 70,
+    "ms": 359.15,
+    "iou": 0.556757,
+    "dice": 0.715278,
+    "precision": 0.563643,
+    "recall": 0.978527,
+    "boundary_f1": 0.751097,
+    "mae": 0.013685,
+    "uncertain_fraction": 0.000889
+   },
+   {
+    "stems": [
+     "fg_088"
+    ],
+    "cluster": 71,
+    "ms": 928.93,
+    "iou": 0.598528,
+    "dice": 0.748849,
+    "precision": 0.634486,
+    "recall": 0.913502,
+    "boundary_f1": 0.628696,
+    "mae": 0.020478,
+    "uncertain_fraction": 0.002552
+   },
+   {
+    "stems": [
+     "fg_089"
+    ],
+    "cluster": 72,
+    "ms": 1156.27,
+    "iou": 0.777971,
+    "dice": 0.875122,
+    "precision": 0.947914,
+    "recall": 0.812713,
+    "boundary_f1": 0.498262,
+    "mae": 0.021601,
+    "uncertain_fraction": 0.00161
+   },
+   {
+    "stems": [
+     "fg_090"
+    ],
+    "cluster": 73,
+    "ms": 745.87,
+    "iou": 0.686012,
+    "dice": 0.813769,
+    "precision": 0.695547,
+    "recall": 0.980409,
+    "boundary_f1": 0.714462,
+    "mae": 0.024737,
+    "uncertain_fraction": 0.001249
+   },
+   {
+    "stems": [
+     "fg_091"
+    ],
+    "cluster": 74,
+    "ms": 1252.08,
+    "iou": 0.630893,
+    "dice": 0.773678,
+    "precision": 0.996736,
+    "recall": 0.632199,
+    "boundary_f1": 0.591234,
+    "mae": 0.020826,
+    "uncertain_fraction": 0.000958
+   },
+   {
+    "stems": [
+     "fg_092"
+    ],
+    "cluster": 75,
+    "ms": 444.76,
+    "iou": 0.925396,
+    "dice": 0.961253,
+    "precision": 0.98776,
+    "recall": 0.936132,
+    "boundary_f1": 0.924737,
+    "mae": 0.003099,
+    "uncertain_fraction": 0.000738
+   },
+   {
+    "stems": [
+     "fg_093"
+    ],
+    "cluster": 76,
+    "ms": 1151.67,
+    "iou": 0.879053,
+    "dice": 0.935634,
+    "precision": 0.998003,
+    "recall": 0.880602,
+    "boundary_f1": 0.644173,
+    "mae": 0.007705,
+    "uncertain_fraction": 0.000837
+   },
+   {
+    "stems": [
+     "fg_094"
+    ],
+    "cluster": 77,
+    "ms": 1112.38,
+    "iou": 0.710815,
+    "dice": 0.830967,
+    "precision": 0.760289,
+    "recall": 0.916132,
+    "boundary_f1": 0.741635,
+    "mae": 0.00796,
+    "uncertain_fraction": 0.00056
+   },
+   {
+    "stems": [
+     "fg_095"
+    ],
+    "cluster": 78,
+    "ms": 942.66,
+    "iou": 0.869744,
+    "dice": 0.930335,
+    "precision": 0.903514,
+    "recall": 0.958796,
+    "boundary_f1": 0.699249,
+    "mae": 0.005539,
+    "uncertain_fraction": 0.000515
+   },
+   {
+    "stems": [
+     "fg_096"
+    ],
+    "cluster": 79,
+    "ms": 3521.22,
+    "iou": 0.667692,
+    "dice": 0.800737,
+    "precision": 0.763542,
+    "recall": 0.841742,
+    "boundary_f1": 0.616159,
+    "mae": 0.009342,
+    "uncertain_fraction": 0.000428
+   },
+   {
+    "stems": [
+     "fg_097"
+    ],
+    "cluster": 79,
+    "ms": 3043.72,
+    "iou": 0.718871,
+    "dice": 0.836445,
+    "precision": 0.88808,
+    "recall": 0.790485,
+    "boundary_f1": 0.696465,
+    "mae": 0.007449,
+    "uncertain_fraction": 0.000476
+   },
+   {
+    "stems": [
+     "fg_098"
+    ],
+    "cluster": 80,
+    "ms": 345.38,
+    "iou": 0.936789,
+    "dice": 0.967363,
+    "precision": 0.999171,
+    "recall": 0.937517,
+    "boundary_f1": 0.836854,
+    "mae": 0.010648,
+    "uncertain_fraction": 0.001896
+   },
+   {
+    "stems": [
+     "fg_099"
+    ],
+    "cluster": 81,
+    "ms": 253.02,
+    "iou": 0.976882,
+    "dice": 0.988306,
+    "precision": 0.980253,
+    "recall": 0.996492,
+    "boundary_f1": 0.966283,
+    "mae": 0.000716,
+    "uncertain_fraction": 0.000661
+   },
+   {
+    "stems": [
+     "fg_100"
+    ],
+    "cluster": 82,
+    "ms": 3652.0,
+    "iou": 0.164875,
+    "dice": 0.283077,
+    "precision": 0.166001,
+    "recall": 0.960467,
+    "boundary_f1": 0.495842,
+    "mae": 0.09656,
+    "uncertain_fraction": 0.003199
+   },
+   {
+    "stems": [
+     "fg_101"
+    ],
+    "cluster": 83,
+    "ms": 1064.51,
+    "iou": 0.954974,
+    "dice": 0.976968,
+    "precision": 0.988723,
+    "recall": 0.96549,
+    "boundary_f1": 0.95904,
+    "mae": 0.00345,
+    "uncertain_fraction": 0.000884
+   },
+   {
+    "stems": [
+     "fg_102"
+    ],
+    "cluster": 84,
+    "ms": 480.9,
+    "iou": 0.886559,
+    "dice": 0.939869,
+    "precision": 0.894172,
+    "recall": 0.990487,
+    "boundary_f1": 0.506289,
+    "mae": 0.031927,
+    "uncertain_fraction": 0.004431
+   },
+   {
+    "stems": [
+     "fg_103"
+    ],
+    "cluster": 85,
+    "ms": 1060.32,
+    "iou": 0.917753,
+    "dice": 0.957113,
+    "precision": 0.974539,
+    "recall": 0.9403,
+    "boundary_f1": 0.681238,
+    "mae": 0.022875,
+    "uncertain_fraction": 0.003475
+   },
+   {
+    "stems": [
+     "fg_104"
+    ],
+    "cluster": 86,
+    "ms": 817.34,
+    "iou": 0.829786,
+    "dice": 0.906976,
+    "precision": 0.849967,
+    "recall": 0.972183,
+    "boundary_f1": 0.623808,
+    "mae": 0.105673,
+    "uncertain_fraction": 0.005733
+   },
+   {
+    "stems": [
+     "fg_105"
+    ],
+    "cluster": 87,
+    "ms": 619.46,
+    "iou": 0.608865,
+    "dice": 0.756887,
+    "precision": 0.68718,
+    "recall": 0.842334,
+    "boundary_f1": 0.420226,
+    "mae": 0.077048,
+    "uncertain_fraction": 0.003723
+   },
+   {
+    "stems": [
+     "fg_106"
+    ],
+    "cluster": 88,
+    "ms": 417.94,
+    "iou": 0.589648,
+    "dice": 0.74186,
+    "precision": 0.599166,
+    "recall": 0.973766,
+    "boundary_f1": 0.625391,
+    "mae": 0.133012,
+    "uncertain_fraction": 0.008044
+   },
+   {
+    "stems": [
+     "fg_107"
+    ],
+    "cluster": 89,
+    "ms": 762.9,
+    "iou": 0.053434,
+    "dice": 0.101448,
+    "precision": 0.059642,
+    "recall": 0.339229,
+    "boundary_f1": 0.392531,
+    "mae": 0.422653,
+    "uncertain_fraction": 0.006577
+   },
+   {
+    "stems": [
+     "fg_108"
+    ],
+    "cluster": 90,
+    "ms": 1075.94,
+    "iou": 0.609711,
+    "dice": 0.757541,
+    "precision": 0.714059,
+    "recall": 0.806662,
+    "boundary_f1": 0.309762,
+    "mae": 0.09576,
+    "uncertain_fraction": 0.003706
+   },
+   {
+    "stems": [
+     "fg_109"
+    ],
+    "cluster": 91,
+    "ms": 250.57,
+    "iou": 0.800222,
+    "dice": 0.889026,
+    "precision": 0.826969,
+    "recall": 0.961152,
+    "boundary_f1": 0.750012,
+    "mae": 0.019589,
+    "uncertain_fraction": 0.002868
+   },
+   {
+    "stems": [
+     "fg_110"
+    ],
+    "cluster": 92,
+    "ms": 435.38,
+    "iou": 0.73431,
+    "dice": 0.846804,
+    "precision": 0.744407,
+    "recall": 0.981864,
+    "boundary_f1": 0.742335,
+    "mae": 0.020063,
+    "uncertain_fraction": 0.005747
+   },
+   {
+    "stems": [
+     "fg_111"
+    ],
+    "cluster": 93,
+    "ms": 628.56,
+    "iou": 0.924609,
+    "dice": 0.960828,
+    "precision": 0.995871,
+    "recall": 0.928167,
+    "boundary_f1": 0.820424,
+    "mae": 0.018727,
+    "uncertain_fraction": 0.003564
+   },
+   {
+    "stems": [
+     "fg_112"
+    ],
+    "cluster": 94,
+    "ms": 582.22,
+    "iou": 0.920529,
+    "dice": 0.95862,
+    "precision": 0.991545,
+    "recall": 0.927812,
+    "boundary_f1": 0.780814,
+    "mae": 0.00857,
+    "uncertain_fraction": 0.001469
+   },
+   {
+    "stems": [
+     "fg_113"
+    ],
+    "cluster": 95,
+    "ms": 629.44,
+    "iou": 0.950334,
+    "dice": 0.974535,
+    "precision": 0.99927,
+    "recall": 0.950994,
+    "boundary_f1": 0.906105,
+    "mae": 0.005363,
+    "uncertain_fraction": 0.0
+   },
+   {
+    "stems": [
+     "fg_114"
+    ],
+    "cluster": 96,
+    "ms": 1146.53,
+    "iou": 0.881696,
+    "dice": 0.937129,
+    "precision": 0.922425,
+    "recall": 0.952309,
+    "boundary_f1": 0.699236,
+    "mae": 0.024358,
+    "uncertain_fraction": 0.002193
+   },
+   {
+    "stems": [
+     "fg_115"
+    ],
+    "cluster": 97,
+    "ms": 491.12,
+    "iou": 0.874372,
+    "dice": 0.932976,
+    "precision": 0.999578,
+    "recall": 0.874695,
+    "boundary_f1": 0.723687,
+    "mae": 0.05155,
+    "uncertain_fraction": 0.007209
+   },
+   {
+    "stems": [
+     "fg_116"
+    ],
+    "cluster": 98,
+    "ms": 471.96,
+    "iou": 0.822845,
+    "dice": 0.902814,
+    "precision": 0.993621,
+    "recall": 0.827215,
+    "boundary_f1": 0.5108,
+    "mae": 0.03385,
+    "uncertain_fraction": 0.004527
+   },
+   {
+    "stems": [
+     "fg_117"
+    ],
+    "cluster": 99,
+    "ms": 280.23,
+    "iou": 0.913717,
+    "dice": 0.954913,
+    "precision": 0.998992,
+    "recall": 0.91456,
+    "boundary_f1": 0.816618,
+    "mae": 0.010256,
+    "uncertain_fraction": 0.002468
+   },
+   {
+    "stems": [
+     "fg_118"
+    ],
+    "cluster": 100,
+    "ms": 1443.74,
+    "iou": 0.800274,
+    "dice": 0.889058,
+    "precision": 0.812791,
+    "recall": 0.981119,
+    "boundary_f1": 0.697958,
+    "mae": 0.035641,
+    "uncertain_fraction": 0.002703
+   },
+   {
+    "stems": [
+     "fg_119"
+    ],
+    "cluster": 101,
+    "ms": 580.01,
+    "iou": 0.917493,
+    "dice": 0.956971,
+    "precision": 0.99986,
+    "recall": 0.917611,
+    "boundary_f1": 0.815666,
+    "mae": 0.014356,
+    "uncertain_fraction": 0.003267
+   }
+  ]
+ }
+}

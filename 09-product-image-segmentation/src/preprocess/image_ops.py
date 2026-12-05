@@ -22,7 +22,8 @@ def resize_with_padding(
     h, w = image.shape[:2]
     th, tw = target_size
     scale = min(tw / w, th / h)
-    new_w, new_h = int(w * scale), int(h * scale)
+    # Clamp to one pixel so extreme aspect ratios (e.g. 1x5000) stay valid for cv2.
+    new_w, new_h = max(1, min(tw, int(w * scale))), max(1, min(th, int(h * scale)))
     resized = cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
 
     pad_top = (th - new_h) // 2
@@ -34,6 +35,9 @@ def resize_with_padding(
         resized, pad_top, pad_bottom, pad_left, pad_right,
         cv2.BORDER_CONSTANT, value=pad_value,
     )
+    # cv2 drops a trailing singleton channel; keep the caller's HxWx1 layout.
+    if image.ndim == 3 and padded.ndim == 2:
+        padded = padded[:, :, np.newaxis]
     meta = {
         "original_size": (h, w),
         "scale": scale,

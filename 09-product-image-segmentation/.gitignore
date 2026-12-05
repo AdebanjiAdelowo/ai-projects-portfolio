@@ -21,10 +21,11 @@ outputs/masks/*
 outputs/composites/*
 outputs/eval/*
 outputs/visuals/*
+outputs/api/
 !outputs/**/.gitkeep
 
 # Data
-data/
+/data/
 
 # Jupyter
 .ipynb_checkpoints/

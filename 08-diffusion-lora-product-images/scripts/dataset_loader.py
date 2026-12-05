@@ -8,7 +8,6 @@ Used by train.py — import ProductImageDataset from here.
 """
 
 import csv
-from pathlib import Path
 from typing import Optional
 
 import torch
@@ -39,13 +38,16 @@ class ProductImageDataset(Dataset):
         split: str = "train",
         center_crop: bool = True,
         random_flip: bool = True,
+        seed: int = 0,
     ):
         self.tokenizer = tokenizer
+        self.seed = seed
+        self.epoch = 0
         self.tokenizer_2 = tokenizer_2
         self.resolution = resolution
 
         self.rows = []
-        with open(metadata_csv, newline="") as f:
+        with open(metadata_csv, newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 if row["split"] == split:
                     self.rows.append(row)
@@ -53,17 +55,13 @@ class ProductImageDataset(Dataset):
         if not self.rows:
             raise ValueError(f"No rows found for split='{split}' in {metadata_csv}")
 
-        transform_list = []
-        if center_crop:
-            transform_list.append(transforms.CenterCrop(resolution))
-        transform_list.append(transforms.Resize(resolution, interpolation=transforms.InterpolationMode.LANCZOS))
-        if random_flip and split == "train":
-            transform_list.append(transforms.RandomHorizontalFlip())
-        transform_list += [
-            transforms.ToTensor(),
-            transforms.Normalize([0.5], [0.5]),
-        ]
-        self.image_transforms = transforms.Compose(transform_list)
+        self.center_crop = center_crop
+        self.random_flip = random_flip and split == "train"
+        # Resize the short side first, then crop. Cropping first (the previous
+        # order) cut a resolution-sized patch out of the full-size photo, which
+        # on large product shots often contained no product at all.
+        self.resize = transforms.Resize(resolution, interpolation=transforms.InterpolationMode.LANCZOS)
+        self.to_tensor = transforms.Compose([transforms.ToTensor(), transforms.Normalize([0.5], [0.5])])
 
     def _tokenize(self, tokenizer: CLIPTokenizer, caption: str) -> torch.Tensor:
         tokens = tokenizer(
@@ -75,14 +73,33 @@ class ProductImageDataset(Dataset):
         )
         return tokens.input_ids.squeeze(0)
 
+    def set_epoch(self, epoch: int) -> None:
+        """Augmentation is a function of (seed, epoch, index), independent of workers."""
+        self.epoch = epoch
+
     def __len__(self) -> int:
         return len(self.rows)
 
     def __getitem__(self, idx: int) -> dict:
         row = self.rows[idx]
 
-        img = Image.open(row["file_path"]).convert("RGB")
-        pixel_values = self.image_transforms(img)
+        with Image.open(row["file_path"]) as source:
+            img = source.convert("RGB")
+        original_size = (img.height, img.width)
+        img = self.resize(img)
+        generator = torch.Generator().manual_seed((self.seed * 1_000_003 + self.epoch) * 1_000_003 + idx)
+        # As in diffusers' SDXL trainer: flip before cropping, so the recorded crop
+        # offset describes the image the model actually sees.
+        if self.random_flip and torch.rand(1, generator=generator).item() < 0.5:
+            img = transforms.functional.hflip(img)
+        if self.center_crop:
+            top = max(0, round((img.height - self.resolution) / 2))
+            left = max(0, round((img.width - self.resolution) / 2))
+        else:
+            top = int(torch.randint(0, img.height - self.resolution + 1, (1,), generator=generator))
+            left = int(torch.randint(0, img.width - self.resolution + 1, (1,), generator=generator))
+        img = transforms.functional.crop(img, top, left, self.resolution, self.resolution)
+        pixel_values = self.to_tensor(img)
 
         caption = row["caption"]
         item = {
@@ -90,6 +107,9 @@ class ProductImageDataset(Dataset):
             "input_ids": self._tokenize(self.tokenizer, caption),
             "caption": caption,
             "file_path": row["file_path"],
+            # SDXL micro-conditioning: (orig_h, orig_w) and (crop_top, crop_left).
+            "original_size": torch.tensor(original_size),
+            "crop_top_left": torch.tensor((top, left)),
         }
 
         if self.tokenizer_2 is not None:
@@ -106,21 +126,32 @@ def build_dataloaders(
     train_batch_size: int = 1,
     val_batch_size: int = 1,
     num_workers: int = 2,
+    seed: int = 0,
+    center_crop: bool = True,
+    random_flip: bool = True,
 ) -> tuple:
-    """Returns (train_loader, val_loader). val_loader is None if no val split exists."""
+    """Returns (train_loader, val_loader). val_loader is None if no val split exists.
+
+    center_crop and random_flip come from the config's dataset section; they were
+    previously hard-coded to True, so random_flip: false (needed when logos or text
+    must not be mirrored) had no effect.
+    """
     train_ds = ProductImageDataset(
         metadata_csv, tokenizer, tokenizer_2, resolution,
-        split="train", center_crop=True, random_flip=True,
+        split="train", center_crop=center_crop, random_flip=random_flip, seed=seed,
     )
+    # A dedicated generator keeps iterator creation from consuming the global RNG,
+    # which would otherwise shift noise sampling after a resume.
     train_loader = DataLoader(
         train_ds, batch_size=train_batch_size,
-        shuffle=True, num_workers=num_workers, pin_memory=True,
+        shuffle=True, num_workers=num_workers, pin_memory=torch.cuda.is_available(),
+        generator=torch.Generator().manual_seed(seed),
     )
 
     try:
         val_ds = ProductImageDataset(
             metadata_csv, tokenizer, tokenizer_2, resolution,
-            split="val", center_crop=True, random_flip=False,
+            split="val", center_crop=center_crop, random_flip=False, seed=seed,
         )
         val_loader = DataLoader(
             val_ds, batch_size=val_batch_size,

@@ -1,0 +1,55 @@
+{
+  "images": 313,
+  "products": 20,
+  "listings": 83,
+  "excluded": [
+    {
+      "item_id": "B07L5C7P4V",
+      "reason": "title does not describe eyewear (product_type mislabelled)",
+      "item_name": "Amazon Brand - find. Women's Midi Shirt Dress With Slit"
+    },
+    {
+      "item_id": "B077TDKN6V",
+      "reason": "title marks it as a test listing",
+      "item_name": "Obsidian Test TEST001 - anteojos de sol para mujer, Negro, 53.5 mm"
+    },
+    {
+      "item_id": "B077V2BLC2",
+      "reason": "title marks it as a test listing",
+      "item_name": "Obsidian TEST001 - Gafas de sol para mujer"
+    },
+    {
+      "image_id": "91yQ-h7DAtL",
+      "reason": "image listed under several frame designs (packaging, not a view)",
+      "families": [
+        "obsidian-ob01",
+        "obsidian-ob02",
+        "obsidian-ob03",
+        "obsidian-ob05",
+        "obsidian-ob07",
+        "obsidian-ob08",
+        "obsidian-ob09"
+      ]
+    },
+    {
+      "image_id": "A1-wUQV5dQL",
+      "reason": "image listed under several frame designs (packaging, not a view)",
+      "families": [
+        "obsidian-ob04",
+        "obsidian-ob12"
+      ]
+    },
+    {
+      "image_id": "A1klY862MBL",
+      "reason": "image listed under several frame designs (packaging, not a view)",
+      "families": [
+        "obsidian-ob04",
+        "obsidian-ob06",
+        "obsidian-ob10",
+        "obsidian-ob11",
+        "obsidian-ob12"
+      ]
+    }
+  ],
+  "downloaded": true
+}

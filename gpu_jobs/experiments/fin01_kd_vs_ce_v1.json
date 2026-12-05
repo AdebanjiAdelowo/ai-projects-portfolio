@@ -1,0 +1,21 @@
+{
+  "id": "FIN-01-KD-vs-CE-v1",
+  "primary_endpoint": "External tweet macro-F1: KD minus cross-entropy-only, paired by training seed",
+  "secondary_endpoints": ["external accuracy", "in-domain macro-F1", "in-domain accuracy"],
+  "training_seeds": [42, 43, 44],
+  "split_seed": 42,
+  "drop_layers": [0, 1, 11],
+  "arms": {"kd": 0.7, "ce": 0.0},
+  "epochs": 3,
+  "batch_size": 16,
+  "lr": 0.00002,
+  "temperature": 3.0,
+  "teacher": "ProsusAI/finbert",
+  "teacher_revision": "4556d13015211d73dccd3fdd39d39232506f3e43",
+  "deterministic_algorithms": true,
+  "checkpoint_selection": "maximum validation macro-F1, earliest epoch on ties",
+  "inference": "argmax, eval mode; held-out data evaluated after checkpoint selection",
+  "uncertainty": "mean and sample SD across three paired seed differences; two-sided 95% Student-t interval (df=2). Seed interval is conditional on this fixed dataset, not an equivalence test.",
+  "budget": {"platform": "Kaggle Tesla T4", "kernel_timeout_seconds": 1800, "training_timeout_seconds": 1560, "expected_gpu_hours": "0.33-0.42", "max_parallel_runs": 1},
+  "limitations": ["Three seeds give imprecise seed-variance estimates", "External dataset already used for prior FIN-01 evaluation; confirmatory only for this fixed ablation, not a fresh unseen benchmark", "PhraseBank test likely contaminated for the pretrained teacher", "Same inherited pretrained weights in both arms; compares retraining objectives only"]
+}

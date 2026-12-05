@@ -26,11 +26,14 @@ from src.evaluation.metrics import compute_all_metrics, average_metrics
 from src.models.birefnet import BiRefNetModel
 from src.models.u2net import U2NetModel
 from src.inference.pipeline import SegmentationPipeline
+from src.evaluation.baselines import full_foreground, center_rectangle
 
 
 MODEL_REGISTRY = {
     "birefnet": lambda: BiRefNetModel(device="cpu"),
     "u2net":    lambda: U2NetModel(device="cpu"),
+    "full_foreground": None,
+    "center_rectangle": None,
 }
 
 
@@ -72,8 +75,9 @@ def run_evaluation(args: argparse.Namespace) -> None:
         print(f"Evaluating: {model_name}")
         print(f"{'='*50}")
 
-        model = MODEL_REGISTRY[model_name]()
-        pipeline = SegmentationPipeline(model, output_dir=args.output_dir, refine=args.refine)
+        factory = MODEL_REGISTRY[model_name]
+        pipeline = (SegmentationPipeline(factory(), output_dir=args.output_dir, refine=args.refine)
+                    if factory is not None else None)
 
         per_image_metrics = []
         timings = []
@@ -81,13 +85,20 @@ def run_evaluation(args: argparse.Namespace) -> None:
         for img_path, mask_path in pairs:
             image = load_image(img_path, mode="RGB")
             gt_mask = load_mask(mask_path)
+            if gt_mask.shape != image.shape[:2]:
+                raise ValueError(f"{mask_path.name}: mask {gt_mask.shape} != image {image.shape[:2]}")
 
             t0 = time.perf_counter()
-            result = pipeline.run(image, save_outputs=args.save_outputs, stem=img_path.stem)
+            if pipeline is None:
+                prediction = (full_foreground(image) if model_name == "full_foreground"
+                              else center_rectangle(image))
+            else:
+                result = pipeline.run(image, save_outputs=args.save_outputs, stem=img_path.stem)
+                prediction = result.refined_mask
             elapsed_ms = (time.perf_counter() - t0) * 1000
             timings.append(elapsed_ms)
 
-            metrics = compute_all_metrics(result.refined_mask, gt_mask)
+            metrics = compute_all_metrics(prediction, gt_mask)
             per_image_metrics.append(metrics)
 
             print(
@@ -125,7 +136,8 @@ def main() -> None:
     parser.add_argument("--output", default="outputs/eval/results.json", type=Path)
     parser.add_argument("--output-dir", default="outputs", type=Path)
     parser.add_argument("--save-outputs", action="store_true")
-    parser.add_argument("--refine", action="store_true", default=True)
+    # store_true with default=True could never be switched off; --no-refine now works.
+    parser.add_argument("--refine", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     run_evaluation(args)
 

@@ -12,6 +12,50 @@ license = {text = "MIT"}
 authors = [
     {name = "Adebanji Adelowo"}
 ]
+# Core, evaluation and API dependencies: enough for every CPU test and the
+# deterministic baselines. Real model inference needs the `model` extra.
+dependencies = [
+    "numpy>=1.26,<3",
+    "pillow>=10,<13",
+    "opencv-python-headless>=4.8,<5",
+    "scipy>=1.11,<2",
+    "scikit-image>=0.21,<1",
+    "pyyaml>=6.0.1",
+    "fastapi>=0.111,<1",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.6,<3",
+]
+
+[project.optional-dependencies]
+# BiRefNet runs Hugging Face remote code that imports timm, einops and kornia.
+model = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "transformers>=4.56,<5",  # `dtype=` keyword
+    "huggingface-hub>=0.22",
+    "timm>=0.9",
+    "einops>=0.7",
+    "kornia>=0.7",
+]
+
+# Reads the pinned Finegrain evaluation parquet (scripts/prepare_finegrain.py).
+data = [
+    "pyarrow>=15",
+    "huggingface-hub>=0.22",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "httpx>=0.27,<1",
+    "ruff>=0.4",
+]
+
+[tool.uv]
+# Not installed as a package: tests and scripts import `src`/`api` from the
+# project root, so nothing depends on an editable-install .pth file.
+package = false
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -34,4 +78,5 @@ strict = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--tb=short -q"

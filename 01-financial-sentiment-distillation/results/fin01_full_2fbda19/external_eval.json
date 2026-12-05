@@ -1,0 +1,78 @@
+{
+  "status": "measured",
+  "n": 2388,
+  "baseline": {
+    "accuracy": 0.7252931323283082,
+    "macro_f1": 0.6681732301000801,
+    "per_class": {
+      "0": {
+        "precision": 0.610752688172043,
+        "recall": 0.5978947368421053,
+        "f1": 0.6042553191489362,
+        "support": 475
+      },
+      "1": {
+        "precision": 0.4934579439252336,
+        "recall": 0.760806916426513,
+        "f1": 0.5986394557823129,
+        "support": 347
+      },
+      "2": {
+        "precision": 0.8530259365994236,
+        "recall": 0.756066411238825,
+        "f1": 0.8016249153689912,
+        "support": 1566
+      }
+    }
+  },
+  "student": {
+    "accuracy": 0.7298994974874372,
+    "macro_f1": 0.6620596891779472,
+    "per_class": {
+      "0": {
+        "precision": 0.5964125560538116,
+        "recall": 0.56,
+        "f1": 0.5776330076004343,
+        "support": 475
+      },
+      "1": {
+        "precision": 0.53125,
+        "recall": 0.6858789625360231,
+        "f1": 0.5987421383647799,
+        "support": 347
+      },
+      "2": {
+        "precision": 0.8293172690763052,
+        "recall": 0.7911877394636015,
+        "f1": 0.8098039215686275,
+        "support": 1566
+      }
+    }
+  },
+  "accuracy_delta_student_minus_baseline": 0.004606365159129044,
+  "macro_f1_delta_student_minus_baseline": -0.0061135409221328985,
+  "paired_disagreements": 416,
+  "mcnemar": {
+    "only_baseline_correct": 178,
+    "only_student_correct": 189,
+    "exact_two_sided_p": 0.6017336584279651
+  },
+  "bootstrap": {
+    "method": "paired_percentile_bootstrap",
+    "n_resamples": 2000,
+    "seed": 0,
+    "confidence": 0.95,
+    "accuracy_delta_ci": [
+      -0.01005025125628145,
+      0.01968174204355111
+    ],
+    "macro_f1_delta_ci": [
+      -0.02405505924855833,
+      0.012813214132041617
+    ]
+  },
+  "training_overlap_check": {
+    "training_texts_checked": 2259,
+    "exact_overlap": 0
+  }
+}

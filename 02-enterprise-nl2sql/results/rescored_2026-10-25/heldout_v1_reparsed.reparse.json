@@ -1,0 +1,9 @@
+{
+  "input": "results/heldout_predictions_v1.jsonl",
+  "input_sha256": "1592b120c96753000d431fbb7a7bd977bd42c848c685896e43aedb9317a3c574",
+  "statuses": {
+    "sql": 21,
+    "decline": 4
+  },
+  "sql_changed_ids": []
+}

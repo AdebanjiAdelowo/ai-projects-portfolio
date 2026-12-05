@@ -1,0 +1,5 @@
+# Source datasets are fetched by fetch_data.py and never committed.
+data/*
+!data/.gitkeep
+!data/README.md
+.venv/

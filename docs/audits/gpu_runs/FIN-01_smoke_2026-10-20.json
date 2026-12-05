@@ -1,0 +1,119 @@
+{
+  "job": "FIN-01",
+  "mode": "smoke",
+  "status": "passed",
+  "scientific_validation": "none (smoke run: 64 training sentences, 4 optimizer steps)",
+  "platform": "kaggle",
+  "kernel": "adebanjiadelowo/fin01-smoke-41abe5f (private), version 2",
+  "commit": "41abe5fb2f5613b7dfcd25df41549fb8eddcdbc3",
+  "source": "private Kaggle dataset adebanjiadelowo/ai-portfolio-src-41abe5f (git bundle, sha256 7ac7eadd2731caa3086ebc6439c435e98bf264f309191bc97a01393bc6711812)",
+  "runtime": {
+    "started_utc": "2026-10-20T13:56:52Z",
+    "nvidia_smi": "0, Tesla T4, 15360 MiB, 0 MiB, 580.178.04\n1, Tesla T4, 15360 MiB, 0 MiB, 580.178.04",
+    "python": "3.13.15",
+    "torch_preinstalled": "2.11.0+cu128",
+    "cuda_version": "12.8",
+    "disk_working_free_gb": 20.9
+  },
+  "packages": [
+    "numpy==2.1.3",
+    "pandas==2.3.3",
+    "safetensors==0.8.0",
+    "scikit-learn==1.6.1",
+    "tokenizers==0.23.1",
+    "torch==2.11.0+cu128",
+    "transformers==5.19.0"
+  ],
+  "timing_seconds": {
+    "job": 98.5,
+    "kernel": 117.9
+  },
+  "gpu_quota_used_hours": {
+    "attempt_1_clone_failed": 0.02,
+    "attempt_2": 0.04,
+    "note": "Kaggle quota granularity 0.01 h"
+  },
+  "peak_gpu_memory_used_mib": {
+    "0": 3043,
+    "1": 3
+  },
+  "training": {
+    "epochs": 1,
+    "train_examples": 64,
+    "batch_size": 16,
+    "optimizer_steps": 4,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.0310124903917313,
+        "val_accuracy": 0.640625,
+        "val_macro_f1": 0.44346635367762127
+      }
+    ],
+    "dropped_layers": [
+      0,
+      1,
+      11
+    ]
+  },
+  "data_integrity": "FinancialPhraseBank zip and sent_valid.csv passed SHA-256 checks in fetch_data.sh",
+  "models": {
+    "teacher": {
+      "layers": 12,
+      "params_M": 109.48,
+      "ms_per_sample_t4": 4.425,
+      "test_first_64": 0.9844,
+      "external_accuracy": 0.7253,
+      "external_macro_f1": 0.6682
+    },
+    "layer_dropped_no_kd": {
+      "layers": 9,
+      "params_M": 88.22,
+      "ms_per_sample_t4": 2.92,
+      "test_first_64": 0.6406,
+      "external_accuracy": 0.657,
+      "external_macro_f1": 0.2753
+    },
+    "distilled_student": {
+      "layers": 9,
+      "params_M": 88.22,
+      "ms_per_sample_t4": 2.877,
+      "test_first_64": 0.7031,
+      "external_accuracy": 0.5021,
+      "external_macro_f1": 0.3446
+    }
+  },
+  "external_eval": {
+    "n": 2388,
+    "training_overlap_check": {
+      "training_texts_checked": 2259,
+      "exact_overlap": 0
+    },
+    "mcnemar": {
+      "only_baseline_correct": 789,
+      "only_student_correct": 256,
+      "exact_two_sided_p": 1.059871935914121e-63
+    }
+  },
+  "cross_check": "teacher external accuracy 0.7253 / macro-F1 0.6682 on T4 equals the CPU measurement in 01-financial-sentiment-distillation/results/results_external_twitter_finbert_v1.json",
+  "artifacts_on_kaggle": [
+    "runs/FIN-01/41abe5f-smoke/best_student/config.json",
+    "runs/FIN-01/41abe5f-smoke/best_student/model.safetensors",
+    "runs/FIN-01/41abe5f-smoke/best_student/tokenizer.json",
+    "runs/FIN-01/41abe5f-smoke/best_student/tokenizer_config.json",
+    "runs/FIN-01/41abe5f-smoke/external_eval.json",
+    "runs/FIN-01/41abe5f-smoke/external_paired_predictions.csv",
+    "runs/FIN-01/41abe5f-smoke/fin01_report.json",
+    "runs/FIN-01/41abe5f-smoke/last_epoch.pt",
+    "runs/FIN-01/41abe5f-smoke/phrasebank_allagree_sentences.txt",
+    "runs/FIN-01/41abe5f-smoke/pip_freeze.txt",
+    "runs/FIN-01/41abe5f-smoke/run_env.json",
+    "smoke_meta/gpu_monitor.csv",
+    "smoke_meta/job.log",
+    "smoke_meta/runtime_checks.json"
+  ],
+  "warnings": [
+    "unauthenticated Hugging Face Hub requests (rate limits only)",
+    "torch.cuda.is_bf16_supported() returned True on Tesla T4 (sm_75, no native bf16)"
+  ]
+}

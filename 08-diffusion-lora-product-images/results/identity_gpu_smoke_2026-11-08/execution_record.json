@@ -1,0 +1,54 @@
+{
+  "status": "gpu_pipeline_smoke_verified",
+  "run_date": "2026-11-08",
+  "independent_verification_date": "2026-11-28",
+  "kernel_url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-identity-smoke-devicefix-20261108",
+  "kernel_version": 1,
+  "source_commit": "248c594",
+  "bundle_sha256": "f7f78cb93a13ddc27954cec45bfb6fb2c8ba561b1603dc122629113ef57c21af",
+  "launcher_sha256": "5c202d760a3a7284e5192b46b645a6a31cfbbcac52d3ad03a121c351f09b69bc",
+  "private_dataset": "adebanjiadelowo/diff08-identity-smoke-20261029-inputs",
+  "input_transport": "existing private photos with updated code/config and verified final manifest",
+  "subject": "robot_toy",
+  "adaptation_photos": 5,
+  "role": "development",
+  "training_seed": 42,
+  "initial_optimizer_updates": 4,
+  "resumed_optimizer_updates": 2,
+  "generated_images": 4,
+  "wall_seconds": 215.60375183099998,
+  "peak_training_allocated_vram_gb_decimal": 7.99,
+  "retained_output_bytes": 308476398,
+  "cash_budget_usd": 0,
+  "remaining_shared_gpu_hours_before_as_observed_on_run_date": 24.91,
+  "remaining_shared_gpu_hours_after_as_observed_on_run_date": 24.74,
+  "quota_scope": "Shared rounded account readings, not an isolated per-job charge or current quota",
+  "training_losses_rounded": [
+    0.42,
+    0.0805,
+    0.3952,
+    0.0361
+  ],
+  "resumed_losses_rounded": [
+    0.3952,
+    0.0361
+  ],
+  "loss_scope": "Single noisy training batches, not evaluation or evidence of image quality",
+  "raw_log_sha256": "d4c5b53b45b0938b158215eb76e7662cf9dde115781f8d960a724f57ca31aa7b",
+  "images_and_weights_in_git": false,
+  "scientifically_validated": false,
+  "production_ready": false,
+  "warnings": [
+    "TorchAO reported unavailable Tensor objects; quantized checkpoint loading was not exercised",
+    "Diffusers torch_dtype/upcast_vae and HF local_dir_use_symlinks deprecation warnings",
+    "VAE precision warnings during pipeline upcasting; no uniform image or non-finite adapter was detected",
+    "Missing CLIP adapter-key warnings agree with frozen text encoders and UNet-only LoRA",
+    "Unauthenticated HF download warning affected rate limits; files passed pinned integrity checks"
+  ],
+  "pending": [
+    "full development training protocol and budget",
+    "development copy/transformation controls",
+    "frozen identity/prompt-adherence rubric and blind ratings",
+    "final-subject evaluation"
+  ]
+}

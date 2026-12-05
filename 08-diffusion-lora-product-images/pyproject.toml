@@ -1,0 +1,25 @@
+[project]
+name = "diff08-diffusion-lora-product-images"
+version = "0.1.0"
+description = "DIFF-08 CPU test environment: tiny-SDXL train/resume/inference smoke tests and data checks"
+requires-python = ">=3.11,<3.13"
+# Pins match gpu_jobs/requirements/diff08.txt (verified on CPU 2026-10-20).
+dependencies = [
+    "torch==2.14.1",
+    "torchvision",
+    "diffusers==0.41.0",
+    "transformers==5.19.0",
+    "peft==0.21.2",
+    "accelerate==1.15.0",
+    "safetensors>=0.4",
+    "Pillow>=10",
+    "numpy>=1.26",
+    "pyyaml>=6",
+    "tqdm>=4.65",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4"]
+
+[tool.uv]
+package = false

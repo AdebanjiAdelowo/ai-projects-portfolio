@@ -1,0 +1,22 @@
+{
+  "status": "cpu_runtime_validated",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "versions": {
+    "torch": "2.11.0+cpu",
+    "torchvision": "0.26.0+cpu",
+    "diffusers": "0.41.0",
+    "transformers": "5.19.0",
+    "peft": "0.21.2",
+    "accelerate": "1.15.0",
+    "uv": "0.13.5"
+  },
+  "trainer_imports": true,
+  "random_unet_adapter_export": true,
+  "checkpoint_restore_test_passed": true,
+  "cuda_runtime_validated": false,
+  "sdxl_model_loading_validated": false,
+  "training_started": false,
+  "model_download_started": false,
+  "generated_images": 0,
+  "setup_and_check_seconds": 56.24266020100001
+}

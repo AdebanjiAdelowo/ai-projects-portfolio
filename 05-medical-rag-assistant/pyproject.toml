@@ -1,0 +1,16 @@
+[project]
+name = "medical-rag-retrieval-eval"
+version = "0.1.0"
+description = "CPU-only retrieval evaluation environment for project 05 (BM25, MiniLM dense, hybrid); no LLM or paid API"
+requires-python = ">=3.11,<3.13"
+# numpy/pytest pinned to .github/workflows/audit-cpu-requirements.lock.txt so local and CI results match.
+dependencies = ["numpy==2.4.6"]
+
+[dependency-groups]
+dev = ["pytest==9.1.1"]
+# Only needed for scripts/dense_liveqa_eval.py; versions chosen from the local uv cache.
+dense = ["torch==2.14.1", "transformers==5.19.0"]
+
+[tool.uv]
+package = false
+default-groups = ["dev"]

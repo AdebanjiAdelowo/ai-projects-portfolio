@@ -1,3 +1,6 @@
+# NOTE: GitHub Actions only reads workflows from the repository root, so this
+# file never runs. Project 09 is tested by the root workflows
+# .github/workflows/audit-cpu.yml and .github/workflows/segmentation-api-cpu.yml.
 name: CI
 
 on:

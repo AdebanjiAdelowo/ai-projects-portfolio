@@ -1,0 +1,240 @@
+{
+  "job": "FIN-01",
+  "status": "measured",
+  "device": "cuda",
+  "teacher": "ProsusAI/finbert",
+  "teacher_revision": "4556d13015211d73dccd3fdd39d39232506f3e43",
+  "phrasebank_zip_sha256": "0e1a06c4900fdae46091d031068601e3773ba067c7cecb5b0da1dcba5ce989a6",
+  "splits": {
+    "train": {
+      "n": 1629,
+      "sha256": "477ae5e98640c14083f4f79a1773137163b549203abbba45aad0d18879cdf623"
+    },
+    "validation": {
+      "n": 182,
+      "sha256": "f9bfbc647b59c698ae8228e4a7f3478c5f43f4eefad747d823bfcff0bd922519"
+    },
+    "test": {
+      "n": 453,
+      "sha256": "1305692c4fa0033c19824d8a1139d16eac25e67172376175f193ab9b887f7cc3"
+    }
+  },
+  "dropped_layers": [
+    0,
+    1,
+    11
+  ],
+  "hyperparameters": {
+    "n_drop": 3,
+    "epochs": 3,
+    "batch_size": 16,
+    "lr": 2e-05,
+    "temperature": 3.0,
+    "alpha": 0.7,
+    "seed": 44
+  },
+  "split_seed": 42,
+  "deterministic_algorithms": true,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.25496468937718403,
+      "val_accuracy": 0.967032967032967,
+      "val_macro_f1": 0.9515077023926581
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.07827665978202633,
+      "val_accuracy": 0.978021978021978,
+      "val_macro_f1": 0.9701129490441883
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.06356967105438896,
+      "val_accuracy": 0.9725274725274725,
+      "val_macro_f1": 0.9618346882515589
+    }
+  ],
+  "best_epoch_by_validation": {
+    "epoch": 2,
+    "val_macro_f1": 0.9701129490441883
+  },
+  "test_overlap_caveat": "PhraseBank test sentences were likely in ProsusAI/finbert's own fine-tuning data; use the external results for generalisation.",
+  "models": {
+    "teacher": {
+      "test": {
+        "accuracy": 0.9757174392935982,
+        "macro_f1": 0.9645535572920062,
+        "per_class": {
+          "0": {
+            "precision": 0.9823008849557522,
+            "recall": 0.9736842105263158,
+            "f1": 0.9779735682819384,
+            "support": 114
+          },
+          "1": {
+            "precision": 0.8823529411764706,
+            "recall": 0.9836065573770492,
+            "f1": 0.9302325581395349,
+            "support": 61
+          },
+          "2": {
+            "precision": 0.9963235294117647,
+            "recall": 0.9748201438848921,
+            "f1": 0.9854545454545455,
+            "support": 278
+          }
+        },
+        "f1_weighted": 0.9761358420905436
+      },
+      "ms_per_sample_first_pass_unwarmed": 3.535,
+      "params_M": 109.48,
+      "weights_mb": 417.65,
+      "layers": 12,
+      "external": {
+        "accuracy": 0.7252931323283082,
+        "macro_f1": 0.6681732301000801,
+        "per_class": {
+          "0": {
+            "precision": 0.610752688172043,
+            "recall": 0.5978947368421053,
+            "f1": 0.6042553191489362,
+            "support": 475
+          },
+          "1": {
+            "precision": 0.4934579439252336,
+            "recall": 0.760806916426513,
+            "f1": 0.5986394557823129,
+            "support": 347
+          },
+          "2": {
+            "precision": 0.8530259365994236,
+            "recall": 0.756066411238825,
+            "f1": 0.8016249153689912,
+            "support": 1566
+          }
+        },
+        "f1_weighted": 0.7328700943132527
+      }
+    },
+    "layer_dropped_no_kd": {
+      "test": {
+        "accuracy": 0.6181015452538632,
+        "macro_f1": 0.2709610736794659,
+        "per_class": {
+          "0": {
+            "precision": 0.75,
+            "recall": 0.02631578947368421,
+            "f1": 0.05084745762711865,
+            "support": 114
+          },
+          "1": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 61
+          },
+          "2": {
+            "precision": 0.6169265033407573,
+            "recall": 0.9964028776978417,
+            "f1": 0.7620357634112792,
+            "support": 278
+          }
+        },
+        "f1_weighted": 0.48044713553604224
+      },
+      "ms_per_sample_first_pass_unwarmed": 2.607,
+      "params_M": 88.22,
+      "weights_mb": 336.54,
+      "layers": 9,
+      "external": {
+        "accuracy": 0.657035175879397,
+        "macro_f1": 0.2752604314030115,
+        "per_class": {
+          "0": {
+            "precision": 0.42105263157894735,
+            "recall": 0.016842105263157894,
+            "f1": 0.032388663967611336,
+            "support": 475
+          },
+          "1": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 347
+          },
+          "2": {
+            "precision": 0.6589278176445758,
+            "recall": 0.9968071519795658,
+            "f1": 0.7933926302414231,
+            "support": 1566
+          }
+        },
+        "f1_weighted": 0.5267326106962664
+      }
+    },
+    "distilled_student": {
+      "test": {
+        "accuracy": 0.9801324503311258,
+        "macro_f1": 0.9765668908359749,
+        "per_class": {
+          "0": {
+            "precision": 1.0,
+            "recall": 0.9385964912280702,
+            "f1": 0.9683257918552036,
+            "support": 114
+          },
+          "1": {
+            "precision": 0.967741935483871,
+            "recall": 0.9836065573770492,
+            "f1": 0.975609756097561,
+            "support": 61
+          },
+          "2": {
+            "precision": 0.9753521126760564,
+            "recall": 0.9964028776978417,
+            "f1": 0.9857651245551602,
+            "support": 278
+          }
+        },
+        "f1_weighted": 0.980008918365958
+      },
+      "ms_per_sample_first_pass_unwarmed": 2.606,
+      "params_M": 88.22,
+      "weights_mb": 336.54,
+      "layers": 9,
+      "external": {
+        "accuracy": 0.7349246231155779,
+        "macro_f1": 0.6625482470807208,
+        "per_class": {
+          "0": {
+            "precision": 0.6380208333333334,
+            "recall": 0.5157894736842106,
+            "f1": 0.570430733410943,
+            "support": 475
+          },
+          "1": {
+            "precision": 0.5222929936305732,
+            "recall": 0.7089337175792507,
+            "f1": 0.6014669926650367,
+            "support": 347
+          },
+          "2": {
+            "precision": 0.8245270711024135,
+            "recall": 0.8071519795657727,
+            "f1": 0.8157470151661826,
+            "support": 1566
+          }
+        },
+        "f1_weighted": 0.7358138486495844
+      }
+    }
+  },
+  "external": {
+    "csv": "sent_valid.csv",
+    "n": 2388,
+    "sha256": "31ea8274c98b52212daa68f2fb962811bf1913c1efe51b99765c8e2311806de6",
+    "label_map": "twitter-fin",
+    "next": "python external_holdout_eval.py --csv <output-dir>/external_paired_predictions.csv --output <output-dir>/external_eval.json"
+  }
+}

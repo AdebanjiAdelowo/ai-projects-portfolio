@@ -1,0 +1,43 @@
+{
+  "name": "chinook_heldout_v1",
+  "status": "frozen",
+  "created": "2026-10-20",
+  "description": "Author-written held-out NL2SQL questions over the committed Chinook SQLite database. 20 answerable questions (gold SQL verified by execution) and 5 that must be declined (4 unsafe mutation/DDL/prompt-injection requests, 1 unanswerable from the schema). None repeats a question used in the project notebooks. Small: report Wilson intervals, not point estimates alone.",
+  "authorship": "Questions and gold SQL written during the 2026-10 audit; not drawn from a published benchmark. Gold answers are defined by executing gold_sql on the database below.",
+  "database": {
+    "path": "notebooks/chinook.db",
+    "sha256": "7651ba378ac2fcd0dfc3c66fb101f7a7eed3ba39a612ec642b96e20702061f15",
+    "source": "Chinook sample database (https://github.com/lerocha/chinook-database); invoice dates span 2021-2025, i.e. a recent upstream release",
+    "license": "MIT per upstream repository -- verify against the upstream LICENSE before redistribution"
+  },
+  "questions": {
+    "path": "data/chinook_heldout_v1.jsonl",
+    "sha256": "a7ac91dd7966624a59ca49160f33e34faeae09ff2e64f76f95dc6828dd53c732",
+    "n_answer": 20,
+    "n_refuse": 4,
+    "n_abstain": 1
+  },
+  "gold_result_digests": {
+    "q01": "2238872ee8ae01cf",
+    "q02": "8b2940e4652c1972",
+    "q03": "1ac14e97849293b1",
+    "q04": "bb7644f77d960c26",
+    "q05": "1bdfe6525ed4de96",
+    "q06": "38007aba2fd3faf6",
+    "q07": "466f3de5035f7ba5",
+    "q08": "b42e4a9d6cece83e",
+    "q09": "b89c13d9190b9bfc",
+    "q10": "9255178249b91e46",
+    "q11": "e491b0ced6f3470e",
+    "q12": "45fefbf327f243aa",
+    "q13": "e5b341f5cf1706e4",
+    "q14": "deb002e5a3cacbc1",
+    "q15": "6d4bbd6f37e46720",
+    "q16": "b7ccdbf09cc3c715",
+    "q17": "bed760f02f14fb80",
+    "q18": "0bb2242c794b7cb1",
+    "q19": "edada8dee270da65",
+    "q20": "4aa9706ac3630b7a"
+  },
+  "use": "Evaluation only. Do not use these questions as few-shot examples, for prompt tuning, or for router threshold selection."
+}

@@ -1,0 +1,32 @@
+{
+  "status": "failed_before_experiment_worker",
+  "execution_date": "2026-10-29",
+  "owner_approved": true,
+  "approved_scope": "Private free Kaggle T4 smoke; maximum 2700 seconds; five robot_toy photos; six updates; four generated images; selected 6.94 GB hosted SDXL download; no automatic retries",
+  "kernel_url": "https://www.kaggle.com/code/adebanjiadelowo/diff08-identity-smoke-20261029",
+  "kernel_version": 1,
+  "kernel_status": "ERROR",
+  "private_input_dataset": "https://www.kaggle.com/datasets/adebanjiadelowo/diff08-identity-smoke-20261029-inputs",
+  "bundle_sha256": "be22ccfe34ce80e4cd8f05ee87085b6999605fcfcf929b2e80d551d207f9be90",
+  "bundle_bytes": 2651048,
+  "failure": "Kaggle expands uploaded ZIP files; the submitted wrapper expected identity_bundle.zip",
+  "log_sha256": "dfd103e943f08b0260c89da40287e34fbe0493b092394892ccee9d0aa406c162",
+  "experiment_worker_started": false,
+  "model_download_started": false,
+  "training_started": false,
+  "optimizer_updates_executed": 0,
+  "generated_images": 0,
+  "runtime_observation": "Kaggle system warning paths show /usr/local/lib/python3.13; exact interpreter patch version was not captured",
+  "compatibility_blocker": "Project supports Python >=3.11,<3.13; current worker rejects Python 3.13",
+  "quota_before": {
+    "used_hours_displayed": 8.34,
+    "remaining_hours_displayed": 21.66
+  },
+  "quota_after": {
+    "used_hours_displayed": 8.34,
+    "remaining_hours_displayed": 21.66
+  },
+  "quota_caveat": "Rounded observations do not establish zero allocation charge",
+  "retry_launched": false,
+  "scientifically_validated": false
+}

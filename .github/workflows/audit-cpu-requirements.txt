@@ -1,0 +1,21 @@
+# Input constraints for CPU-only audit CI. The pinned, resolved set used by CI is
+# audit-cpu-requirements.lock.txt; regenerate it with:
+#   uv pip compile .github/workflows/audit-cpu-requirements.txt \
+#     --python-version 3.11 --python-platform x86_64-unknown-linux-gnu \
+#     -o .github/workflows/audit-cpu-requirements.lock.txt
+pytest>=8,<10
+numpy>=1.26,<3
+pandas>=2.1,<3
+scikit-learn>=1.4,<2
+Pillow>=10,<13
+nbformat>=5.9,<6
+ruff>=0.4
+# Project 09 (no torch, transformers or model weights)
+scipy>=1.11,<2
+scikit-image>=0.21,<1
+opencv-python-headless>=4.8,<6
+fastapi>=0.111,<1
+python-multipart>=0.0.9
+httpx>=0.27,<1
+# Project 06 reference ROUGE (stemmed rougeLsum)
+rouge-score==0.1.2

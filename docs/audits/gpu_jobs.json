@@ -1,0 +1,267 @@
+{
+  "schema_version": 2,
+  "updated": "2026-10-26",
+  "branch": "audit/nine-projects-2026-10",
+  "policy": "No job runs automatically. MODE=full requires APPROVED=yes after owner approval of job, platform, dataset and budget. Never train on the owner's laptop.",
+  "readiness_levels": {
+    "PREPARED_CODE_PATH_ONLY": "entry point exists; not executable on CPU",
+    "PREPARED_CPU_SMOKE_TESTED": "end-to-end CPU smoke test with tiny model/data passed",
+    "MEASURED_ON_CPU_FOR_MINILM": "results already measured on CPU for the default encoder",
+    "GPU_READY": "a hosted GPU smoke run succeeded (none yet)",
+    "BLOCKED": "cannot run until the listed blockers are resolved"
+  },
+  "platforms": [
+    "kaggle",
+    "colab",
+    "lightning_ai"
+  ],
+  "launcher_notebook": "gpu_jobs/gpu_job_launcher.ipynb",
+  "jobs": [
+    {
+      "id": "FIN-01",
+      "project": "01-financial-sentiment-distillation",
+      "workload": "training",
+      "priority": "P1",
+      "entrypoint": "01-financial-sentiment-distillation/scripts/distill.py",
+      "launcher": "bash gpu_jobs/run_job.sh FIN-01",
+      "readiness": "GPU_READY",
+      "gpu_run_completed": true,
+      "data": [
+        {
+          "name": "Financial PhraseBank v1.0 (sentences_allagree)",
+          "revision": "takala/financial_phrasebank@8d3fe0c",
+          "sha256": "0e1a06c4900fdae46091d031068601e3773ba067c7cecb5b0da1dcba5ce989a6",
+          "license": "CC BY-NC-SA 3.0"
+        },
+        {
+          "name": "Twitter Financial News Sentiment sent_valid.csv (external test)",
+          "revision": "zeroshot/twitter-financial-news-sentiment@ccbe24d",
+          "sha256": "31ea8274c98b52212daa68f2fb962811bf1913c1efe51b99765c8e2311806de6",
+          "license": "MIT"
+        }
+      ],
+      "evaluation": "PhraseBank test once (overlap caveat) + external tweets, paired teacher vs student (McNemar, bootstrap)",
+      "estimated_resources": {
+        "gpu": "T4 16 GB (peak 3.1 GiB)",
+        "runtime": "measured: 258 s kernel, 0.07 GPU-h",
+        "status": "measured"
+      },
+      "blockers": [
+        "additional runs or protocol changes need owner approval"
+      ],
+      "smoke_run": {
+        "date": "2026-10-20",
+        "platform": "kaggle T4",
+        "commit": "41abe5fb2f5613b7dfcd25df41549fb8eddcdbc3",
+        "record": "docs/audits/gpu_runs/FIN-01_smoke_2026-10-20.json",
+        "job_seconds": 98.5,
+        "peak_gpu_memory_mib": 3043
+      },
+      "full_run": {
+        "date": "2026-10-20",
+        "status": "passed",
+        "platform": "kaggle T4",
+        "kernel": "adebanjiadelowo/fin01-full-2fbda19 v1",
+        "commit": "2fbda1961f4883feeca6ca08b53cacbb516eccfc",
+        "record": "docs/audits/gpu_runs/FIN-01_full_2026-10-20.json",
+        "report": "docs/audits/FIN01_RESULTS_2026-10-20.md",
+        "kernel_seconds": 258.2,
+        "gpu_quota_hours": 0.07,
+        "peak_gpu_memory_mib": 3177
+      },
+      "matched_ablation": {
+        "status": "complete_verified",
+        "training_seeds": [
+          42,
+          43,
+          44
+        ],
+        "split_seed": 42,
+        "record": "docs/audits/gpu_runs/FIN-01_kd_vs_ce_2026-10-22.json",
+        "results": "docs/audits/FIN01_KD_VS_CE_RESULTS_2026-10-22.md",
+        "primary_result": "External macro-F1 KD 0.6595 vs CE 0.6626; paired seed difference -0.0032, 95% t CI [-0.0233,+0.0169]; no demonstrated KD advantage."
+      }
+    },
+    {
+      "id": "PEFT-07A",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "training",
+      "priority": "P2",
+      "entrypoint": "07-lora-qlora-finetuning/scripts/peft_job.py",
+      "launcher": "bash gpu_jobs/run_job.sh PEFT-07A",
+      "readiness": "PREPARED_CPU_SMOKE_TESTED",
+      "gpu_run_completed": false,
+      "data": [
+        {
+          "name": "fka/prompts.chat prompts.csv",
+          "revision": "22551c88927cfa077acf46444b07521e8c9d6a22",
+          "sha256": "55c509d8d0d620281bc89627da719ee83fd8a660ae4c4da3a9d84e71c0f359fc",
+          "license": "CC0-1.0"
+        }
+      ],
+      "model": {
+        "id": "meta-llama/Llama-3.2-1B-Instruct",
+        "access": "gated (Llama 3.2 Community License)",
+        "revision": "pin before full run"
+      },
+      "evaluation": "held-out per-token NLL on 509 unseen prompts, adapter vs disabled adapter, paired bootstrap",
+      "estimated_resources": {
+        "gpu": "T4 (fp32 base) or L4/A10G (bf16)",
+        "runtime": "20-40 min / 300 steps",
+        "disk": "~10 GB",
+        "status": "estimate"
+      },
+      "blockers": [
+        "gated model access (HF_TOKEN)",
+        "owner approval"
+      ]
+    },
+    {
+      "id": "PEFT-07B",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "training",
+      "priority": "P2",
+      "entrypoint": "07-lora-qlora-finetuning/scripts/peft_job.py --method qlora",
+      "launcher": "bash gpu_jobs/run_job.sh PEFT-07B",
+      "readiness": "PREPARED_CODE_PATH_ONLY",
+      "gpu_run_completed": false,
+      "note": "4-bit loading needs bitsandbytes on CUDA and cannot be exercised on CPU",
+      "estimated_resources": {
+        "gpu": "T4 or better",
+        "runtime": "20-40 min",
+        "status": "estimate"
+      },
+      "blockers": [
+        "bitsandbytes on host",
+        "gated model access",
+        "owner approval"
+      ]
+    },
+    {
+      "id": "PEFT-07C",
+      "project": "07-lora-qlora-finetuning",
+      "workload": "matched_comparison",
+      "priority": "P2",
+      "entrypoint": "run PEFT-07A and PEFT-07B with identical data, steps, seed",
+      "launcher": "bash gpu_jobs/run_job.sh PEFT-07C",
+      "readiness": "PREPARED_CODE_PATH_ONLY",
+      "gpu_run_completed": false,
+      "note": "Replaces the notebooks' uncontrolled 1B-Instruct LoRA vs 8B-base QLoRA comparison",
+      "blockers": [
+        "as PEFT-07A/B"
+      ]
+    },
+    {
+      "id": "SUM-06",
+      "project": "06-llm-evaluation-langsmith",
+      "workload": "inference",
+      "priority": "P2",
+      "entrypoint": "06-llm-evaluation-langsmith/scripts/generate_summaries.py + score_predictions.py",
+      "launcher": "bash gpu_jobs/run_job.sh SUM-06",
+      "readiness": "PREPARED_CPU_SMOKE_TESTED",
+      "gpu_run_completed": false,
+      "data": [
+        {
+          "name": "abisee/cnn_dailymail 3.0.0 test parquet",
+          "revision": "96df5e686bee6baa90b8bee7c28b81fa3fa6223d",
+          "sha256": "04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e",
+          "license": "HF card apache-2.0; article text CNN/Daily Mail copyright, research use"
+        }
+      ],
+      "evaluation": "stemmed ROUGE-1/2/Lsum (rouge-score) with 95% bootstrap CIs, paired differences to Lead-3 and between models, exact coverage of the frozen ids, truncation/cap/failure counts (Lead-3 on full test already measured on CPU: 39.91/17.38/36.20)",
+      "estimated_resources": {
+        "gpu": "T4",
+        "runtime": "15-30 min for 500 articles x 3 models",
+        "status": "estimate"
+      },
+      "blockers": [
+        "owner approval (hosted GPU; or the 500-article local CPU run with cached models)",
+        "host downloads ~990 MB for flan_t5_base"
+      ],
+      "frozen_ids": "06-llm-evaluation-langsmith/results/cnndm_test_sample_seed0_n500.ids.txt (500 ids; smoke = first 8)",
+      "models": [
+        {
+          "name": "t5_base",
+          "id": "t5-base",
+          "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+          "license": "apache-2.0",
+          "note": "original T5; CNN/DM exposure in its multi-task mixture possible"
+        },
+        {
+          "name": "flan_t5_base",
+          "id": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "license": "apache-2.0",
+          "note": "never run here; ~990 MB download on the host; FLAN mixture likely includes CNN/DM"
+        },
+        {
+          "name": "t5_cnndm",
+          "id": "flax-community/t5-base-cnn-dm",
+          "revision": "ca9588f84b0269a7ba9267ebf6f5a4438e459d6e",
+          "license": "apache-2.0",
+          "note": "fine-tuned from t5-base-openwebtext, not t5-base; training split unstated"
+        }
+      ],
+      "readiness_note": "CPU smoke (8 articles, t5_base and t5_cnndm, cached weights) passed on 2026-10-24 with the generator before checkpoint/resume was added; the current code path is covered by fake-backend offline tests only. Reruns of the same RUN_ID resume via validated checkpoints."
+    },
+    {
+      "id": "MED-05",
+      "project": "05-medical-rag-assistant",
+      "workload": "embedding_inference",
+      "priority": "P3",
+      "entrypoint": "05-medical-rag-assistant/scripts/dense_liveqa_eval.py",
+      "launcher": "bash gpu_jobs/run_job.sh MED-05",
+      "readiness": "MEASURED_ON_CPU_FOR_MINILM",
+      "gpu_run_completed": false,
+      "note": "all-MiniLM-L6-v2 dense and hybrid results are measured on CPU; GPU only for larger encoders",
+      "blockers": [
+        "choose and licence-check a larger encoder"
+      ]
+    },
+    {
+      "id": "DIFF-08",
+      "project": "08-diffusion-lora-product-images",
+      "workload": "training",
+      "priority": "P3",
+      "entrypoint": "accelerate launch 08-diffusion-lora-product-images/scripts/train.py --config <reviewed yaml>",
+      "launcher": "DIFF_CONFIG=<yaml> bash gpu_jobs/run_job.sh DIFF-08",
+      "readiness": "PREPARED_CPU_SMOKE_TESTED",
+      "gpu_run_completed": false,
+      "note": "Licensed candidate datasets validated; tiny random-SDXL train/resume/infer tested earlier; latest protected-inference CLI unit-tested, full smoke not rerun; real image quality/numerics unverified.",
+      "estimated_resources": {
+        "gpu": "24 GB recommended at 1024 px; 16 GB at 512-768 px",
+        "runtime": "hours",
+        "status": "estimate"
+      },
+      "blockers": [
+        "owner task choice: subject identity or category/style adaptation",
+        "owner compute/platform/budget approval",
+        "development-only exploratory copy controls not executed"
+      ]
+    },
+    {
+      "id": "SEG-09A",
+      "project": "09-product-image-segmentation",
+      "workload": "inference",
+      "priority": "P3",
+      "entrypoint": "09-product-image-segmentation/scripts/evaluate_heldout.py",
+      "readiness": "BLOCKED",
+      "gpu_run_completed": false,
+      "blockers": [
+        "BiRefNet CPU/MPS/GPU evaluation approval pending; Finegrain non-learned baselines measured",
+        "U2Net/MODNet wrappers are stubs"
+      ]
+    },
+    {
+      "id": "SEG-09B",
+      "project": "09-product-image-segmentation",
+      "workload": "optional_training",
+      "readiness": "BLOCKED",
+      "gpu_run_completed": false,
+      "blockers": [
+        "no training pipeline implemented",
+        "training dataset/protocol not approved; Finegrain used for evaluation only"
+      ]
+    }
+  ]
+}
