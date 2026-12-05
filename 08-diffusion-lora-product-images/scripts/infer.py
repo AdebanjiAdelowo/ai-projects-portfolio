@@ -28,6 +28,7 @@ to the grid records every pair with its prompts, seed and generation settings.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from PIL import Image
@@ -48,6 +49,11 @@ NEGATIVE_PROMPT = "blurry, low quality, distorted, cartoon, painting, illustrati
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Generate base vs. LoRA comparison grid")
+    parser.add_argument("--base_revision", default=None, help="Full pinned HF commit for both model loads")
+    parser.add_argument("--weight_variant", choices=("auto", "fp16", "default"), default="auto",
+                        help="Explicit fp16/default never falls back to another weight variant")
+    parser.add_argument("--local-files-only", action="store_true", help="Never download model files")
+    parser.add_argument("--resolution", type=int, default=None, help="Optional square output size, multiple of 8")
     parser.add_argument("--base_model", default="stabilityai/stable-diffusion-xl-base-1.0")
     parser.add_argument("--lora_weights", required=True, help="Directory with saved LoRA weights")
     parser.add_argument("--prompts_file", default=None, help="Text file with one prompt per line")
@@ -94,27 +100,32 @@ def save_new_text(text: str, path: Path) -> None:
         handle.write(text)
 
 
-def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None):
+def load_base_pipeline(model_id: str, device: str = "cuda", dtype: str = None,
+                       revision=None, variant="auto", local_files_only=False):
     import torch
     from diffusers import DiffusionPipeline
 
     torch_dtype = getattr(torch, dtype) if dtype else (torch.float16 if device == "cuda" else torch.float32)
-    # Try the fp16 variant first (official SDXL release); fall back to default weights
-    try:
-        pipe = DiffusionPipeline.from_pretrained(
-            model_id, torch_dtype=torch_dtype, variant="fp16", use_safetensors=True,
-        )
-    except Exception:
-        pipe = DiffusionPipeline.from_pretrained(
-            model_id, torch_dtype=torch_dtype, use_safetensors=True,
-        )
+    options = {"revision": revision, "local_files_only": local_files_only,
+               "torch_dtype": torch_dtype, "use_safetensors": True}
+    # Explicitly pinned experiments must not silently load a different weight
+    # variant. Legacy auto retains support for local tiny models without fp16 files.
+    if variant != "auto":
+        if variant == "fp16":
+            options["variant"] = "fp16"
+        pipe = DiffusionPipeline.from_pretrained(model_id, **options)
+    else:
+        try:
+            pipe = DiffusionPipeline.from_pretrained(model_id, variant="fp16", **options)
+        except Exception:
+            pipe = DiffusionPipeline.from_pretrained(model_id, **options)
     pipe.to(device)
     pipe.set_progress_bar_config(disable=True)
     return pipe
 
 
 def generate_images(pipe, prompts: list[str], num_images: int, steps: int,
-                    guidance_scale: float, seed: int) -> list[Image.Image]:
+                    guidance_scale: float, seed: int, resolution=None) -> list[Image.Image]:
     import torch
 
     all_images = []
@@ -122,6 +133,7 @@ def generate_images(pipe, prompts: list[str], num_images: int, steps: int,
         # One CPU generator per image (seed + k): identical noise on any device, and
         # image k of a prompt does not depend on earlier prompts or batch size.
         generators = [torch.Generator(device="cpu").manual_seed(seed + k) for k in range(num_images)]
+        size = {} if resolution is None else {"height": resolution, "width": resolution}
         result = pipe(
             prompt=prompt,
             negative_prompt=NEGATIVE_PROMPT,
@@ -129,6 +141,7 @@ def generate_images(pipe, prompts: list[str], num_images: int, steps: int,
             num_inference_steps=steps,
             guidance_scale=guidance_scale,
             generator=generators,
+            **size,
         )
         all_images.extend(result.images)
     return all_images
@@ -160,6 +173,10 @@ def make_comparison_grid(base_imgs: list[Image.Image], lora_imgs: list[Image.Ima
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.base_revision is not None and not re.fullmatch(r"[0-9a-f]{40}", args.base_revision):
+        raise ValueError("--base_revision must be a full 40-character commit")
+    if args.resolution is not None and (args.resolution <= 0 or args.resolution % 8):
+        raise ValueError("--resolution must be positive and a multiple of 8")
     prompts = load_prompts(args.prompts_file)
     base_prompts = load_prompts(args.base_prompts_file) if args.base_prompts_file else prompts
     if len(base_prompts) != len(prompts):
@@ -177,19 +194,21 @@ def main(argv=None):
 
     # ── Base model ──────────────────────────────────────────────────────────
     print("\n[1/2] Generating base model images...")
-    base_pipe = load_base_pipeline(args.base_model, device, args.dtype)
+    load_options = {"revision": args.base_revision, "variant": args.weight_variant,
+                    "local_files_only": args.local_files_only}
+    base_pipe = load_base_pipeline(args.base_model, device, args.dtype, **load_options)
     scheduler = type(base_pipe.scheduler).__name__
     base_images = generate_images(base_pipe, base_prompts, args.num_images, args.steps,
-                                  args.guidance_scale, args.seed)
+                                  args.guidance_scale, args.seed, args.resolution)
     del base_pipe
     torch.cuda.empty_cache()
 
     # ── LoRA fine-tuned model ───────────────────────────────────────────────
     print("[2/2] Generating LoRA fine-tuned images...")
-    lora_pipe = load_base_pipeline(args.base_model, device, args.dtype)
+    lora_pipe = load_base_pipeline(args.base_model, device, args.dtype, **load_options)
     lora_pipe.load_lora_weights(args.lora_weights, weight_name=args.weight_name)
     lora_images = generate_images(lora_pipe, prompts, args.num_images, args.steps,
-                                  args.guidance_scale, args.seed)
+                                  args.guidance_scale, args.seed, args.resolution)
     del lora_pipe
     torch.cuda.empty_cache()
 
@@ -212,6 +231,8 @@ def main(argv=None):
               "lora_image": f"lora_{p * args.num_images + k:03d}.png"}
              for p in range(len(prompts)) for k in range(args.num_images)]
     manifest = {"base_model": str(args.base_model), "lora_file": str(lora_file),
+                "base_revision": args.base_revision, "weight_variant": args.weight_variant,
+                "local_files_only": args.local_files_only, "resolution": args.resolution,
                 "lora_sha256": lora_sha256,
                 "negative_prompt": NEGATIVE_PROMPT, "steps": args.steps,
                 "guidance_scale": args.guidance_scale, "scheduler": scheduler,

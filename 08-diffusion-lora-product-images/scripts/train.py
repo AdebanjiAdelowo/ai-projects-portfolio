@@ -49,6 +49,8 @@ from transformers import CLIPTextModel, CLIPTextModelWithProjection, CLIPTokeniz
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dataset_loader import build_dataloaders
+from sdxl_runtime import component_load_options, require_finite_loss
+from adapter_checkpoint import register_adapter_checkpoint_hooks
 
 DTYPES = {"float32": torch.float32, "float16": torch.float16, "bfloat16": torch.bfloat16}
 
@@ -97,9 +99,11 @@ def save_lora(peft_unet, directory) -> None:
     LoRA config so alpha/r scaling is reproduced instead of defaulting to alpha=r.
     """
     directory = Path(directory)
-    peft_unet.save_pretrained(directory)
     state = {k.removeprefix("base_model.model."): v
              for k, v in get_peft_model_state_dict(peft_unet).items()}
+    if not all(bool(torch.isfinite(value).all()) for value in state.values()):
+        raise FloatingPointError("Non-finite LoRA weights; adapter export refused")
+    peft_unet.save_pretrained(directory)
     StableDiffusionXLPipeline.save_lora_weights(
         directory, unet_lora_layers=convert_state_dict_to_diffusers(state),
         unet_lora_adapter_metadata=peft_unet.peft_config["default"].to_dict())
@@ -129,8 +133,10 @@ def encode_prompt_sdxl(batch, text_encoder, text_encoder_2, device, dtype):
 def sdxl_time_ids(batch, resolution, device, dtype):
     """[orig_h, orig_w, crop_top, crop_left, target_h, target_w] per sample."""
     bsz = batch["pixel_values"].shape[0]
-    target = torch.tensor([resolution, resolution]).repeat(bsz, 1)
-    return torch.cat([batch["original_size"], batch["crop_top_left"], target], dim=1).to(device, dtype)
+    target = torch.tensor([resolution, resolution], device=device, dtype=dtype).repeat(bsz, 1)
+    original_size = batch["original_size"].to(device=device, dtype=dtype)
+    crop_top_left = batch["crop_top_left"].to(device=device, dtype=dtype)
+    return torch.cat([original_size, crop_top_left, target], dim=1)
 
 
 def denoising_loss(unet, vae, text_encoder, text_encoder_2, noise_scheduler, batch, cfg,
@@ -246,24 +252,25 @@ def main():
 
     # ── Load model components ──────────────────────────────────────────────────
     model_id = cfg["model"]["base_model_id"]
-    revision = cfg["model"].get("revision")
+    component_options = component_load_options(cfg["model"])
+    weight_options = component_load_options(cfg["model"], weights=True)
     dtype = resolve_dtype(cfg["model"]["torch_dtype"])
     # The stock SDXL VAE overflows to NaN in fp16; keep it in fp32 unless told otherwise.
     vae_dtype = resolve_dtype(cfg["model"].get("vae_dtype", "float32"))
 
     # SDXL requires two tokenizers and two text encoders
-    tokenizer   = CLIPTokenizer.from_pretrained(model_id, subfolder="tokenizer", revision=revision)
-    tokenizer_2 = CLIPTokenizer.from_pretrained(model_id, subfolder="tokenizer_2", revision=revision)
+    tokenizer   = CLIPTokenizer.from_pretrained(model_id, subfolder="tokenizer", **component_options)
+    tokenizer_2 = CLIPTokenizer.from_pretrained(model_id, subfolder="tokenizer_2", **component_options)
 
     text_encoder = CLIPTextModel.from_pretrained(
-        model_id, subfolder="text_encoder", torch_dtype=dtype, revision=revision
+        model_id, subfolder="text_encoder", torch_dtype=dtype, **weight_options
     )
     text_encoder_2 = CLIPTextModelWithProjection.from_pretrained(
-        model_id, subfolder="text_encoder_2", torch_dtype=dtype, revision=revision
+        model_id, subfolder="text_encoder_2", torch_dtype=dtype, **weight_options
     )
-    vae = AutoencoderKL.from_pretrained(model_id, subfolder="vae", torch_dtype=vae_dtype, revision=revision)
-    unet = UNet2DConditionModel.from_pretrained(model_id, subfolder="unet", torch_dtype=dtype, revision=revision)
-    noise_scheduler = DDPMScheduler.from_pretrained(model_id, subfolder="scheduler", revision=revision)
+    vae = AutoencoderKL.from_pretrained(model_id, subfolder="vae", torch_dtype=vae_dtype, **weight_options)
+    unet = UNet2DConditionModel.from_pretrained(model_id, subfolder="unet", torch_dtype=dtype, **weight_options)
+    noise_scheduler = DDPMScheduler.from_pretrained(model_id, subfolder="scheduler", **component_options)
 
     # Freeze everything — only LoRA adapter params will be updated
     vae.requires_grad_(False)
@@ -305,6 +312,8 @@ def main():
     unet, optimizer, train_loader, lr_scheduler = accelerator.prepare(
         unet, optimizer, train_loader, lr_scheduler
     )
+    if cfg["training"].get("adapter_only_checkpoints", False):
+        register_adapter_checkpoint_hooks(accelerator)
     device = accelerator.device
     vae.to(device)
     text_encoder.to(device)
@@ -355,6 +364,7 @@ def main():
             with accelerator.accumulate(unet):
                 loss = denoising_loss(unet, vae, text_encoder, text_encoder_2, noise_scheduler,
                                       batch, cfg, device, dtype)
+                require_finite_loss(loss.detach().float().item())
                 accelerator.backward(loss)
                 if accelerator.sync_gradients:
                     accelerator.clip_grad_norm_(unet.parameters(), 1.0)
@@ -410,6 +420,7 @@ def main():
         metadata_path = Path(cfg["dataset"]["metadata_file"])
         manifest = {
             "job": "DIFF-08", "status": "completed", "final_step": global_step,
+            "finite_training_loss_checked": True, "finite_adapter_weights_checked": True,
             "best": best, "history": history,
             "config": cfg,
             "metadata_sha256": hashlib.sha256(metadata_path.read_bytes()).hexdigest(),

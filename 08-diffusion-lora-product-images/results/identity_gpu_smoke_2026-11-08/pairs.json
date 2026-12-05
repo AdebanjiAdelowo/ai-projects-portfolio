@@ -1,0 +1,36 @@
+{
+  "base_model": "stabilityai/stable-diffusion-xl-base-1.0",
+  "lora_file": "/kaggle/working/diff08_smoke/adapter/pytorch_lora_weights.safetensors",
+  "base_revision": "462165984030d82259a11f4367a4eed129e94a7b",
+  "weight_variant": "fp16",
+  "local_files_only": true,
+  "resolution": 512,
+  "lora_sha256": "e7974824ff482539f1a810131ac65baeee43ddbdb60032d32d7b2abc113b6472",
+  "negative_prompt": "blurry, low quality, distorted, cartoon, painting, illustration, bokeh, grainy",
+  "steps": 2,
+  "guidance_scale": 7.5,
+  "scheduler": "EulerDiscreteScheduler",
+  "device": "cuda",
+  "dtype": "float16",
+  "torch": "2.11.0+cu130",
+  "pairs": [
+    {
+      "prompt_index": 0,
+      "image_index": 0,
+      "seed": 0,
+      "base_prompt": "a toy in the jungle",
+      "lora_prompt": "a sks toy in the jungle",
+      "base_image": "base_000.png",
+      "lora_image": "lora_000.png"
+    },
+    {
+      "prompt_index": 1,
+      "image_index": 0,
+      "seed": 0,
+      "base_prompt": "a toy in the snow",
+      "lora_prompt": "a sks toy in the snow",
+      "base_image": "base_001.png",
+      "lora_image": "lora_001.png"
+    }
+  ]
+}

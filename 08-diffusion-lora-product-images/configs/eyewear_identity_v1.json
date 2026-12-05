@@ -1,0 +1,109 @@
+{
+  "product": "pink_sunglasses",
+  "images": [
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/qwNGguHxtUQ",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1440",
+      "height": "1440",
+      "sha256": "ca1572d6065a2947f65d093a2316d265186297c492a161b42fa879f9b6f3a089",
+      "file": "00.jpg",
+      "role": "train",
+      "review": ""
+    },
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/VgVvWHYwl3c",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1440",
+      "height": "1440",
+      "sha256": "0dc0e716de621603067a7d4ecb13057962fb34375cc70999763cbf5a0493f96f",
+      "file": "01.jpg",
+      "role": "train",
+      "review": ""
+    },
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/fmKN0MyGwM0",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1080",
+      "height": "1080",
+      "sha256": "b6086d4352d274ca5ae7c522c008f697852ce49ba7b864384677f535c96290b3",
+      "file": "02.jpg",
+      "role": "train",
+      "review": ""
+    },
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/s2E2xZ3W9sk",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1280",
+      "height": "1280",
+      "sha256": "1aa3c2e432ffc7f2e32ecf1d536b99a1e8d23761efc634b936233c4e80c553f6",
+      "file": "03.jpg",
+      "role": "train",
+      "review": ""
+    },
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/V7omo1FbNEM",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1545",
+      "height": "1545",
+      "sha256": "0f4ca83b161dbdbcc642235dedfc3c95a3d78f9ad994e2a493b94f4339f6942d",
+      "file": "04.jpg",
+      "role": "excluded",
+      "review": "Black letterbox bars"
+    },
+    {
+      "product_id": "pink_sunglasses",
+      "caption": "a photo of sks glasses",
+      "class_noun": "glasses",
+      "source": "DreamBooth dataset",
+      "source_url": "https://unsplash.com/photos/fvOhi4nCMIo",
+      "license": "Unsplash",
+      "attribution": "https://unsplash.com/@laurachouette on Unsplash",
+      "width": "1280",
+      "height": "1280",
+      "sha256": "8904a9e280461dee836cab2f7354e0f7dc3ff97a31d9826239ea99f313cfcc23",
+      "file": "05.jpg",
+      "role": "reference",
+      "review": "Distinct open-temple view"
+    }
+  ],
+  "evaluation": {
+    "prompts": [
+      "a product photo of sks pink sunglasses against a matte white backdrop",
+      "a close-up of sks pink sunglasses on a slate plinth in soft studio light",
+      "a three-quarter product photo of sks pink sunglasses on pale blue paper"
+    ],
+    "seeds": [
+      42,
+      43
+    ],
+    "steps": 20,
+    "resolution": 512,
+    "guidance_scale": 7.5
+  }
+}

@@ -307,3 +307,24 @@ transformers/torch/huggingface_hub), `test_quickstart_guards.py` (5); the
 Integration note: `docs/audits/CPU_REPRODUCTION.md` and the GPU job inventory do
 not reference `infer.py --output` for DIFF-08, so no shared doc needs updating
 for the CLI change.
+
+## 2026-10-27 owner task decision
+
+The owner selected subject identity personalization, one adapter per object.
+See [the identity protocol](IDENTITY_PROTOCOL_2026-10-27.md). Subject roles are
+frozen (10 development, 10 final; pink_sunglasses reserved final); 107 cached
+image hashes verified. A development request for robot_toy was prepared without
+loading any model. Final adaptation requires a development-frozen protocol.
+Task selection does not approve training, generation, embedding controls,
+downloads or GPU execution. Historical task-pending statements above are superseded
+by this dated decision; historical evidence remains unchanged.
+
+## 2026-11-28 GPU smoke closeout
+
+The owner-approved November 8 device-fix run completed on a Kaggle Tesla T4.
+Four initial updates, two resumed updates and four paired smoke images were
+verified. Independent CPU inspection on November 28 confirmed optimizer counters,
+bitwise-equal resumed optimizer and adapter files, finite adapter tensors,
+inference adapter hashes, image dimensions and matched seeds. This measures
+pipeline execution. Quality and memorization evaluation remain pending.
+[Measured smoke report](KAGGLE_GPU_PREFLIGHT_2026-11-08.md#successful-device-fix-run)

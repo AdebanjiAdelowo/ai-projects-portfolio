@@ -1,0 +1,30 @@
+/tmp/diff08-overlay-o5y042q0/.venv/lib/python3.13/site-packages/torchao/quantization/quant_api.py:1745: SyntaxWarning: invalid escape sequence '\.'
+  * regex for parameter names, must start with `re:`, e.g. `re:language\.layers\..+\.q_proj.weight`.
+Unable to import `torchao` Tensor objects. This may affect loading checkpoints serialized with `torchao`
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import torch,train,infer; assert torch.cuda.is_available() and torch.version.cuda == "12.8"; assert (torch.ones(1, device="cuda") + 1).item() == 2
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Traceback (most recent call last):
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 164, in <module>
+    main()
+    ~~~~^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 56, in main
+    run([python, '-c',
+    ~~~^^^^^^^^^^^^^^^
+         'import torch,train,infer; '
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         'assert torch.cuda.is_available() and torch.version.cuda == "12.8"; '
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         'assert (torch.ones(1, device="cuda") + 1).item() == 2'],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        cwd=ROOT / 'scripts')
+        ^^^^^^^^^^^^^^^^^^^^^
+  File "/kaggle/working/identity_bundle/scripts/kaggle_identity_worker.py", line 17, in run
+    subprocess.run([str(a) for a in argv], check=True, **kwargs)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/tmp/diff08-overlay-o5y042q0/.venv/bin/python', '-c', 'import torch,train,infer; assert torch.cuda.is_available() and torch.version.cuda == "12.8"; assert (torch.ones(1, device="cuda") + 1).item() == 2']' returned non-zero exit status 1.

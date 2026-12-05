@@ -1,0 +1,804 @@
+{
+  "schema_version": 1,
+  "task": "subject_identity_personalization",
+  "task_selected_by_owner": "2026-10-27",
+  "seed": 20261027,
+  "partition_rule": "reserved eyewear subject final; remaining subjects sorted by SHA-256(seed:subject)",
+  "reserved_final": [
+    "pink_sunglasses"
+  ],
+  "roles": {
+    "development": [
+      "backpack_dog",
+      "berry_bowl",
+      "clock",
+      "fancy_boot",
+      "grey_sloth_plushie",
+      "monster_toy",
+      "rc_car",
+      "robot_toy",
+      "teapot",
+      "vase"
+    ],
+    "final": [
+      "backpack",
+      "bear_plushie",
+      "can",
+      "candle",
+      "colorful_sneaker",
+      "duck_toy",
+      "pink_sunglasses",
+      "poop_emoji",
+      "shiny_sneaker",
+      "wolf_plushie"
+    ]
+  },
+  "subjects": {
+    "backpack": {
+      "class_noun": "backpack",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "backpack/00.jpg",
+          "sha256": "b9dfa6429a1b77eaea5f4b7bba59c4ac8a77d024d3c1bd4f76bf587cbaa25972",
+          "source_url": "https://unsplash.com/photos/McufHC16mNg",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "backpack/01.jpg",
+          "sha256": "0b1858423da8083f74eb966ffc9305487761f834044f70ae7584028227ae21cc",
+          "source_url": "https://unsplash.com/photos/9w8FA2Wwe9s",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "backpack/02.jpg",
+          "sha256": "113e6661ff47cd0c41e77afd20c194beed2bd13a624371a07e38e4ef366e0d2c",
+          "source_url": "https://unsplash.com/photos/KGq78h_aO2E",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "backpack/03.jpg",
+          "sha256": "076158402fb22645bf368f40e9adefd1c3bfe8827b5e29f0d3ec23b6a2794cd0",
+          "source_url": "https://unsplash.com/photos/H4pgFraBoeg",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "backpack/04.jpg",
+          "sha256": "189a9d396ae2a92fe70369a3f891185d395245e893d0fc3da2b0fec4dad53ecf",
+          "source_url": "https://unsplash.com/photos/vjGlgf0C7wI",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "backpack/05.jpg",
+          "sha256": "5c544b874e348aa5c7086aaf4219129a0775c0532faed90641440d51bc7e3a81",
+          "source_url": "https://unsplash.com/photos/kf3Fp1Hi7CY",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        }
+      ]
+    },
+    "backpack_dog": {
+      "class_noun": "backpack",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "backpack_dog/00.jpg",
+          "sha256": "bab66072d71898f071c84c837bf6b1801abecc4b2f8be42492697b83fea7b859",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Yuanzhen Li (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "backpack_dog/01.jpg",
+          "sha256": "373b3eb7c203216f21ce06c13359921a514ec7e6b5f3f1c8714d1be605462e1d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Yuanzhen Li (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "backpack_dog/02.jpg",
+          "sha256": "d7c58f4c3b568be497da581536132e21d5010262ffbbfcefe69f6315a3a10d7a",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Yuanzhen Li (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "backpack_dog/03.jpg",
+          "sha256": "a7803463631c04957fe7e0704690268939182173c21725c503f69f948e6ff485",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Yuanzhen Li (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "backpack_dog/04.jpg",
+          "sha256": "1b5ca6852cfc32bc8afcaeff94bdaca65461840234f1c1e0556f66fe5127557f",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Yuanzhen Li (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "bear_plushie": {
+      "class_noun": "stuffed animal",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "bear_plushie/00.jpg",
+          "sha256": "54ae0aef8744d5eb286d30324e9043fdad5dc4715b59a16da85c2908f5bcba50",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "bear_plushie/01.jpg",
+          "sha256": "2c089e78be314269d1efe493f88fda230dc862e96e4e02ab695733c9549ec014",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "bear_plushie/02.jpg",
+          "sha256": "8a8711ec666867330b1e7494c1d62eef9f989f6e33e9ca76eb76a075d6760123",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "bear_plushie/03.jpg",
+          "sha256": "9cfc394fa5dc971740938216c2a9e14e8a3729ae42c1562474f9248d4aa53c52",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "bear_plushie/04.jpg",
+          "sha256": "af106542f708b46a0f0b2e10ccb17ed2eef7891f4cfce6a76beec9d692717c83",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "berry_bowl": {
+      "class_noun": "bowl",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "berry_bowl/00.jpg",
+          "sha256": "361e33d6ca9f806c8405b0a1bcd5c4fe0977455819e1ad046e5c1170c79c6197",
+          "source_url": "https://unsplash.com/photos/vpAu0_AgfGg",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "berry_bowl/01.jpg",
+          "sha256": "484a385ed5100a5f883b21a787eab62b5b33d2ffc495a83218fd927fbbbb61fe",
+          "source_url": "https://unsplash.com/photos/gj09-98Wg6Y",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "berry_bowl/02.jpg",
+          "sha256": "3ca2f510ca6b9d3b1dd0cb25b3358195d098fe31a8aa2b7d9b370c8a3fdb4246",
+          "source_url": "https://unsplash.com/photos/yGLAOAGtCJ4",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "berry_bowl/03.jpg",
+          "sha256": "36f266fe7445da5d545fe08d4c716d48cb9a6f377b0d978779b3b37341dd9e6f",
+          "source_url": "https://unsplash.com/photos/ZaoaxmSooBQ",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "berry_bowl/04.jpg",
+          "sha256": "c9228e531afb25424850ff45565e10ad812e060ba1e67de9219ee8a8df24b7af",
+          "source_url": "https://unsplash.com/photos/B9vKuV5wW3U",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "berry_bowl/05.jpg",
+          "sha256": "bfdbe9e71562e97cc4d82cbf6519904a8610d2dfc2f647e8a838a6602b61cae2",
+          "source_url": "https://unsplash.com/photos/3k-_Mll0sfg",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        }
+      ]
+    },
+    "can": {
+      "class_noun": "can",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "can/00.jpg",
+          "sha256": "165f674d17e27ad11c2ec048b23135d5c3ebbe0b7b9ba01bec07f9dd8b505649",
+          "source_url": "https://unsplash.com/photos/mMNKYx0QOoU",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        },
+        {
+          "path": "can/01.jpg",
+          "sha256": "0be6499890c9f125f84bb94c3570838892c3caf27527ec7f5e342d2e17480808",
+          "source_url": "https://unsplash.com/photos/v_E6Xs4I5sY",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        },
+        {
+          "path": "can/02.jpg",
+          "sha256": "3925cb2fddc9433cdb6722667f3eafb7976aa9e31fed994e55a6bb9531a62d35",
+          "source_url": "https://unsplash.com/photos/0FMVEONcXD",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        },
+        {
+          "path": "can/03.jpg",
+          "sha256": "14b003d0295376567238269f1cc55ef1a83012265f91199bab908f965d73aef9",
+          "source_url": "https://unsplash.com/photos/NYglRJHuGG8",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        },
+        {
+          "path": "can/04.jpg",
+          "sha256": "96743adc998c1bb2c880ea852fca89f370177a58f3d521d88a188fee1dfdab85",
+          "source_url": "https://unsplash.com/photos/ZjdyGugKVVA",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        },
+        {
+          "path": "can/05.jpg",
+          "sha256": "18cef529288325383adbd6320010c4b09948a002435cea168afa1247b613b469",
+          "source_url": "https://unsplash.com/photos/IlW5nQdcjb0",
+          "attribution": "https://unsplash.com/@zn35pjqq on Unsplash"
+        }
+      ]
+    },
+    "candle": {
+      "class_noun": "candle",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "candle/00.jpg",
+          "sha256": "13c47512f1d94ec68de0d1571fbd751686bd40bb6a0fa6c381feab37023a2cba",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "candle/01.jpg",
+          "sha256": "26a99418d000e959fdeadf2db97fb5f6ba04b5f70fb9ec2d2fa93aaf02e6ebcd",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "candle/02.jpg",
+          "sha256": "e502da38cb2fd364a6fbb27ff1140ffec233431223a6508b645efb1888459d97",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "candle/03.jpg",
+          "sha256": "34d53443854246c853b6efc631abea152eef213b698dd5a7c31b85ef83d2e379",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "candle/04.jpg",
+          "sha256": "1932819c625666fb0ae6f41d9cb80af609fe0c4922e91159688cfedccfbc1976",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "clock": {
+      "class_noun": "clock",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "clock/00.jpg",
+          "sha256": "a9bdebcfa263a3522679a99b7a53bf1463f30ca7a714657c13c812fe08c934f9",
+          "source_url": "https://unsplash.com/photos/yXJ1kuB87-I",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "clock/01.jpg",
+          "sha256": "ded06bf31fdc8e0da7225f5dfe3bc413e6c0c02db85b3e5e69b0bbc3dc608f8b",
+          "source_url": "https://unsplash.com/photos/coqq99Xyl5Q",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "clock/02.jpg",
+          "sha256": "bc0136fc201d1112bd7af83033df84d120be66244cb3e478bcc2113c390c043c",
+          "source_url": "https://unsplash.com/photos/vcb0zyfS758",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "clock/03.jpg",
+          "sha256": "0e1eb6ca2c944f3bfaed3ace56f5f186ed073a477e0333e0237253d98f0c9267",
+          "source_url": "https://unsplash.com/photos/pxpw52_Cvsg",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "clock/04.jpg",
+          "sha256": "41235973f26152ac92d32bfc166fb5f9f1e352c5e16807920238473316ec462b",
+          "source_url": "https://unsplash.com/photos/t6hNUc8vspA",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "clock/05.jpg",
+          "sha256": "682c626ee4df269330ac01ef7b73a1f542fc29d70f852a6525c2216c397b5400",
+          "source_url": "https://unsplash.com/photos/ZivdrOQ70F4",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        }
+      ]
+    },
+    "colorful_sneaker": {
+      "class_noun": "sneaker",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "colorful_sneaker/00.jpg",
+          "sha256": "cb6d41f34438e2492ebc1314243ae1ebb046213c18803cff9adb00ae922f064a",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "colorful_sneaker/01.jpg",
+          "sha256": "4a6b167131472609ac531a80ed389f4072f7e393ab6faafb7b967df4f04dd917",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "colorful_sneaker/02.jpg",
+          "sha256": "c735febd2eb153d1c665c38121c1a9dfdf5eef8d9dca1ae77b38009fac7f0180",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "colorful_sneaker/03.jpg",
+          "sha256": "bbc65c40a77341032d26798c246d45f26722efe0c22edcdccf3c613ff5edd2c0",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "colorful_sneaker/04.jpg",
+          "sha256": "0e62ebc95cdce4b4ba75535d484af1558f612dfec066b1616d5b2e31b3bda200",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "duck_toy": {
+      "class_noun": "toy",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "duck_toy/00.jpg",
+          "sha256": "f461a9eafea0870bf392943ba1d3c364f75e544e4d9df7fe559e6d8c541cbae5",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "duck_toy/01.jpg",
+          "sha256": "028d9cef79640084382f3c6a62a103095f1b33f017f80dca183a841d199e1bea",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "duck_toy/02.jpg",
+          "sha256": "ccbdf9d67fc925196426cff9c1f9e02f6e1da968060032024585ee7cdd636138",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "duck_toy/03.jpg",
+          "sha256": "762473d265c497047f332e59ea2a53556bbb0562b1291e9a6ac28459691902ad",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "fancy_boot": {
+      "class_noun": "boot",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "fancy_boot/00.jpg",
+          "sha256": "cc13e821085d5a7661463714797fadb5eafcd96b2775e0c981bbfb5eda7fdeaf",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "fancy_boot/01.jpg",
+          "sha256": "a906622d040b7065c3b6020d723735ee17e95ae6ebed6fd195c3bc01f3b66408",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "fancy_boot/02.jpg",
+          "sha256": "906e947c111602a955caeed0544f8e1352fc6b37063e55df4a3af605ab36680d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "fancy_boot/03.jpg",
+          "sha256": "1aaa5cc16e4de3e9f74058e3c837cc625e48f597732614c5987a6fc56702d9a8",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "fancy_boot/04.jpg",
+          "sha256": "e6744b4630baee66c650c551a374db89fb9496dbc7ffc380262c8da416ee3d84",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "fancy_boot/05.jpg",
+          "sha256": "4dc0a0768af9ce37aa35ca4d023688c35bb3a8e4fd1aedc67c4fc2a5ac643563",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "grey_sloth_plushie": {
+      "class_noun": "stuffed animal",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "grey_sloth_plushie/00.jpg",
+          "sha256": "b8d8cb0626b21746b451baea8ef46878352b35f1f1001b7f98b19b23af39df97",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "grey_sloth_plushie/01.jpg",
+          "sha256": "81a4f3d269b83a56084c02b21eaeff0e4b91c53d33b8ec31632194c07241f911",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "grey_sloth_plushie/02.jpg",
+          "sha256": "09ba3d2ce2fb10bf2215c2681c2ba850d95ee409b1f58109b015874f11aa69d6",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "grey_sloth_plushie/03.jpg",
+          "sha256": "e81455c83e741cda63a98af6da4924314b78324935c82c5893b167309dde40b0",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "grey_sloth_plushie/04.jpg",
+          "sha256": "01cd945206f96e3bb04967ca59c0a82a1ab3f0c1e2bd334ce4a1147de96542fc",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "monster_toy": {
+      "class_noun": "toy",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "monster_toy/00.jpg",
+          "sha256": "8138db18ca07bb93126a9de4a4aaf18ee2f3168f90f7e2525fd16edba386d346",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "monster_toy/01.jpg",
+          "sha256": "c55c3212e020221e8ac659bafcd181f0ce6dc026bfdb8219573f7a28b425a25e",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "monster_toy/02.jpg",
+          "sha256": "eaf37f344c2c4229cf16da19fe38c5722625b81b76d846bbeff057f78f1dd41d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "monster_toy/03.jpg",
+          "sha256": "2c1c5d9e4b7b34b43901b99abad9bf1b043dc3e2e082bb91c0d2f73da5b96e6e",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "monster_toy/04.jpg",
+          "sha256": "0acdcfe19e422bac159b2b90eb8702f669175d22761ce6faf21b4b621911824b",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "pink_sunglasses": {
+      "class_noun": "glasses",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "pink_sunglasses/00.jpg",
+          "sha256": "ca1572d6065a2947f65d093a2316d265186297c492a161b42fa879f9b6f3a089",
+          "source_url": "https://unsplash.com/photos/qwNGguHxtUQ",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "pink_sunglasses/01.jpg",
+          "sha256": "0dc0e716de621603067a7d4ecb13057962fb34375cc70999763cbf5a0493f96f",
+          "source_url": "https://unsplash.com/photos/VgVvWHYwl3c",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "pink_sunglasses/02.jpg",
+          "sha256": "b6086d4352d274ca5ae7c522c008f697852ce49ba7b864384677f535c96290b3",
+          "source_url": "https://unsplash.com/photos/fmKN0MyGwM0",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "pink_sunglasses/03.jpg",
+          "sha256": "1aa3c2e432ffc7f2e32ecf1d536b99a1e8d23761efc634b936233c4e80c553f6",
+          "source_url": "https://unsplash.com/photos/s2E2xZ3W9sk",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "pink_sunglasses/04.jpg",
+          "sha256": "0f4ca83b161dbdbcc642235dedfc3c95a3d78f9ad994e2a493b94f4339f6942d",
+          "source_url": "https://unsplash.com/photos/V7omo1FbNEM",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        },
+        {
+          "path": "pink_sunglasses/05.jpg",
+          "sha256": "8904a9e280461dee836cab2f7354e0f7dc3ff97a31d9826239ea99f313cfcc23",
+          "source_url": "https://unsplash.com/photos/fvOhi4nCMIo",
+          "attribution": "https://unsplash.com/@laurachouette on Unsplash"
+        }
+      ]
+    },
+    "poop_emoji": {
+      "class_noun": "toy",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "poop_emoji/00.jpg",
+          "sha256": "4ad04ad35c2503b8a68265731e0172edba3f62dc7f43b424421349583684660d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "poop_emoji/01.jpg",
+          "sha256": "f986c1fff83be5e1cc20d7c65af13c6b338db3eeaf64eac524b3341b15ec9b2d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "poop_emoji/02.jpg",
+          "sha256": "03c8b77ac98b4d27b8607fd762766368ee0cc0bf79151761a5c2626a07d748cf",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "poop_emoji/03.jpg",
+          "sha256": "c9b42e7c99cc1e626d797dece62b5476d0cbf9edae12d1da38f6ce26ce42dfa3",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "poop_emoji/04.jpg",
+          "sha256": "d220b03e2805270f6159bfb64bb01db3e029d0c6735ba89296ca934b3b07fcb1",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "rc_car": {
+      "class_noun": "toy",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "rc_car/00.jpg",
+          "sha256": "ba18333b2a47d96ddf5044fca0842ea8b9a5073dfc16f0b3eae2c84c78109289",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "rc_car/01.jpg",
+          "sha256": "0b42640ae2f2939cfbc304096b7a7aa98a75b5b03945a7183e34e3d3fade502c",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "rc_car/02.jpg",
+          "sha256": "5306db6234529b9d6d41357724e901791e8f20024d9acee1582b250c599e035b",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "rc_car/03.jpg",
+          "sha256": "ed3f563a4ec793e34be5ce3810d8c8da3e42c5d4f2fa3e3f4159f6b05ab4307a",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "rc_car/04.jpg",
+          "sha256": "46376e08104f686383f04c15e2a5d8341c02afefd2e544bd043d13d7cbc26bc8",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "robot_toy": {
+      "class_noun": "toy",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "robot_toy/00.jpg",
+          "sha256": "c7b87b86a58fc702b1245498abbc02e5297bad03c657d089675ef6467f91f6cb",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "robot_toy/01.jpg",
+          "sha256": "7d1b5ea66a9dcc30d22fbde70691bc852c468f90b25516c0fb80d00dbd0ad4ba",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "robot_toy/02.jpg",
+          "sha256": "e45615ebabd36d5c4771e3df53ff4c1712f1c1f4d8252a7210306e05d8e37884",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "robot_toy/03.jpg",
+          "sha256": "5f7c08b540d3759eaed35155c95007971175c05c18775de4d83ed2c56f4259fc",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "robot_toy/04.jpg",
+          "sha256": "55b643672325fb064a1010d65633886bcc41b7c9aaaef673be063ee9c4d32ae6",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Varun Jampani (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "shiny_sneaker": {
+      "class_noun": "sneaker",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "shiny_sneaker/00.jpg",
+          "sha256": "9ac8eae084177a85999a92110df4ead6187a0e266c999a723d618f94dc01738e",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "shiny_sneaker/01.jpg",
+          "sha256": "5c1024358a1f840a40590f87ff14f530249c09d8bf1ef0379a8ef45fc1d36797",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "shiny_sneaker/02.jpg",
+          "sha256": "a2dd078b59b0a49bacc2999b08f1a9b0e229bbafb251f218d3fdd016b4a2975a",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "shiny_sneaker/03.jpg",
+          "sha256": "0671aaca606b6902fa88c6eea84587663c621bbaecb83660112a7003bd3e024c",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "shiny_sneaker/04.jpg",
+          "sha256": "daa1649e57bf960eefd758ae127829dc62d98282c6c672dd806f0aa9cac8600d",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "shiny_sneaker/05.jpg",
+          "sha256": "9b9e6db941d7bcd00cc5674971e27bcb6321a02afbe1ced16cbcd3217b08a539",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    },
+    "teapot": {
+      "class_noun": "teapot",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "teapot/00.jpg",
+          "sha256": "bcf7866dbe67622ef4b425a1c9d3aa62876b1c94f40c7fabd7a7334bbc66bccb",
+          "source_url": "https://unsplash.com/photos/VloyvGLX_kU",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "teapot/01.jpg",
+          "sha256": "dfe7aa48d3176ec36ce006d763770317c76bcd7b48347277bd722d8bd2d04a30",
+          "source_url": "https://unsplash.com/photos/9kk22G44kvg",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "teapot/02.jpg",
+          "sha256": "de0491e21dbe5fead9f3f37f4b23f4d942b805d7ccd3817d5a7e348a3a2dd561",
+          "source_url": "https://unsplash.com/photos/z26H7EPwARg",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "teapot/03.jpg",
+          "sha256": "0ceed80be8043edded76eb21725f9a39a3c00a7638933bda00c5986355ec37fb",
+          "source_url": "https://unsplash.com/photos/_TVv5D0zX_g",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "teapot/04.jpg",
+          "sha256": "db6ae25c7689495cb9650023ea7b2029da3abf8dbfff64ae7caadb4a602e1cff",
+          "source_url": "https://unsplash.com/photos/nCejLxKmI80",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        }
+      ]
+    },
+    "vase": {
+      "class_noun": "vase",
+      "license": "Unsplash",
+      "images": [
+        {
+          "path": "vase/00.jpg",
+          "sha256": "5241b89d16df52ed02d3928499a0c00b618f54732c76fa25e1902d42e9342ba0",
+          "source_url": "https://unsplash.com/photos/BIw9PSZnVps",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "vase/01.jpg",
+          "sha256": "01c5f2fd2a628d199b5c928f8288c55d25d9ed563efad9647a311f696b850ce3",
+          "source_url": "https://unsplash.com/photos/j5JvgCa1uIk",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "vase/02.jpg",
+          "sha256": "26048d2ea6da0328bb011527793cde0084f6efb029825ce0638554e6b3fcf21c",
+          "source_url": "https://unsplash.com/photos/lh7ZFoTtfi0",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "vase/03.jpg",
+          "sha256": "0ef4a5a1195c3eb3fd22f99282267546c94171acc23c3cdbe1990843083f0e52",
+          "source_url": "https://unsplash.com/photos/BrE3gQE8lp8",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "vase/04.jpg",
+          "sha256": "43d606061f7d7d441e60318b949c8901406fd0c7eeb4791be49ab5169367aadd",
+          "source_url": "https://unsplash.com/photos/0dg-EfHgA8Q",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        },
+        {
+          "path": "vase/05.jpg",
+          "sha256": "19199cae49930f4e3ec1510bd17225d1124a5a9f8541c8e885f6aca69d63c6f4",
+          "source_url": "https://unsplash.com/photos/pq5HmyY4_Os",
+          "attribution": "https://unsplash.com/@oriento on Unsplash"
+        }
+      ]
+    },
+    "wolf_plushie": {
+      "class_noun": "stuffed animal",
+      "license": "CC-BY-4.0",
+      "images": [
+        {
+          "path": "wolf_plushie/00.jpg",
+          "sha256": "aaa5d9a531de3ab104479ce8b600f6a89334532bcb5556c136c9459d3292fd57",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "wolf_plushie/01.jpg",
+          "sha256": "6f51dd0547d2064b26212000f5292459d50ec8e0df93a0d64d2e69148d0b713a",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "wolf_plushie/02.jpg",
+          "sha256": "6e046819c089b0dcc7ede27c269129bca42e0aac155306003e09618cd78a0b02",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "wolf_plushie/03.jpg",
+          "sha256": "9f446b7812334e57f83659573055b0b0cf3986e288335e55a35d7ddb93f3018b",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        },
+        {
+          "path": "wolf_plushie/04.jpg",
+          "sha256": "e88eb5df08f7dfe7c878c8836456cceb55816e93f04b60498a9a6159d6eb8946",
+          "source_url": "https://github.com/google/dreambooth",
+          "attribution": "Nataniel Ruiz (DreamBooth dataset, https://github.com/google/dreambooth)"
+        }
+      ]
+    }
+  },
+  "image_count": 107,
+  "status": "subject roles frozen; development/training settings not yet selected",
+  "training_approved": false,
+  "caveat": "historical descriptive image similarities included all subjects; not a previously unseen blind split"
+}

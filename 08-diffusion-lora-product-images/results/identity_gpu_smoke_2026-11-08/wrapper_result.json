@@ -1,0 +1,9 @@
+{
+  "status": "completed",
+  "cash_budget_usd": 0,
+  "max_wall_seconds": 2700,
+  "bundle_sha256": "f7f78cb93a13ddc27954cec45bfb6fb2c8ba561b1603dc122629113ef57c21af",
+  "stage_mode": "expanded",
+  "returncode": 0,
+  "wall_seconds": 215.60375183099998
+}

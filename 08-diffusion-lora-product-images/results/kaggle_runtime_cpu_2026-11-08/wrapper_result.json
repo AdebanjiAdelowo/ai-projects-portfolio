@@ -1,0 +1,9 @@
+{
+  "status": "completed",
+  "payload_sha256": "ff060ae08e8dbfa84e82781284806d24110e22712a163bcf3e1b1277931bd723",
+  "gpu_enabled": false,
+  "max_wall_seconds": 600,
+  "cash_budget_usd": 0,
+  "returncode": 0,
+  "wall_seconds": 56.405897014999965
+}
