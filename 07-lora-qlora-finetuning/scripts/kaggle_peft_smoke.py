@@ -49,8 +49,12 @@ def run(runner_source, requirements, expected_manifest):
 
     setup_started = time.monotonic()
     invoke("-m", "pip", "install", "-q", "-r", req)
+    # Kaggle's image ships torchao 0.10.0. PEFT rejects it during LoRA injection,
+    # even though neither adapter uses torchao, so remove it before training.
+    invoke("-m", "pip", "uninstall", "-y", "-q", "torchao")
     timings = {"dependency_setup_seconds": time.monotonic() - setup_started,
-               "gpu": torch.cuda.get_device_name(0), "model": MODEL, "revision": REVISION}
+               "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
+               "model": MODEL, "revision": REVISION}
     for method in ("lora", "qlora"):
         config = ["--method", method, "--model", MODEL, "--model-revision", REVISION,
                   "--data-dir", data]

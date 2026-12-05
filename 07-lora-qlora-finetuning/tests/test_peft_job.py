@@ -78,3 +78,10 @@ def test_preflight_refuses_without_gpu(tmp_path, monkeypatch):
     assert any("CUDA" in p for p in report["problems"])
     assert any("bitsandbytes" in p for p in report["problems"])
     assert any("HF_TOKEN" in p for p in report["problems"])
+
+
+def test_kaggle_smoke_removes_incompatible_torchao_before_training():
+    # PEFT 0.21 rejects Kaggle's preinstalled torchao 0.10.0 during LoRA injection.
+    source = (ROOT / "scripts" / "kaggle_peft_smoke.py").read_text()
+    uninstall = source.index('invoke("-m", "pip", "uninstall", "-y", "-q", "torchao")')
+    assert source.index('"-r", req)') < uninstall < source.index('invoke(runner, "train"')

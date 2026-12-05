@@ -137,3 +137,32 @@ another secret store.
 | `peft-smoke-gpu-v5/output/peft07-republished-smoke.log` | `ce94afbeaec57ed95fc7d855d43d824f98ff72ea3521e871accc1750ef18d053` |
 | `peft-smoke-gpu-submit.log` | `9f63a426d0164658ea35fb237a28c2e8ae520a5d4ac64054c94432a51be661c7` |
 | `peft-smoke-gpu-watch.log` (polls from 21:55 UTC) | `3ee64b59250e0cad82558b22673f140a90588c0697ac1be67ba44c8cd5eff4f4` |
+
+The same code was then run from the Kaggle editor with `HF_TOKEN`
+attached, on one T4 (image digest `fc720c15545e…`). The executed source
+was the staged kernel plus the editor's `# %% [code]` line. The run was
+first seen running at 23:15:48 UTC and ended with `ERROR` by 23:17:20 UTC.
+Its worker log ends at 85.9 seconds. The secret was read, the split hashes
+and counts passed, the mount had no test file, dependencies installed and
+the gated model loaded at the pinned revision. LoRA adapter injection then
+failed. PEFT 0.21.2 rejected the image's preinstalled torchao 0.10.0 with
+`ImportError: Found an incompatible version of torchao`. No optimizer step
+ran, and no QLoRA, timing, VRAM or adapter evidence exists.
+
+The same error was reproduced on CPU with the tiny random model and
+torchao 0.10.0 installed. Without torchao, the same path trained one step,
+saved and reloaded the adapter, and scored validation examples. The
+launcher now uninstalls torchao after installing the pinned requirements.
+It also records the host's torch version. The rebuilt kernel is kept
+outside Git in `peft-smoke-kernel-v2/kernel.py` (SHA-256
+`136f60da3d8be8b981ed5410109044cc023d5db589423b77b53888e936567225`).
+Pasted into the editor, it should hash to
+`ae7d728a2a9bb92b62598bd2487a7b083cd71625edff564def1b396be166e90f`.
+Another GPU attempt requires new approval.
+
+| Evidence (outside Git) | SHA-256 |
+| --- | --- |
+| `peft-smoke-gpu-v6/output/peft07-republished-smoke.log` | `919d5baa05606931dd84c3666d6f6b0a436d48069d2af46d66b8f8a37f8dfdd9` |
+| `peft-smoke-gpu-v6/output/peft07/manifest.json` | `a7e9cf095c0e5a780513097f72989a9fc5d49aea4be6ae45e01989bf66ce1cc0` |
+| `peft-smoke-gpu-v6/code/peft07-republished-smoke.py` | `af277ce0d3c6ce4b6ee7834b22983d5251ae881b97d16d29e1837ebf8c02be88` |
+| `peft-smoke-gpu-v6-watch.log` | `949f2ed8434ca7d890d9eed2a6def0467a49281a8947578dfa0ff59e39f5127d` |
