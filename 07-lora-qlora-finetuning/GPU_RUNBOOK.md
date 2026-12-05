@@ -93,3 +93,22 @@ requested one T4 with a 900-second server timeout. Kaggle rejected the
 submission because the account had reached its two-session batch GPU
 limit, with 1.90 GPU hours remaining. No GPU version started and no smoke
 metrics were generated.
+
+On 2026-12-05 at 15:57 UTC, the staged launcher matched the committed
+sources. It combines `scripts/kaggle_peft_smoke.py`, `scripts/peft_job.py`,
+`gpu_jobs/requirements/peft07.txt` and the frozen manifest. Its SHA-256 is
+`00dd08f804b2da63434874293d41366de38797193e78ff05c63eecb1f4bfbfdd`. The
+local splits again matched the manifest hashes and counts of 2,278 training,
+325 validation and 651 test examples. The private Kaggle input lists only
+`manifest.json`, `train.jsonl` and `validation.jsonl`.
+
+A live check found two batch sessions already running on T4 GPUs for an
+unrelated project. That fills the account's two-session limit, so the smoke
+was not submitted. It used no GPU time and produced no timings. Status:
+PENDING. When fewer than two GPU batch sessions are
+running, launch the single approved attempt from the artifacts directory
+with no retries.
+
+```bash
+kaggle kernels push -p peft-smoke-kernel --timeout 900 --accelerator NvidiaTeslaT4
+```
