@@ -103,12 +103,37 @@ local splits again matched the manifest hashes and counts of 2,278 training,
 `manifest.json`, `train.jsonl` and `validation.jsonl`.
 
 A live check found two batch sessions already running on T4 GPUs for an
-unrelated project. That fills the account's two-session limit, so the smoke
-was not submitted. It used no GPU time and produced no timings. Status:
-PENDING. When fewer than two GPU batch sessions are
-running, launch the single approved attempt from the artifacts directory
-with no retries.
+unrelated project. That filled the account's two-session limit, so the
+smoke waited for a free slot.
+
+One slot opened at 17:46 UTC. The single approved attempt was pushed from
+the artifacts directory at 17:46:44 UTC as kernel version 5, with a
+900-second timeout and no retries.
 
 ```bash
 kaggle kernels push -p peft-smoke-kernel --timeout 900 --accelerator NvidiaTeslaT4
 ```
+
+Kaggle held version 5 in its queue for about 5 h 20 min, even after the
+account had no other GPU sessions. Its status changed to `ERROR` between
+23:05:58 and 23:06:59 UTC. The worker log spans 13.5 seconds. At 7.5
+seconds, line 22 of the launcher (`UserSecretsClient().get_secret("HF_TOKEN")`)
+received `HTTP Error 400: Bad Request` from Kaggle's secret service. The
+run stopped before the split checks, dependency installation, model
+download and training. It produced no timings, VRAM figures, adapters or
+evaluation files. The log contains no credential. Kaggle does not expose
+the GPU allocation time or the quota change through the CLI.
+
+The saved CPU version `378074260` read the same secret after it was
+attached in the editor. The CLI-pushed version 5 could not. Versions pushed
+through the API probably do not inherit the editor's secret attachment.
+This has not been verified. Two routes remain, each requiring new approval.
+One is to run the GPU version from the Kaggle editor with `HF_TOKEN`
+attached. The other is to adapt the launcher to read the token from
+another secret store.
+
+| Evidence (outside Git) | SHA-256 |
+| --- | --- |
+| `peft-smoke-gpu-v5/output/peft07-republished-smoke.log` | `ce94afbeaec57ed95fc7d855d43d824f98ff72ea3521e871accc1750ef18d053` |
+| `peft-smoke-gpu-submit.log` | `9f63a426d0164658ea35fb237a28c2e8ae520a5d4ac64054c94432a51be661c7` |
+| `peft-smoke-gpu-watch.log` (polls from 21:55 UTC) | `3ee64b59250e0cad82558b22673f140a90588c0697ac1be67ba44c8cd5eff4f4` |
