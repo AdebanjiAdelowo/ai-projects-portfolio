@@ -166,3 +166,40 @@ Another GPU attempt requires new approval.
 | `peft-smoke-gpu-v6/output/peft07/manifest.json` | `a7e9cf095c0e5a780513097f72989a9fc5d49aea4be6ae45e01989bf66ce1cc0` |
 | `peft-smoke-gpu-v6/code/peft07-republished-smoke.py` | `af277ce0d3c6ce4b6ee7834b22983d5251ae881b97d16d29e1837ebf8c02be88` |
 | `peft-smoke-gpu-v6-watch.log` | `949f2ed8434ca7d890d9eed2a6def0467a49281a8947578dfa0ff59e39f5127d` |
+
+The rebuilt kernel was pasted into the editor and committed with
+`HF_TOKEN` attached. The editor offered only a two-T4 accelerator. The
+launcher pins `CUDA_VISIBLE_DEVICES=0` before importing torch and confirmed
+that exactly one T4 was visible. The executed source hashed to
+`136f60da3d8be8b981ed5410109044cc023d5db589423b77b53888e936567225`.
+The run was first seen queued at 12:22 UTC on 2026-12-06 and started at
+about 21:35 UTC. It completed with a worker time of 130.5 seconds. The
+worker log ends at 135.6 seconds. Kaggle does not expose the GPU allocation
+time or quota change through the CLI.
+
+| Measurement | LoRA | QLoRA |
+| --- | ---: | ---: |
+| Train subprocess, including model load | 55.9 s | 19.5 s |
+| Optimizer step | 6.89 s | 4.92 s |
+| Peak allocated VRAM, training | 10.79 GB | 3.43 GB |
+| Evaluation subprocess, including reload | 17.3 s | 15.6 s |
+| Peak allocated VRAM, evaluation | 5.52 GB | 1.52 GB |
+| Initialized NF4 `Linear4bit` layers | n/a | 112 |
+
+Dependency setup took 16.1 seconds on torch 2.11.0+cu130. Both adapters
+were reloaded from `best/` and scored on validation examples
+`00a3eac691fb6a34` and `012a445e9cd55043`. Neither example ID is in the
+test partition. Each adapter file holds 224 float32 tensors and 11,272,192
+parameters. The log and outputs contain no credential.
+
+| Evidence (outside Git, `peft-smoke-gpu-v7/`) | SHA-256 |
+| --- | --- |
+| `output/peft07/timings.json` | `2a7e970563677720134cb869acfc6a996fb6e7b4c888c3d5207e4c9c53323fca` |
+| `output/peft07/lora/run_manifest.json` | `16c1962353acb3d39a15b6ba533cd365fe021f059cd040dc1fab253acc110aa4` |
+| `output/peft07/qlora/run_manifest.json` | `2f34d85d716d20edd3ec3f1e71be2e94abc823be16514cd21e2055244724f055` |
+| `output/peft07/lora/evaluation.json` | `0f735ff19de3529de64eac93ebde33b65e41803d530c2ce73403cccd1458f910` |
+| `output/peft07/qlora/evaluation.json` | `dfdbb460562120888b99cfbdb11c249d205ed79a2ff410d6b6a6470d69775860` |
+| `output/peft07/lora/best/adapter_model.safetensors` | `e16473e923252a67a8eae725ace7284c06c62f5f710553dfbb44939b666222b3` |
+| `output/peft07/qlora/best/adapter_model.safetensors` | `c158ac4c4cc47850cccde94cdd18fc1f95d32af8dfe60b40db7f365d840d2b74` |
+| `output/peft07-republished-smoke.log` | `8a96d4e7e6c752f01d4df9ad36f43a3a3736b0a10562f03ace953a8ffbbf4eb4` |
+| `SHA256SUMS` (all files) | `e1bf76f616c0d90061d42b578c89b4d0a0e7b9c76d766d05a3e1e0a278899156` |
