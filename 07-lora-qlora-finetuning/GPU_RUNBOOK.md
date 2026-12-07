@@ -262,3 +262,12 @@ outside Git.
 | `output/peft07-republished-smoke.log` | `c80ff21fa394d42eb15ff34b267eba1f177fbd1fb2fad1bcfca233dedb818b56` |
 | `code/peft07-republished-smoke.py` | `779ea6a35dadbe3ebda91a143a4aad3e7cd7eed8a2de6803c298f9ba69e5f4fc` |
 | `SHA256SUMS` (all files) | `81cf30aad560d5cd59ae5591edd1861444900edac5723c9078bfdc77810fefda` |
+
+### Retention after the full run (2026-12-07)
+
+The private Kaggle dataset `adebanjiadelowo/peft07-test-sealed` was
+deleted after the full run, and Kaggle now refuses reads of it. The
+local smoke output folders `peft-smoke-gpu-v5/`, `peft-smoke-gpu-v6/`
+and `peft-smoke-gpu-v7/` were also removed. The SHA-256 values recorded
+above for those folders remain as the record of what they held. The
+full-run outputs in `peft-full-run/` are retained.
