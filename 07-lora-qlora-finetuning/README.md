@@ -46,3 +46,41 @@ Each value comes from a single step. It includes first-step CUDA warm-up
 and sets a planning bound, not a throughput estimate. The two-prompt
 validation scores only show that the evaluation path works. The smoke
 did not use the held-out test partition.
+
+## Held-out comparison on one Tesla T4
+
+Each method trained for 300 optimizer steps with an effective batch of 16
+prompts, a learning rate of 2e-4 with 30 warm-up steps and cosine decay, and
+seed 42. Validation loss on all 325 validation prompts was computed every 50
+steps. Both methods selected step 300, the final checkpoint, because
+validation loss was still falling. The selected adapters were frozen by hash
+before the 651 test prompts were read.
+
+| Test partition, 651 prompts, 126,883 tokens | Mean token NLL | Perplexity |
+| --- | ---: | ---: |
+| Frozen base, unquantized | 3.261 | 26.06 |
+| LoRA | 2.449 | 11.58 |
+| QLoRA | 2.484 | 11.99 |
+
+| Paired per-prompt difference in token NLL | Mean | 95% bootstrap interval | Prompts improved |
+| --- | ---: | --- | ---: |
+| LoRA minus base | -0.899 | -0.933 to -0.867 | 100.0% |
+| QLoRA minus base | -0.866 | -0.900 to -0.835 | 99.8% |
+| QLoRA minus LoRA | +0.033 | +0.030 to +0.035 | 13.5% |
+
+Both adapters strongly improve the fit to held-out prompt text. QLoRA gives up
+a small but consistent 0.033 nats per token against LoRA. In return it trains
+faster on this GPU and needs much less memory.
+
+| Training cost on one T4 | LoRA | QLoRA |
+| --- | ---: | ---: |
+| Median optimizer step | 6.86 s | 5.03 s |
+| Training, including model load and six validations | 2,505 s | 1,720 s |
+| Peak allocated VRAM, training | 11.27 GB | 4.92 GB |
+| Peak allocated VRAM, test evaluation | 8.17 GB | 3.73 GB |
+| Best validation loss | 2.469 | 2.503 |
+
+LoRA kept the frozen weights in float32 because the T4 lacks native
+bfloat16. That choice makes the memory gap larger than it would be on a
+GPU with native bfloat16. The metric measures fit to the style of the prompt
+dataset. It does not measure instruction following or response quality.

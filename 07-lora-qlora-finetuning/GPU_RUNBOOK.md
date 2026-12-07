@@ -229,3 +229,36 @@ The one-step smoke measurements give an expected duration of about
 6,200 seconds. That estimate covers 300 steps per method, six
 325-example validations per method with checkpoints, both test
 evaluations and setup. The deadline allows about 1.6 times that estimate.
+
+The full run was committed from the editor at 04:22 UTC on 2026-12-07,
+with `peft07-test-sealed` as the second input. It started at 04:23 UTC
+and completed by 05:41 UTC. The executed source hashed to
+`779ea6a35dadbe3ebda91a143a4aad3e7cd7eed8a2de6803c298f9ba69e5f4fc`.
+The worker took 4,716 seconds, against an estimate of 6,200 seconds
+and a deadline of 9,900 seconds. Dependency setup took 17 seconds,
+LoRA training 2,505 seconds, QLoRA training 1,720 seconds, the LoRA
+test evaluation 321 seconds and the QLoRA test evaluation 143 seconds.
+Kaggle does not expose the GPU allocation time or the quota change
+through the CLI.
+
+Both training runs ended before either test evaluation began. The
+selected adapters matched the hashes in `selection.json` at evaluation.
+Both evaluations covered all 651 test IDs in manifest order. QLoRA
+reported 112 initialized NF4 layers in training and on reload. No test
+file appears in the outputs, and the outputs contain no credential. The
+603 MB of outputs, including two retained checkpoints per method, stay
+outside Git.
+
+| Evidence (outside Git, `peft-full-run/`) | SHA-256 |
+| --- | --- |
+| `output/peft07-full/timings.json` | `956a64f3c96d4c4152d773eb166efe1178287bdbbe9a2fa16ea781bdf6210731` |
+| `output/peft07-full/selection.json` | `9c9fffe56152ea15ac3cac5ac3460b0a5806ee15de5bb254de1ece5d218e4edc` |
+| `output/peft07-full/lora/run_manifest.json` | `20fb20bc2def1b660268f56e0ea696d8c8b2a67de5c9002a4ffae543e1ef6afd` |
+| `output/peft07-full/qlora/run_manifest.json` | `1188bf7976a922ced2bece5280162dd0c95939aeac96469d6f9f59033878632c` |
+| `output/peft07-full/lora/evaluation.json` | `35da73b8e1f936cf51618f404b948cfde42f5adcafc216fab0adac7a77b6afca` |
+| `output/peft07-full/qlora/evaluation.json` | `c690b63a8c88aa2eafc904243c23335429ca007d3d5d941f18782d2c8b9be7e1` |
+| `output/peft07-full/lora/best/adapter_model.safetensors` | `93b00e267e4283d47b48264405ba17d51795a02e0326c60657408118d59a153d` |
+| `output/peft07-full/qlora/best/adapter_model.safetensors` | `39415bd432ac579b6eef88b5bd2a84b7aac6d24fde4826ededf18f1d735d38a1` |
+| `output/peft07-republished-smoke.log` | `c80ff21fa394d42eb15ff34b267eba1f177fbd1fb2fad1bcfca233dedb818b56` |
+| `code/peft07-republished-smoke.py` | `779ea6a35dadbe3ebda91a143a4aad3e7cd7eed8a2de6803c298f9ba69e5f4fc` |
+| `SHA256SUMS` (all files) | `81cf30aad560d5cd59ae5591edd1861444900edac5723c9078bfdc77810fefda` |
