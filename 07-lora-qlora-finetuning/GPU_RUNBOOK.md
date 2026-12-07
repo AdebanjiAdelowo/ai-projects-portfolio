@@ -203,3 +203,29 @@ parameters. The log and outputs contain no credential.
 | `output/peft07/qlora/best/adapter_model.safetensors` | `c158ac4c4cc47850cccde94cdd18fc1f95d32af8dfe60b40db7f365d840d2b74` |
 | `output/peft07-republished-smoke.log` | `8a96d4e7e6c752f01d4df9ad36f43a3a3736b0a10562f03ace953a8ffbbf4eb4` |
 | `SHA256SUMS` (all files) | `e1bf76f616c0d90061d42b578c89b4d0a0e7b9c76d766d05a3e1e0a278899156` |
+
+## Republished snapshot full run
+
+`scripts/kaggle_peft_full.py` runs the matched full comparison on one T4
+under a 9,900-second deadline that covers setup, both training runs and
+both test evaluations. Kaggle editor runs cannot set a server-side timeout,
+so the launcher enforces this deadline itself. It mounts the existing
+training and validation dataset and a separate private
+`peft07-test-sealed` dataset that contains only `test.jsonl`. Both methods
+train from a scratch copy of training and validation that has no test
+file. After both runs finish, the launcher writes `selection.json`, which
+records each selected validation step and adapter hash. Only then does it
+check the test hash and count, copy the test file into a separate scratch
+directory and evaluate. QLoRA reuses the unquantized base scores from the
+LoRA evaluation. The test file never enters `/kaggle/working`.
+
+The kernel is built from the launcher, the runner, `gpu_jobs/requirements/peft07.txt`
+and the frozen manifest. A CPU rehearsal with the tiny random model and the
+real frozen splits completed both training runs, the selection record and
+both 651-example test evaluations without copying the test file into the
+outputs.
+
+The one-step smoke measurements give an expected duration of about
+6,200 seconds. That estimate covers 300 steps per method, six
+325-example validations per method with checkpoints, both test
+evaluations and setup. The deadline allows about 1.6 times that estimate.
