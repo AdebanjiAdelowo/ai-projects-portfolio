@@ -118,9 +118,9 @@ def write_jsonl(path, rows):
                           encoding="utf-8")
 
 
-def load_splits(data_dir):
+def load_splits(data_dir, names=("train", "validation", "test")):
     splits = {name: read_jsonl(Path(data_dir) / f"{name}.jsonl")
-              for name in ("train", "validation", "test")}
+              for name in names}
     assert_disjoint(splits)
     return splits
 
@@ -281,6 +281,15 @@ def load_model(args, for_training):
             if torch.cuda.is_available():
                 kwargs["device_map"] = {"": 0}
         model = AutoModelForCausalLM.from_pretrained(args.model, **kwargs)
+        if args.method == "qlora":
+            from bitsandbytes.nn import Linear4bit
+
+            layers = [module for module in model.modules() if isinstance(module, Linear4bit)]
+            if not layers or any(layer.weight.quant_type != "nf4" or layer.weight.quant_state is None
+                                 for layer in layers):
+                raise RuntimeError("Expected initialized NF4 linear layers")
+            print(json.dumps({"quantization": "nf4", "initialized_linear4bit_layers": len(layers)}),
+                  flush=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
@@ -343,9 +352,9 @@ def cmd_train(args):
     from transformers import get_cosine_schedule_with_warmup
 
     seed_everything(args.seed)
-    splits = load_splits(args.data_dir)
+    splits = load_splits(args.data_dir, ("train", "validation"))
     train_texts = [TEMPLATE.format(prompt=r["prompt"]) for r in splits["train"]]
-    val_texts = [TEMPLATE.format(prompt=r["prompt"]) for r in splits["validation"]]
+    val_texts = [TEMPLATE.format(prompt=r["prompt"]) for r in splits["validation"][:args.validation_limit]]
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -370,12 +379,17 @@ def cmd_train(args):
         scheduler.load_state_dict(state["scheduler"])
         random.setstate(state["python_rng"])
         torch.set_rng_state(state["torch_rng"])
+        if torch.cuda.is_available() and state.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state_all(state["cuda_rng"])
         step, history, best = state["step"], state["history"], state["best"]
         print(f"Resumed from {resume} at step {step}")
 
     if torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
-    started = time.time()
+    started = step_started = time.perf_counter()
+    step_seconds = []
+    step_losses = []
+    accumulated_loss = 0.0
     # An optimizer step consumes grad_accum micro-batches; a trailing partial group
     # at the end of an epoch is dropped. On resume, skip what was already consumed
     # so the data order matches an uninterrupted run exactly.
@@ -394,7 +408,11 @@ def cmd_train(args):
                 break
             enc = {k: v.to(device_of(model)) for k, v in enc.items()}
             loss = model(**enc).loss / args.grad_accum
+            scalar_loss = loss.detach().item()
+            if not math.isfinite(scalar_loss):
+                raise ValueError(f"Non-finite {args.method} training loss at optimizer step {step + 1}")
             loss.backward()
+            accumulated_loss += scalar_loss
             micro += 1
             if micro % args.grad_accum:
                 continue
@@ -403,10 +421,17 @@ def cmd_train(args):
             scheduler.step()
             optimizer.zero_grad(set_to_none=True)
             step += 1
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            step_seconds.append(time.perf_counter() - step_started)
+            step_losses.append({"step": step, "train_loss": accumulated_loss})
+            accumulated_loss = 0.0
             if step % args.eval_every == 0 or step == args.max_steps:
                 sums, counts = per_example_nll(model, tokenizer, val_texts, args.max_length)
                 val_loss = sum(sums) / sum(counts)
-                history.append({"step": step, "train_loss": loss.item() * args.grad_accum,
+                if not math.isfinite(val_loss):
+                    raise ValueError(f"Non-finite {args.method} validation loss at optimizer step {step}")
+                history.append({"step": step, "train_loss": step_losses[-1]["train_loss"],
                                 "val_loss": val_loss, "lr": scheduler.get_last_lr()[0]})
                 print(json.dumps(history[-1]))
                 ckpt = out / f"checkpoint-{step}"
@@ -418,10 +443,12 @@ def cmd_train(args):
                     shutil.copytree(ckpt, out / "best")
                 torch.save({"optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(),
                             "python_rng": random.getstate(), "torch_rng": torch.get_rng_state(),
+                            "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
                             "step": step, "history": history, "best": best}, ckpt / "trainer_state.pt")
                 for old in sorted(out.glob("checkpoint-*"), key=lambda p: int(p.name.split("-")[1]))[:-args.keep_checkpoints]:
                     shutil.rmtree(old)
                 model.train()
+            step_started = time.perf_counter()
             if step >= args.max_steps:
                 break
         epoch += 1
@@ -437,7 +464,10 @@ def cmd_train(args):
             "max_steps", "lr", "warmup_steps", "batch_size", "grad_accum", "max_length",
             "lora_r", "lora_alpha", "lora_dropout", "target_modules", "eval_every")},
         "trainable_parameters": trainable, "total_parameters": total,
-        "best": best, "history": history, "train_seconds_this_session": round(time.time() - started, 1),
+        "best": best, "history": history, "train_seconds_this_session": round(time.perf_counter() - started, 3),
+        "optimizer_step_seconds_this_session": step_seconds,
+        "optimizer_step_losses_this_session": step_losses,
+        "validation_examples": len(val_texts),
         "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if torch.cuda.is_available() else None,
         "environment": environment(args.method),
     }
@@ -449,15 +479,30 @@ def cmd_evaluate(args):
     import torch
     from peft import PeftModel
     seed_everything(args.seed)
-    test = load_splits(args.data_dir)["test"]
+    split = "validation" if args.smoke else "test"
+    names = ("train", "validation") if args.smoke else ("train", "validation", "test")
+    test = load_splits(args.data_dir, names)[split][:2 if args.smoke else None]
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+    started = time.perf_counter()
     texts = [TEMPLATE.format(prompt=r["prompt"]) for r in test]
     model, tokenizer = load_model(args, for_training=False)
     if args.tiny_random_model or not torch.cuda.is_available():
         model = model.to("cpu")
     model = PeftModel.from_pretrained(model, args.adapter, is_trainable=False)
     adapter_sums, counts = per_example_nll(model, tokenizer, texts, args.max_length)
-    with model.disable_adapter():
-        base_sums, base_counts = per_example_nll(model, tokenizer, texts, args.max_length)
+    baseline = json.loads(Path(args.baseline).read_text()) if args.baseline else None
+    ids = [row["id"] for row in test]
+    if baseline:
+        if (baseline["example_ids"], baseline["model_revision"], baseline["model"],
+            baseline["split"], baseline["max_length"]) != (
+                ids, args.model_revision, args.model, split, args.max_length
+            ):
+            raise ValueError("Frozen baseline evaluation settings or example IDs differ")
+        base_sums, base_counts = baseline["base_nll_sums"], baseline["token_counts"]
+    else:
+        with model.disable_adapter():
+            base_sums, base_counts = per_example_nll(model, tokenizer, texts, args.max_length)
     if counts != base_counts:
         raise AssertionError("Token counts differ between base and adapter")
     per_token = lambda sums: [s / c for s, c in zip(sums, counts)]  # noqa: E731
@@ -465,14 +510,31 @@ def cmd_evaluate(args):
     for row in test[:args.n_samples]:
         prompt = TEMPLATE.format(prompt=row["prompt"])
         enc = tokenizer(prompt, return_tensors="pt").to(device_of(model))
-        for label, ctx in (("adapter", None), ("base", model.disable_adapter)):
+        variants = [("adapter", None)]
+        if baseline is None:
+            variants.append(("base", model.disable_adapter))
+        for label, ctx in variants:
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            generation_started = time.perf_counter()
             with (ctx() if ctx else _null()):
                 generated = model.generate(**enc, max_new_tokens=args.max_new_tokens, do_sample=False,
                                            pad_token_id=tokenizer.pad_token_id)
-            samples.append({"id": row["id"], "model": label, "text": tokenizer.decode(
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            samples.append({"id": row["id"], "model": label,
+                            "generation_seconds": time.perf_counter() - generation_started,
+                            "generated_tokens": generated.shape[1] - enc["input_ids"].shape[1],
+                            "text": tokenizer.decode(
                 generated[0][enc["input_ids"].shape[1]:], skip_special_tokens=True)})
     report = {
-        "job": f"PEFT-07-{args.method}-eval", "status": "measured", "split": "test",
+        "job": f"PEFT-07-{args.method}-eval", "status": "smoke" if args.smoke else "measured", "split": split,
+        "model": args.model, "model_revision": args.model_revision, "example_ids": ids,
+        "max_length": args.max_length, "base_nll_sums": base_sums,
+        "adapter_nll_sums": adapter_sums, "token_counts": counts,
+        "baseline_report": args.baseline,
+        "evaluation_seconds": time.perf_counter() - started,
+        "peak_vram_gb": torch.cuda.max_memory_allocated() / 1e9 if torch.cuda.is_available() else None,
         "n_examples": len(texts), "metric": "held-out next-token NLL on unseen prompts (lower is better)",
         "adapter": token_weighted(adapter_sums, counts), "base": token_weighted(base_sums, counts),
         "per_example_token_nll_diff_adapter_minus_base":
@@ -481,6 +543,9 @@ def cmd_evaluate(args):
         "caveat": "Measures fit to the prompt style, not instruction-following or helpfulness.",
         "environment": environment(args.method),
     }
+    if baseline:
+        report["per_example_token_nll_diff_adapter_minus_lora"] = paired_bootstrap_mean_diff(
+            per_token(adapter_sums), per_token(baseline["adapter_nll_sums"]))
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps({k: report[k] for k in ("n_examples", "adapter", "base",
@@ -535,6 +600,7 @@ def main(argv=None):
     train.add_argument("--batch-size", type=int, default=4)
     train.add_argument("--grad-accum", type=int, default=4)
     train.add_argument("--eval-every", type=int, default=50)
+    train.add_argument("--validation-limit", type=int)
     train.add_argument("--keep-checkpoints", type=int, default=2)
     train.add_argument("--lora-r", type=int, default=16)
     train.add_argument("--lora-alpha", type=int, default=32)
@@ -545,6 +611,8 @@ def main(argv=None):
     add_model_args(ev)
     ev.add_argument("--adapter", required=True)
     ev.add_argument("--output", required=True)
+    ev.add_argument("--smoke", action="store_true", help="Evaluate only two validation examples")
+    ev.add_argument("--baseline", help="Reuse the unquantized frozen base from the LoRA evaluation")
     ev.add_argument("--n-samples", type=int, default=5)
     ev.add_argument("--max-new-tokens", type=int, default=80)
     args = parser.parse_args(argv)

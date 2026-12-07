@@ -1,0 +1,26 @@
+{
+  "source": {
+    "dataset": "fka/prompts.chat (formerly fka/awesome-chatgpt-prompts)",
+    "revision": "bac07e1fb14ece2b309260a7cafbd22ec32b1921",
+    "file": "prompts-current.csv",
+    "sha256": "9b4198d07bd5820e7e775c5d779b14ec673b14a93f399449e2bc577a7efd30d0",
+    "license": "CC0-1.0 (dataset card)",
+    "rows": 3259
+  },
+  "seed": 42,
+  "validation_fraction": 0.1,
+  "test_fraction": 0.2,
+  "counts": {
+    "test": 651,
+    "validation": 325,
+    "train": 2278
+  },
+  "duplicates_dropped": 5,
+  "files_sha256": {
+    "test.jsonl": "3e145410b87aa5e877193341ac859be5530e09bf0d8a2cf8ebde837aabbb3682",
+    "validation.jsonl": "744a11c21b37c902db02a93b4f48b1cc5cb769bd3d190baf3df13af68617b365",
+    "train.jsonl": "68d4752d4e8049cfbefbde5af0599447ffd6f825ba90352a915e72c4f306a02c"
+  },
+  "notebook_eval_prompt_split": "train",
+  "note": "Only the test split is for final reporting; choose checkpoints on validation."
+}

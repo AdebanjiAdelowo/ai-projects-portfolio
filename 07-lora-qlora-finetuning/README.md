@@ -1,84 +1,86 @@
-# 07: Efficient LLM Fine-Tuning with LoRA & QLoRA
+# Matched LoRA and QLoRA for Llama 3.2
 
-**Author:** Adebanji Oluwatimileyin Adelowo
+**Author** Adebanji Oluwatimileyin Adelowo
 
-## Overview
-A hands-on implementation of parameter-efficient fine-tuning (PEFT) techniques, LoRA and QLoRA, applied to large language models. Demonstrates how to fine-tune billion-parameter models on consumer hardware by training only a small fraction of parameters, with and without 4-bit quantization.
+The experiment compares low-rank adapters on the same Llama 3.2 1B Instruct
+checkpoint. LoRA uses frozen unquantized weights. QLoRA loads those weights
+in 4-bit NF4 with double quantization. Both use the same tokenizer, rank,
+target modules, training schedule and prompt template.
 
-## Key Skills Demonstrated
-- LoRA: low-rank adapter injection, rank selection (`r`), target module configuration
-- QLoRA: 4-bit NF4 quantization with double quantization to reduce GPU memory footprint
-- PEFT library integration with Hugging Face Transformers
-- Before/after inference comparison to validate fine-tuning impact
-- Parameter-efficient training: <1% of model weights trained
+The pinned CC0 `fka/prompts.chat` snapshot contains prompts. Training minimizes
+causal next-token loss on those prompts. Validation loss selects the adapter
+checkpoint. The test protocol reports token-weighted negative log likelihood
+and a paired bootstrap interval over per-prompt differences against the same
+frozen base. These measures describe fit to prompt text. Instruction following
+and response quality require separate evaluation. Exact prompt deduplication
+can leave paraphrases in different partitions.
 
-## Tech Stack
-| Component | Library |
-|---|---|
-| Base models | Llama-3.2-1B (LoRA), Meta-Llama-3-8B (QLoRA) |
-| Fine-tuning | PEFT (LoRA adapters) |
-| Quantization | BitsAndBytes (4-bit NF4) |
-| Training | Hugging Face Trainer / SFTTrainer (trl) |
-| Dataset | `fka/awesome-chatgpt-prompts` |
+The original snapshot specifies 1,783 training, 255 validation and 509
+test prompts. The accessible republished snapshot yields 2,278 training,
+325 validation and 651 test prompts with the same seed and deduplication
+rule. These are separate dataset revisions. The
+[frozen manifest](protocols/republished-prompts-v1.json) records the
+republished CSV and partition hashes.
 
-## Notebooks
-| Notebook | Description |
-|---|---|
-| [lora_finetuning.ipynb](notebooks/lora_finetuning.ipynb) | LoRA fine-tuning of Llama-3.2-1B: full-precision adapter training |
-| [qlora_finetuning.ipynb](notebooks/qlora_finetuning.ipynb) | QLoRA fine-tuning of Llama-3-8B: 4-bit quantized model + LoRA adapters |
+The [GPU runbook](GPU_RUNBOOK.md) lists the reproduction commands for both
+snapshots.
 
-## Setup
-```bash
-pip install -r requirements.txt
-```
+## CUDA smoke on one Tesla T4
 
-Requires a Hugging Face account with access to Meta-Llama models. Set your token:
-```
-HUGGINGFACE_TOKEN=your-hf-token
-```
+A paired smoke ran one optimizer update per method on the republished
+training partition, with an effective batch of 16 prompts of up to 256
+tokens. Each adapter was saved, reloaded and scored on two validation
+prompts. The QLoRA model contained 112 initialized NF4 `Linear4bit` layers.
+The T4 lacks native bfloat16, so LoRA kept the frozen weights in float32
+and QLoRA computed in float16. The host used torch 2.11.0+cu130,
+transformers 5.19.0, PEFT 0.21.2 and bitsandbytes 0.50.2.
 
-## Key Concepts
+| Measurement | LoRA | QLoRA |
+| --- | ---: | ---: |
+| Trainable parameters | 11,272,192 | 11,272,192 |
+| Optimizer step time | 6.89 s | 4.92 s |
+| Peak allocated VRAM, training | 10.79 GB | 3.43 GB |
+| Peak allocated VRAM, evaluation | 5.52 GB | 1.52 GB |
 
-### LoRA
-Injects trainable low-rank matrices `A` and `B` alongside frozen weight matrix `W`:
-```
-W' = W + α · (A · B)   where A ∈ R^(d×r), B ∈ R^(r×k), r << d,k
-```
-Only `A` and `B` are trained, typically <1% of total parameters.
+Each value comes from a single step. It includes first-step CUDA warm-up
+and sets a planning bound, not a throughput estimate. The two-prompt
+validation scores only show that the evaluation path works. The smoke
+did not use the held-out test partition.
 
-### QLoRA
-Extends LoRA by first quantizing `W` to 4-bit NF4 format, reducing GPU memory by ~4×, then applying LoRA adapters in full precision. Enables fine-tuning 7B+ models on a single 16GB GPU.
+## Held-out comparison on one Tesla T4
 
-## CPU-only held-out evaluation workflow
+Each method trained for 300 optimizer steps with an effective batch of 16
+prompts, a learning rate of 2e-4 with 30 warm-up steps and cosine decay, and
+seed 42. Validation loss on all 325 validation prompts was computed every 50
+steps. Both methods selected step 300, the final checkpoint, because
+validation loss was still falling. The selected adapters were frozen by hash
+before the 651 test prompts were read.
 
-Before GPU training, create a reproducible prompt-group split from JSONL
-records containing `id`, `prompt`, and `reference`:
+| Test partition, 651 prompts, 126,883 tokens | Mean token NLL | Perplexity |
+| --- | ---: | ---: |
+| Frozen base, unquantized | 3.261 | 26.06 |
+| LoRA | 2.449 | 11.58 |
+| QLoRA | 2.484 | 11.99 |
 
-```bash
-cd 07-lora-qlora-finetuning
-python heldout_eval.py split --input data/prompts.jsonl \
-  --output-dir data/splits --seed 42
-```
+| Paired per-prompt difference in token NLL | Mean | 95% bootstrap interval | Prompts improved |
+| --- | ---: | --- | ---: |
+| LoRA minus base | -0.899 | -0.933 to -0.867 | 100.0% |
+| QLoRA minus base | -0.866 | -0.900 to -0.835 | 99.8% |
+| QLoRA minus LoRA | +0.033 | +0.030 to +0.035 | 13.5% |
 
-Identical normalized prompts remain in the same split. Freeze the test file
-before selecting hyperparameters or adapters. Train only with the train split,
-and use a separate validation set for tuning where feasible.
+Both adapters strongly improve the fit to held-out prompt text. QLoRA gives up
+a small but consistent 0.033 nats per token against LoRA. In return it trains
+faster on this GPU and needs much less memory.
 
-On Kaggle, Colab, or Lightning AI, generate predictions for **all** held-out
-examples from the base model and both adapters. Use JSONL records with
-`predictions` mapping `base`, `lora`, and `qlora` to generated text. Then score
-those frozen predictions locally without loading model weights:
+| Training cost on one T4 | LoRA | QLoRA |
+| --- | ---: | ---: |
+| Median optimizer step | 6.86 s | 5.03 s |
+| Training, including model load and six validations | 2,505 s | 1,720 s |
+| Peak allocated VRAM, training | 11.27 GB | 4.92 GB |
+| Peak allocated VRAM, test evaluation | 8.17 GB | 3.73 GB |
+| Best validation loss | 2.469 | 2.503 |
 
-```bash
-python heldout_eval.py score --input outputs/heldout_predictions.jsonl \
-  --output outputs/heldout_metrics.json
-```
-
-This score is **reference token F1**, a lexical diagnostic, not instruction
-following success, truthfulness, or model quality. The LoRA and QLoRA notebooks
-currently use different base model sizes, so their raw scores cannot isolate
-the effect of quantization. Compare identical base checkpoints and evaluation
-conditions before attributing differences to the fine-tuning method.
-
-No held-out model scores, training success, or GPU resource usage are claimed
-until remote experiments actually finish. See [GPU_RUNBOOK.md](GPU_RUNBOOK.md).
+LoRA kept the frozen weights in float32 because the T4 lacks native
+bfloat16. That choice makes the memory gap larger than it would be on a
+GPU with native bfloat16. The metric measures fit to the style of the prompt
+dataset. It does not measure instruction following or response quality.
