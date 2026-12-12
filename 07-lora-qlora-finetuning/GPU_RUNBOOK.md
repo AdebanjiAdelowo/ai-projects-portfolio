@@ -334,3 +334,13 @@ reload. No test file or Hugging Face token appears in the outputs. The
 | `output/peft07-republished-smoke.log` | `06558d1f8921c435199566bec8ea2df4cab7fa241f7ab34faaee8718038a927a` |
 | `code/peft07-republished-smoke.py` | `91acf395cf38fb1d34e4ec724ea1e6dfc853672b6e06898a0a08813d3fe7f525` |
 | `SHA256SUMS` (all files) | `045bd53a5740a9313f1d8a62f43d8364a223bef2d12f26e4122b974d1781e327` |
+
+### Retention after the 600-step run (2026-12-12)
+
+The private Kaggle datasets `adebanjiadelowo/peft07-600-trainval` and
+`adebanjiadelowo/peft07-600-test-sealed` were deleted after the run, and
+Kaggle now refuses reads of both. The pinned CSV and the three splits are
+retained locally in `peft-full-run-600/data/`, and their hashes matched the
+frozen manifest just before the deletion. Rerunning the kernel requires
+uploading both inputs again. The outputs in `peft-full-run-600/` and
+`peft-full-run/` are retained.
