@@ -271,3 +271,66 @@ local smoke output folders `peft-smoke-gpu-v5/`, `peft-smoke-gpu-v6/`
 and `peft-smoke-gpu-v7/` were also removed. The SHA-256 values recorded
 above for those folders remain as the record of what they held. The
 full-run outputs in `peft-full-run/` are retained.
+
+## Republished snapshot 600-step run
+
+The 300-step run selected its final checkpoint, so the comparison was
+repeated with 600 steps. `scripts/kaggle_peft_full.py` now passes every
+training setting explicitly (`--max-steps 600`, warm-up 30, batch 4,
+gradient accumulation 4, validation every 50 steps, two retained
+checkpoints) and enforces a 12,000-second deadline. The sealed-test
+protocol is unchanged. The splits were regenerated from the pinned CSV and
+the manifest matched `protocols/republished-prompts-v1.json` byte for byte.
+The private inputs were `peft07-600-trainval` (training, validation and
+manifest) and `peft07-600-test-sealed` (`test.jsonl` only).
+
+The kernel embeds `gpu_jobs/requirements/peft07.txt`, as the 300-step
+kernel did. The same build recipe applied to the earlier launcher
+reproduces the 300-step kernel hash. `bitsandbytes` has only a lower bound
+in that file, so it resolved to 0.51.0 here and to 0.50.2 in the 300-step
+run. The other recorded library versions match.
+
+The run was committed from the editor at 11:44 UTC on 2026-12-12 and was
+seen complete at 14:00:57 UTC. The worker took 8,148 seconds. Dependency
+setup took 16 seconds, LoRA training 4,478 seconds, QLoRA training 3,222
+seconds, the LoRA test evaluation 290 seconds and the QLoRA test
+evaluation 133 seconds. `kaggle quota` reported 2.26 GPU hours used in a
+week that had started at zero.
+
+| Measurement | Base | LoRA | QLoRA |
+| --- | ---: | ---: | ---: |
+| Selected step | n/a | 250 | 250 |
+| Best validation loss | n/a | 2.4566 | 2.4931 |
+| Validation loss at step 600 | n/a | 2.5157 | 2.5475 |
+| Test mean token NLL, 600 steps | 3.2606 | 2.4369 | 2.4714 |
+| Test perplexity, 600 steps | 26.06 | 11.44 | 11.84 |
+| Test mean token NLL, 300 steps | 3.2606 | 2.4494 | 2.4838 |
+| Test perplexity, 300 steps | 26.06 | 11.58 | 11.99 |
+
+Validation loss rose after step 250 for both methods, so more steps at
+these settings are not useful. The cosine schedule spans the full step
+count, so the two runs follow different learning rates and step 250 is not
+the same checkpoint in both. The 600-step choice was motivated by the
+300-step validation curve. The test partition has now been scored in two
+runs. Further tuning should rely on validation only.
+
+Both training runs ended before either test evaluation began. The
+downloaded adapters match `selection.json`. Both evaluations covered all
+651 test IDs in manifest order, and the base scores equal those of the
+300-step run. QLoRA logged 112 initialized NF4 layers in training and on
+reload. No test file or Hugging Face token appears in the outputs. The
+603 MB of outputs stay outside Git.
+
+| Evidence (outside Git, `peft-full-run-600/`) | SHA-256 |
+| --- | --- |
+| `output/peft07-full/timings.json` | `2fd9b31abfd9fe03e2d35f549b1f1556dd028e5d35fd5dd6590f59bbae70a819` |
+| `output/peft07-full/selection.json` | `9f631ccb4424726abb02327848afd7a81bd7a151e1cfbbb6e6078cfd2c15a41f` |
+| `output/peft07-full/lora/run_manifest.json` | `7e6c95dfb57d4ef74b8a91a927299bf8844668083a233d552503d6200c15b976` |
+| `output/peft07-full/qlora/run_manifest.json` | `4a745fd8a309da5433f6cb43b30d429f253de647ae59314069844e6c8e9fa68d` |
+| `output/peft07-full/lora/evaluation.json` | `33191afd7a34151c22c0ee83c88c5fe9a26298b88c4c03f955b6e0407cb2723a` |
+| `output/peft07-full/qlora/evaluation.json` | `67518a51f43fadca08026c8867e900bbcf8e6ec60647f450b9696a9f1568cccf` |
+| `output/peft07-full/lora/best/adapter_model.safetensors` | `3e0a4497d190e63a3012afa17048f5cee4f89772d0dfb2a30b345753dc3b9a05` |
+| `output/peft07-full/qlora/best/adapter_model.safetensors` | `54cfe32764963b21e7818c7503af3de548e581189eb36058580512d8703a7058` |
+| `output/peft07-republished-smoke.log` | `06558d1f8921c435199566bec8ea2df4cab7fa241f7ab34faaee8718038a927a` |
+| `code/peft07-republished-smoke.py` | `91acf395cf38fb1d34e4ec724ea1e6dfc853672b6e06898a0a08813d3fe7f525` |
+| `SHA256SUMS` (all files) | `045bd53a5740a9313f1d8a62f43d8364a223bef2d12f26e4122b974d1781e327` |

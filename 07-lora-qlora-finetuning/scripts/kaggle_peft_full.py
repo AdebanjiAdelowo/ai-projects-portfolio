@@ -10,7 +10,9 @@ import time
 
 MODEL = "meta-llama/Llama-3.2-1B-Instruct"
 REVISION = "9213176726f574b556790deb65791e0c5aa438b6"
-DEADLINE_SECONDS = 9900
+DEADLINE_SECONDS = 12000
+TRAIN_ARGS = ("--max-steps", 600, "--warmup-steps", 30, "--batch-size", 4,
+              "--grad-accum", 4, "--eval-every", 50, "--keep-checkpoints", 2)
 
 
 def verify_split(path, name, manifest):
@@ -104,11 +106,13 @@ def run(runner_source, requirements, expected_manifest):
     call("-m", "pip", "uninstall", "-y", "-q", "torchao")
     timings = {"dependency_setup_seconds": time.monotonic() - setup_started,
                "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-               "model": MODEL, "revision": REVISION, "deadline_seconds": DEADLINE_SECONDS}
+               "model": MODEL, "revision": REVISION, "deadline_seconds": DEADLINE_SECONDS,
+               "train_args": list(map(str, TRAIN_ARGS))}
     try:
         orchestrate(trains[0].parent, tests[0], work, Path("/tmp/peft07-data"),
                     lambda *args: call(runner, *args), expected_manifest, timings,
-                    model_args=("--model", MODEL, "--model-revision", REVISION))
+                    model_args=("--model", MODEL, "--model-revision", REVISION),
+                    train_args=TRAIN_ARGS)
     finally:
         timings["worker_seconds"] = time.monotonic() - started
         (work / "timings.json").write_text(json.dumps(timings, indent=2))

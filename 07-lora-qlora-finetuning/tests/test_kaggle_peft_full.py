@@ -91,4 +91,27 @@ def test_full_launcher_removes_torchao_before_orchestration():
     source = (ROOT / "scripts" / "kaggle_peft_full.py").read_text()
     uninstall = source.index('call("-m", "pip", "uninstall", "-y", "-q", "torchao")')
     assert source.index('"-r", req)') < uninstall < source.index("        orchestrate(")
-    assert full.DEADLINE_SECONDS == 9900
+    assert full.DEADLINE_SECONDS == 12000
+    assert "train_args=TRAIN_ARGS" in source
+
+
+def test_full_launcher_trains_600_steps_with_matched_settings():
+    opts = dict(zip(full.TRAIN_ARGS[::2], full.TRAIN_ARGS[1::2]))
+    assert opts == {"--max-steps": 600, "--warmup-steps": 30, "--batch-size": 4,
+                    "--grad-accum": 4, "--eval-every": 50, "--keep-checkpoints": 2}
+
+
+def test_train_args_reach_training_but_not_evaluation(tmp_path, mounts):
+    trainval, test_file, manifest = mounts
+    seen = []
+
+    def runner(command, *args):
+        seen.append((command, args))
+        FakeRunner()(command, *args)
+
+    full.orchestrate(trainval, test_file, tmp_path / "work", tmp_path / "scratch", runner,
+                     manifest, {}, train_args=full.TRAIN_ARGS)
+    for command, args in seen:
+        assert ("--max-steps" in args) == (command == "train")
+        if command == "train":
+            assert args[args.index("--max-steps") + 1] == 600
