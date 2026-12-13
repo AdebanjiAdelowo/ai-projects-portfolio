@@ -3,14 +3,16 @@
 **Author:** Adebanji Oluwatimileyin Adelowo
 
 ## Overview
-A systematic evaluation framework comparing LLM summarization quality using LangSmith tracing and embedding-based distance metrics. Benchmarks a base T5 model, a fine-tuned T5 variant, and OpenAI GPT on the CNN/DailyMail news summarization dataset.
+An evaluation framework for LLM summarization on the CNN/DailyMail news dataset. It has two parts:
+
+- a reproducible offline ROUGE comparison of two T5 checkpoints against a Lead-3 baseline on 500 frozen test articles
+- an exploratory LangSmith notebook that traces T5 and OpenAI GPT summaries and scores them by embedding distance
 
 ## Key Skills Demonstrated
 - LangSmith dataset creation and evaluation pipelines
 - Embedding distance as an automated evaluation metric (no human labels needed)
-- Comparing open-source (Hugging Face) vs proprietary (OpenAI) model quality
 - Tracing and observability for LLM applications
-- Cost-quality tradeoff analysis across model tiers
+- Paired bootstrap comparison of models on a frozen test sample
 
 ## Tech Stack
 | Component | Library |
@@ -20,7 +22,7 @@ A systematic evaluation framework comparing LLM summarization quality using Lang
 | Open-source models | T5-base, T5-CNN-DM (Hugging Face) |
 | Proprietary model | OpenAI GPT |
 | Dataset | CNN/DailyMail 3.0.0 |
-| Metric | Cosine embedding distance |
+| Metrics | ROUGE-1/2/Lsum, cosine embedding distance |
 
 ## Notebooks
 | Notebook | Description |
@@ -39,9 +41,38 @@ LANGCHAIN_API_KEY=your-langsmith-key
 HUGGINGFACEHUB_API_TOKEN=your-hf-key
 ```
 
-## Results Summary
+## Results
 
-The notebook runs each model's summaries through a LangSmith `embedding_distance` evaluator and links out to the resulting experiments (`T5-BASE`, `T5-FineTuned`, `OpenAI-GPT4o-mini`) on the LangSmith dashboard rather than printing or saving the distance scores locally, so no numeric embedding-distance values are available in this repository to report here. The evaluation dataset saved in the notebook also has only 3 example articles, too small to treat any ranking as a robust benchmark. Not yet measured/available locally: which model achieves the lowest embedding distance.
+Both T5 checkpoints beat the first three sentences of the article (Lead-3) on
+500 frozen CNN/DailyMail test articles. Scores are stemmed ROUGE F1 × 100 with
+paired 95% article-bootstrap intervals (1,000 resamples).
+
+| System | ROUGE-1 | ROUGE-2 | ROUGE-Lsum | Lsum minus Lead-3 (95% CI) |
+|---|---|---|---|---|
+| Lead-3 | 40.13 | 17.29 | 36.33 | reference |
+| T5-base | 41.43 | 19.11 | 38.45 | +2.12 [1.13, 3.13] |
+| T5 CNN/DM | 41.39 | 18.77 | 38.40 | +2.07 [1.06, 3.09] |
+
+The difference between the two T5 models is +0.05 ROUGE-Lsum points
+[-0.95, 1.06] for T5-base over T5 CNN/DM. No clear difference was detected,
+which does not establish that they are equivalent. The checkpoints come from
+different pre-training lineages, so their gap does not measure the effect of
+fine-tuning. The 512-token input budget truncated 83% of the articles.
+CNN/DailyMail exposure during pre-training is possible for T5-base. ROUGE
+measures word overlap, not factual accuracy.
+
+The [result record](notes/SUM06_CPU_T5_RESULTS_2026-10-26.md) has the protocol,
+provenance and verification steps. The scores are in
+[`results/cnndm_test500_cpu_t5_scores_v1.json`](results/cnndm_test500_cpu_t5_scores_v1.json).
+To recheck the aggregation and intervals without a model or dataset:
+
+```bash
+python scripts/verify_cpu_t5_results.py
+```
+
+## Exploratory LangSmith notebook
+
+The notebook runs each model's summaries through a LangSmith `embedding_distance` evaluator and links out to the resulting experiments (`T5-BASE`, `T5-FineTuned`, `OpenAI-GPT4o-mini`) on the LangSmith dashboard rather than printing or saving the distance scores locally, so no numeric embedding-distance values are available in this repository to report here. The evaluation dataset saved in the notebook also has only 3 example articles, too small to treat any ranking as a robust benchmark.
 
 ## Reproducible held-out offline benchmark
 
@@ -70,8 +101,8 @@ Scores are lexical-overlap indicators, not a substitute for human assessment
 of factuality, faithfulness, or harmful hallucinations.
 
 The existing three-example LangSmith notebook is exploratory and does not
-establish a reliable model ranking. No held-out *model* results are claimed
-until model predictions on a frozen dataset are actually scored.
+establish a reliable model ranking. The held-out model results are the
+500-article comparison under [Results](#results).
 
 **ROUGE implementation.** `offline_eval.py` tokenizes on `\w+` without
 stemming, and its ROUGE-L is plain LCS over the whole summary, not the
@@ -121,7 +152,7 @@ change:
 | Name | Checkpoint (revision) | What it is | CNN/DM exposure |
 |---|---|---|---|
 | `t5_base` | `t5-base` (`a9723ea`) | Original T5, released after multi-task pre-training; ships a `summarize: ` prefix | Possible: the T5 paper's multi-task mixture includes CNN/DM, while the model card lists only GLUE/SuperGLUE. Not zero-shot evidence |
-| `flan_t5_base` | `google/flan-t5-base` | Instruction-tuned on the FLAN collection | Likely, through FLAN's summarization tasks; mixture not verified here |
+| `flan_t5_base` | `google/flan-t5-base` | Instruction-tuned on the FLAN collection; supported by the scripts, not scored here | Likely, through FLAN's summarization tasks; mixture not verified here |
 | `t5_cnndm` | `flax-community/t5-base-cnn-dm` (`ca9588f`) | Fine-tuned from `flax-community/t5-base-openwebtext`, not from `t5-base` | Fine-tuned on CNN/DM; the card does not state the split |
 
 The `t5_cnndm` card reports test ROUGE-Lsum 22.6 with a mean generation length
