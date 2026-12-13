@@ -14,7 +14,7 @@ record and verified source archive identify the actual training code.
 
 ## Frozen comparison
 
-Protocol: [`gpu_jobs/experiments/fin01_kd_vs_ce_v1.json`](../../gpu_jobs/experiments/fin01_kd_vs_ce_v1.json).
+Protocol: [`gpu_jobs/experiments/fin01_kd_vs_ce_v1.json`](https://github.com/AdebanjiAdelowo/ai-projects-portfolio/blob/8f43c49/gpu_jobs/experiments/fin01_kd_vs_ce_v1.json).
 Both arms use the same FinBERT initialization with encoder layers 0, 1 and 11
 removed, giving the same 9-layer, 88.22M-parameter student.
 
@@ -95,7 +95,7 @@ Machine-readable run record:
 [`gpu_runs/FIN-01_kd_vs_ce_2026-10-22.json`](gpu_runs/FIN-01_kd_vs_ce_2026-10-22.json).
 Summary, six per-run reports, source metadata, resource trace and compressed
 text-free predictions:
-[`results/kd_vs_ce_2026-10-22/`](../../01-financial-sentiment-distillation/results/kd_vs_ce_2026-10-22/).
+[`results/kd_vs_ce_2026-10-22/`](https://github.com/AdebanjiAdelowo/ai-projects-portfolio/blob/8f43c49/01-financial-sentiment-distillation/results/kd_vs_ce_2026-10-22).
 Eleven retrieved JSON artifacts matched their remote SHA-256 entries. The
 independent verifier recalculated all six runs' accuracy and macro-F1, checked
 matching labels/IDs/teacher predictions across runs, and reproduced every

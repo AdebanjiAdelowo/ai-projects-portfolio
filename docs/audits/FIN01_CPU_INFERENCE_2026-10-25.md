@@ -3,7 +3,7 @@
 Integrated from `review/project-01` (reviewed HEAD `6392fb2704f032aed8e15934d07629d44e32aea9`,
 cherry-picked as fast-forwards so the reviewed SHAs are unchanged). Full session notes, exact
 commands and the checkpoint inventory:
-[`01-financial-sentiment-distillation/notes/SESSION_2026-10-24_CPU_INFERENCE.md`](../../01-financial-sentiment-distillation/notes/SESSION_2026-10-24_CPU_INFERENCE.md).
+[`01-financial-sentiment-distillation/notes/SESSION_2026-10-24_CPU_INFERENCE.md`](https://github.com/AdebanjiAdelowo/ai-projects-portfolio/blob/8f43c49/01-financial-sentiment-distillation/notes/SESSION_2026-10-24_CPU_INFERENCE.md).
 No training, checkpoint download or student inference was run.
 
 ## Status
