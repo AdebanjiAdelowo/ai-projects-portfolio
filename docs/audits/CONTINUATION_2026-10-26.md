@@ -53,7 +53,7 @@ summaries were added to Git. A stdlib-only verifier recomputes aggregation and
 provenance from the text-free artifact; it does not itself extract ROUGE or
 establish checkpoint byte identity.
 
-See [measured report](../../06-llm-evaluation-langsmith/notes/SUM06_CPU_T5_RESULTS_2026-10-26.md)
+See [measured report](https://github.com/AdebanjiAdelowo/ai-projects-portfolio/blob/8f43c49/06-llm-evaluation-langsmith/notes/SUM06_CPU_T5_RESULTS_2026-10-26.md)
 and `06-llm-evaluation-langsmith/results/cnndm_test500_cpu_t5_verification_v1.json`.
 The experiment's original code/protocol commits and recovery commit were picked
 onto the continuation branch with source provenance.

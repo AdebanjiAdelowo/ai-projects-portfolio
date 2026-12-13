@@ -1,5 +1,0 @@
-# Local images, prepared training requests, checkpoints and generated images.
-/data/
-/outputs/
-/checkpoints/
-/.venv/
