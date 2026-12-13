@@ -1,3 +1,5 @@
+> **2026-12-13 update (Project 07):** the matched LoRA/QLoRA comparison completed on one Kaggle T4 at 300 and 600 steps. Test mean token NLL on 651 held-out prompts at 600 steps: base 3.261, LoRA 2.437, QLoRA 2.471; QLoRA minus LoRA +0.033 [+0.030, +0.036]. One seed per configuration; the metric measures fit to prompt text only. See [the project README](../../07-lora-qlora-finetuning/README.md). The Project 08 eyewear pilot is recorded in [its README](../../08-diffusion-lora-product-images/README.md); its status rows below predate that pilot.
+
 > **2026-10-26 continuation (local, not pushed):** the approved 500-article, two-cached-T5 CPU run completed and was independently re-scored without new inference. T5-base / CNN-DM T5 / Lead-3 ROUGE-Lsum: 38.45 / 38.40 / 36.33; both model-minus-Lead-3 intervals exclude zero, but the T5 pair does not establish a difference or equivalence. Project 08 reviewed fixes/data evidence and Project 09 API/input safeguards plus non-learned baselines are now integrated locally. Task/GPU decisions for 08 and BiRefNet evaluation for 09 remain pending. See [continuation record](CONTINUATION_2026-10-26.md). Earlier dated status notes below are historical.
 
 > **2026-10-23 update:** the matched three-seed FIN-01 KD-versus-CE ablation completed. External macro-F1: KD 0.6595, CE 0.6626; paired difference −0.0032 [−0.0233, +0.0169]. No demonstrated KD advantage; this is not evidence of equivalence. See [the results](FIN01_KD_VS_CE_RESULTS_2026-10-22.md).
@@ -25,7 +27,7 @@ and [`gpu_jobs.json`](gpu_jobs.json) (hosted GPU jobs).
   been run, with a baseline and uncertainty. Only the specific claim named is validated.
 - **Production-ready**: none of the nine projects is. They are research prototypes.
 
-GPU jobs have run only for FIN-01: a smoke run, one approved full run on a Kaggle T4 (see
+As of 2026-10-26, GPU jobs had run only for FIN-01 (see the 2026-12-13 note for later runs): a smoke run, one approved full run on a Kaggle T4 (see
 [FIN01_RESULTS_2026-10-20.md](FIN01_RESULTS_2026-10-20.md)) and the approved three-seed KD/CE
 ablation (see [FIN01_KD_VS_CE_RESULTS_2026-10-22.md](FIN01_KD_VS_CE_RESULTS_2026-10-22.md)). Every other number marked *measured*
 was produced on CPU and is reproducible from the committed scripts; everything else is *pending*.
@@ -40,7 +42,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 04 | Data analyst agent | yes: non-executing baseline with closed operation schema, rule parser, schema-restricted LLM parser; unsafe agent gated | yes (CI) | **partly, safe baseline only**: frozen dev/held-out tasks; executor 40/40; rule parser 44/45 originally, 43/45 post-review (held-out inspected); TinyLlama pending; LangChain agent not evaluated | no |
 | 05 | Medical RAG assistant | yes: BM25, dense, hybrid on LiveQA-Med; corpus v2 id fix; judgment-coverage diagnostics; MedQuAD development split; frozen re-ranking runner (not run on LiveQA) | yes (CI) | **yes, for retrieval only** (external, graded judgments; incomplete-judgment estimates); re-ranking gain measured on MedQuAD development data only; answer grounding, clinical correctness and safety unvalidated | no; not a medical device |
 | 06 | LLM evaluation (summarization) | yes: frozen-sample generation, validated resume, reference ROUGE and text-free verification | yes (offline CPU); completed 500-article run | **partly**: cached T5-base and CNN/DM T5 versus Lead-3 measured; Lsum 38.45 / 38.40 versus 36.33; paired model difference inconclusive; lineage and contamination unresolved | no |
-| 07 | LoRA / QLoRA | yes: matched, resumable job with held-out NLL | yes (CI); job CPU-smoke-tested | **no**: needs GPU | no |
+| 07 | LoRA / QLoRA | yes: matched, resumable job with held-out NLL | yes (CI); CPU smoke and T4 full runs passed | **partly** (updated 2026-12-13): LoRA and QLoRA beat the frozen base on held-out prompt NLL; 2.437 / 2.471 versus 3.261 at 600 steps; one seed per configuration; fit to prompt text only | no |
 | 08 | Diffusion LoRA product images | yes: training-length and augmentation fixes, paired seeds, protected run directories, exploratory copy controls | yes: synthetic offline tests; earlier tiny-SDXL smoke, not rerun after latest CLI change | **no generated-quality result**: licensed candidate data validated; identity/style task choice and GPU approval pending | no |
 | 09 | Product image segmentation | yes: pinned BiRefNet, per-model caching, bounded API admission, output expiry, hash-verified evaluation | yes: offline/mocked API and input-corruption tests | **partly, non-learned baselines only**: Finegrain target-box-conditioned GrabCut IoU 0.784 [0.744, 0.823]; BiRefNet held-out evaluation pending | no (stubs, no authentication; model accuracy pending) |
 
@@ -78,7 +80,7 @@ was produced on CPU and is reproducible from the committed scripts; everything e
 | 05 | LiveQA dense/hybrid on corpus v2 | not regenerated (CPU time) | `dense_liveqa_eval.py --corpus-version v2`, output to `$OUT` |
 | 05 | Answer correctness, grounding, citations, abstention, safety (generation plan only); OpenAI embeddings | local generator choice and approval; OpenAI embeddings not scheduled (no-payment constraint); clinical review | `05-medical-rag-assistant/notes/GENERATION_EVAL_PLAN.md` |
 | 06 | FLAN-T5 and hosted SUM-06 follow-ups | download/platform approval; cached two-T5 CPU comparison is completed | recorded local results: `06-llm-evaluation-langsmith/notes/SUM06_CPU_T5_RESULTS_2026-10-26.md` |
-| 07 | LoRA vs QLoRA vs base, held-out NLL | GPU; gated model | `gpu_jobs/run_job.sh PEFT-07C` |
+| 07 | Additional training seeds (optional) | matched comparison completed 2026-12-12; new runs need approval | `07-lora-qlora-finetuning/GPU_RUNBOOK.md` |
 | 08 | SDXL LoRA vs base: identity or style protocol, copy controls, blind review | task definition and compute approval; licensed candidates available, no new training | `08-diffusion-lora-product-images/INTEGRATION_HANDOFF_2026-10-26.md` |
 | 09 | BiRefNet vs GrabCut on Finegrain, box primary and full-image diagnostic | CPU (~2.7 h)/MPS/GPU approval pending; no download needed for cached weights | `09-product-image-segmentation/SESSION_NOTES_2026-10-24.md`; v2 exported inputs hash-verified |
 
@@ -198,7 +200,9 @@ smoke only, and model lineage and possible pre-training exposure to CNN/DM remai
 dataset (empty responses), evaluate on a training row, sample without a seed, and compare a 1B
 Instruct LoRA with an 8B base QLoRA. `peft_job.py` replaces this with a pinned, deduplicated,
 prompt-disjoint split, matched LoRA/QLoRA on one base, exact resume, and held-out NLL with a
-paired CI. Not run on GPU.
+paired CI. Completed on one Kaggle T4 at 300 and 600 steps (2026-12-07 and 2026-12-12). At 600
+steps the test mean token NLL is 3.261 for the base, 2.437 for LoRA and 2.471 for QLoRA. See
+[the project README](../../07-lora-qlora-finetuning/README.md).
 
 **08 Diffusion LoRA.** Nine trainer and inference defects were found by running the real
 scripts on a tiny random SDXL on CPU, including two that would have invalidated any result: the

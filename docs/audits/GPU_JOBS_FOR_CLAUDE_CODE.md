@@ -6,6 +6,11 @@
 > `docs/audits/gpu_jobs.json` (schema v2), which supersede the readiness column below. FIN-01 has completed an approved
 > Kaggle T4 smoke run and full run; see `FIN01_RESULTS_2026-10-20.md`.
 
+> **Update 2026-12-13.** PEFT-07C is complete: matched LoRA and QLoRA runs of 300 and 600 steps on one
+> Kaggle T4, scored on 651 held-out prompts. Results are in `07-lora-qlora-finetuning/README.md` and run
+> records in its `GPU_RUNBOOK.md`. The DIFF-08 eyewear pilot is recorded in
+> `08-diffusion-lora-product-images/README.md`. The status line below is historical.
+
 **Status (2026-10-21): FIN-01 FULL RUN RECORDED; other GPU jobs remain pending.** FIN-01 results and limitations are recorded in `FIN01_RESULTS_2026-10-20.md`; further GPU work requires owner approval. Work from `audit/nine-projects-2026-10`, not `main`. Do not run heavy training on the local Mac.
 
 ## GPU workload inventory (all nine projects)
@@ -18,7 +23,7 @@
 | 04 Data analyst agent | Not required | CPU/API evaluation; sandbox untrusted agent code before use | `run_safe_baseline.py` | No GPU job |
 | 05 Medical RAG | Optional | MED-05: dense embedding/index construction and frozen retrieval/generation comparison | `retrieval_baseline.py` for CPU BM25 | **GPU implementation missing**; prepare only after dataset/provenance review |
 | 06 LangSmith summarization | Optional | SUM-06: T5-base, FLAN-T5-base and T5-CNN/DM generation on the frozen 500-article test sample | `scripts/generate_summaries.py`; `scripts/score_predictions.py` for scoring | Launcher prepared and dry-validated (stubbed, no inference); **not** run on a GPU; approval required |
-| 07 LoRA/QLoRA | **Required** | PEFT-07A: LoRA 1B; PEFT-07B: QLoRA 8B; PEFT-07C: matched-base comparison | `notebooks/lora_finetuning.ipynb`, `notebooks/qlora_finetuning.ipynb`; `heldout_eval.py` | Notebook runs **not verified**; matched-base comparison requires implementation |
+| 07 LoRA/QLoRA | **Required** | PEFT-07A: LoRA 1B; PEFT-07B: QLoRA on the same 1B base; PEFT-07C: matched comparison | `scripts/peft_job.py`; hosted launcher `scripts/kaggle_peft_full.py` | **Matched comparison completed** at 300 and 600 steps (Kaggle T4, 2026-12-07 and 2026-12-12); the original notebooks remain unverified |
 | 08 Diffusion LoRA | **Required** | DIFF-08: SDXL LoRA product training, base-vs-adapter generation | `scripts/train.py`, `scripts/infer.py` | **BLOCKED:** licensed candidates validated; identity/style task definition and GPU approval pending |
 | 09 Product segmentation | GPU for model inference; training optional | SEG-09A: pretrained model held-out inference; SEG-09B: optional fine-tuning if suitable labeled masks | `scripts/evaluate.py`, `scripts/run_inference.py` | No training job implemented; model support/weights require verification |
 
@@ -49,14 +54,8 @@ Project: `06-llm-evaluation-langsmith`. `bash gpu_jobs/run_job.sh SUM-06` genera
 
 ### PEFT-07A/B/C — LoRA and QLoRA (GPU training)
 
-Project: `07-lora-qlora-finetuning`. See `GPU_RUNBOOK.md`. CPU split:
-```bash
-python heldout_eval.py split --input data/prompts.jsonl --output-dir data/splits --seed 42
-```
-Hosted jobs: inspect/run `notebooks/lora_finetuning.ipynb` (1B LoRA) and `notebooks/qlora_finetuning.ipynb` (8B QLoRA), **only after** verifying model access, library compatibility, GPU VRAM and training-data splits. The 1B vs 8B comparison is **not controlled**; create a matched-base LoRA/QLoRA job before causal claims. Export frozen base/adapter generations and score:
-```bash
-python heldout_eval.py score --input outputs/heldout_predictions.jsonl --output outputs/heldout_metrics.json
-```
+Project: `07-lora-qlora-finetuning`. **Completed.** The matched comparison uses `scripts/peft_job.py` on one `Llama-3.2-1B-Instruct` base, hosted through `scripts/kaggle_peft_full.py`. `GPU_RUNBOOK.md` has the data preparation commands, protocol, run records and hashes. Both methods selected step 250 of 600, and validation loss rose afterwards, so longer training at these settings is not useful. The test partition has been scored in two runs; use validation only for further tuning. The notebooks' 1B LoRA and 8B QLoRA comparison is **not controlled** and supports no causal claim.
+
 Use secrets manager for gated Hugging Face access. Quantized CUDA dependencies may not work on Apple MPS.
 
 ### DIFF-08 — SDXL product LoRA (GPU training)
