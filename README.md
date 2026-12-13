@@ -23,7 +23,7 @@ For that reason, each project's result should stand on its own evidence. In part
 |---|---|
 | **Scope** | Nine LLM, generative AI and computer vision projects |
 | **Evidence** | Evaluation depth differs by project, from recorded held-out experiments to implementation demonstrations |
-| **Important qualifications** | FinBERT absolute accuracy is optimistic because of likely training overlap; NL2SQL has only five demo queries; synthetic risk labels lack a raw-feature baseline; some projects have no recorded evaluation run |
+| **Important qualifications** | FinBERT absolute accuracy is optimistic because of likely training overlap; NL2SQL has only five demo queries; risk-engine labels are synthetic, and raw-field baselines outperform its embedding models; some projects have no recorded evaluation run |
 | **How to read this repo** | Treat each numbered folder as a separate project; a result or validation claim does not transfer across the collection |
 
 ## Projects
@@ -89,7 +89,18 @@ User Question → [Stage 1: Table Selector (GPT-3.5)] → Selected Tables
 
 **Folder:** `03-bank-customer-risk-engine/`
 
-An embedding-based risk assessment and product recommendation prototype for retail banking, built on 500 synthetic customers. Customer profiles and transactions are encoded into dense vectors, then used to train classifiers (XGBoost, logistic regression) for loan approval and a multi-output regression model for approval probability, default probability and adjusted interest rate. The approval labels are a simple rule applied to the same numeric fields, and there is no baseline trained on those fields directly.
+An embedding-based risk assessment and product recommendation prototype for retail banking, built on 500 synthetic customers. Customer profiles and transactions are encoded into dense vectors, then used to train classifiers (XGBoost, logistic regression) for loan approval and a multi-output regression model for approval probability, default probability and adjusted interest rate. The approval labels are a simple rule applied to the same numeric fields, so the scores say nothing about real credit risk.
+
+**Results:** customer-grouped 5-fold cross-validation, repeated over 10 fold assignments.
+
+| Model | Balanced accuracy | ROC-AUC |
+|---|---:|---:|
+| Embeddings + logistic regression | 0.736 | 0.813 |
+| Embeddings + XGBoost | 0.637 | 0.770 |
+| Raw fields + logistic regression | 0.846 | 0.942 |
+| Raw fields + histogram gradient boosting | **0.981** | **0.996** |
+
+Models trained on the raw fields score well above the embedding models. Encoding the fields as text loses much of the information the labelling rule depends on. The [project README](03-bank-customer-risk-engine/README.md) has the full protocol and separate baselines on two public credit-default datasets.
 
 **Tech stack:** sentence-transformers, UMAP, XGBoost, scikit-learn
 
@@ -162,7 +173,7 @@ These are the 600-step runs, with the checkpoint selected on validation loss at 
 
 **Folder:** `08-diffusion-lora-product-images/`
 
-A pipeline for domain adaptation of a Stable Diffusion model (SDXL 1.0) on eyewear product photography using LoRA: only low-rank adapter weights are trained on top of the frozen base model, sized to run in a few hours on a free-tier T4 GPU. The curation, training, and evaluation code is implemented, but no training run has been executed against a real image dataset in this repository yet.
+A pipeline for domain adaptation of a Stable Diffusion model (SDXL 1.0) on eyewear product photography using LoRA: only low-rank adapter weights are trained on top of the frozen base model, sized to run in a few hours on a free-tier T4 GPU.
 
 **Pipeline:**
 ```
@@ -177,6 +188,8 @@ Raw Images → Curation (filter / resize / dedup) → BLIP-2 Auto-Caption (+ tri
 - DreamBooth-style training with `diffusers`, `peft`, and `accelerate`
 - Before/after qualitative grids and CLIP-score quantitative evaluation
 - ComfyUI workflow export for reproducible inference
+
+**Results:** a 120-step pilot personalized SDXL to one pair of pink sunglasses, using four training photographs and one withheld photograph. It took 433.9 seconds on one Tesla T4, including setup and paired inference, and training peaked at 7.99 GB of VRAM. Across six matched pairs, mean CLIP text-image cosine was 0.285 for base SDXL and 0.351 for the adapter. Visual review found only partial identity retention, and several outputs formed catalog collages or changed the frame material and shape. One product and one withheld photograph do not support conclusions about other designs. See the [project README](08-diffusion-lora-product-images/README.md).
 
 **Tech stack:** diffusers, PEFT, accelerate, BLIP-2, SDXL, open_clip, Weights & Biases, ComfyUI
 
