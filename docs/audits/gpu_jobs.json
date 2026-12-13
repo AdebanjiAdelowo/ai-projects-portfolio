@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated": "2026-10-26",
+  "updated": "2026-12-13",
   "branch": "audit/nine-projects-2026-10",
   "policy": "No job runs automatically. MODE=full requires APPROVED=yes after owner approval of job, platform, dataset and budget. Never train on the owner's laptop.",
   "readiness_levels": {
@@ -89,8 +89,8 @@
       "priority": "P2",
       "entrypoint": "07-lora-qlora-finetuning/scripts/peft_job.py",
       "launcher": "bash gpu_jobs/run_job.sh PEFT-07A",
-      "readiness": "PREPARED_CPU_SMOKE_TESTED",
-      "gpu_run_completed": false,
+      "readiness": "GPU_READY",
+      "gpu_run_completed": true,
       "data": [
         {
           "name": "fka/prompts.chat prompts.csv",
@@ -104,17 +104,25 @@
         "access": "gated (Llama 3.2 Community License)",
         "revision": "9213176726f574b556790deb65791e0c5aa438b6"
       },
-      "evaluation": "held-out per-token NLL on 509 unseen prompts, with a paired bootstrap against the unquantized frozen base",
+      "evaluation": "held-out per-token NLL on 509 unseen prompts, with a paired bootstrap against the unquantized frozen base; completed runs used the 651-prompt test partition of the republished snapshot",
       "estimated_resources": {
-        "gpu": "T4 (fp32 base) or L4/A10G (bf16)",
-        "runtime": "20-40 min / 300 steps",
-        "disk": "~10 GB",
-        "status": "estimate"
+        "gpu": "T4 (peak 11.27 GB)",
+        "runtime": "measured: LoRA training: 2505 s / 300 steps, 4478 s / 600 steps",
+        "status": "measured"
       },
       "blockers": [
-        "gated model access (HF_TOKEN)",
-        "owner approval"
-      ]
+        "additional runs or protocol changes need owner approval"
+      ],
+      "full_run": {
+        "dates": [
+          "2026-12-07",
+          "2026-12-12"
+        ],
+        "platform": "kaggle T4",
+        "launcher": "07-lora-qlora-finetuning/scripts/kaggle_peft_full.py",
+        "data": "republished snapshot bac07e1fb14ece2b309260a7cafbd22ec32b1921, 651 test prompts",
+        "record": "07-lora-qlora-finetuning/GPU_RUNBOOK.md"
+      }
     },
     {
       "id": "PEFT-07B",
@@ -123,19 +131,27 @@
       "priority": "P2",
       "entrypoint": "07-lora-qlora-finetuning/scripts/peft_job.py --method qlora",
       "launcher": "bash gpu_jobs/run_job.sh PEFT-07B",
-      "readiness": "PREPARED_CODE_PATH_ONLY",
-      "gpu_run_completed": false,
+      "readiness": "GPU_READY",
+      "gpu_run_completed": true,
       "note": "4-bit loading needs bitsandbytes on CUDA and cannot be exercised on CPU",
       "estimated_resources": {
-        "gpu": "T4 or better",
-        "runtime": "20-40 min",
-        "status": "estimate"
+        "gpu": "T4 (peak 4.92 GB)",
+        "runtime": "measured: QLoRA training: 1720 s / 300 steps, 3222 s / 600 steps",
+        "status": "measured"
       },
       "blockers": [
-        "bitsandbytes on host",
-        "gated model access",
-        "owner approval"
-      ]
+        "additional runs or protocol changes need owner approval"
+      ],
+      "full_run": {
+        "dates": [
+          "2026-12-07",
+          "2026-12-12"
+        ],
+        "platform": "kaggle T4",
+        "launcher": "07-lora-qlora-finetuning/scripts/kaggle_peft_full.py",
+        "data": "republished snapshot bac07e1fb14ece2b309260a7cafbd22ec32b1921, 651 test prompts",
+        "record": "07-lora-qlora-finetuning/GPU_RUNBOOK.md"
+      }
     },
     {
       "id": "PEFT-07C",
@@ -144,12 +160,27 @@
       "priority": "P2",
       "entrypoint": "run LoRA and QLoRA with identical data, steps and seed, and compare both against the same frozen base",
       "launcher": "bash gpu_jobs/run_job.sh PEFT-07C",
-      "readiness": "PREPARED_CODE_PATH_ONLY",
-      "gpu_run_completed": false,
+      "readiness": "GPU_READY",
+      "gpu_run_completed": true,
       "note": "Replaces the notebooks' uncontrolled 1B-Instruct LoRA vs 8B-base QLoRA comparison",
       "blockers": [
-        "as PEFT-07A/B"
-      ]
+        "additional runs or protocol changes need owner approval"
+      ],
+      "estimated_resources": {
+        "gpu": "T4 (peak 11.27 GB)",
+        "runtime": "measured: worker total: 4716 s / 300 steps, 8148 s / 600 steps",
+        "status": "measured"
+      },
+      "full_run": {
+        "dates": [
+          "2026-12-07",
+          "2026-12-12"
+        ],
+        "platform": "kaggle T4",
+        "launcher": "07-lora-qlora-finetuning/scripts/kaggle_peft_full.py",
+        "data": "republished snapshot bac07e1fb14ece2b309260a7cafbd22ec32b1921, 651 test prompts",
+        "record": "07-lora-qlora-finetuning/GPU_RUNBOOK.md"
+      }
     },
     {
       "id": "SUM-06",

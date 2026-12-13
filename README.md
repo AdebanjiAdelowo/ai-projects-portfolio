@@ -11,24 +11,20 @@ A collection of end-to-end projects spanning large language models, computer vis
 
 ## Portfolio overview
 
-This repository collects nine smaller projects across language models, generative AI and computer vision. They were built to explore different parts of the modern AI workflow—from model compression and natural-language-to-SQL systems to retrieval, fine-tuning, diffusion models and image segmentation.
+This repository collects nine smaller projects across language models, generative AI and computer vision. They were built to explore different parts of the modern AI workflow, from model compression and natural-language-to-SQL systems to retrieval, fine-tuning, diffusion models and image segmentation.
 
 The projects do not all have the same level of experimental evidence, so this repository should be read as a collection rather than as one unified benchmark. Some folders contain measured experiments, while others are primarily implementation demonstrations or prototypes.
 
-For that reason, each project's result should stand on its own evidence. In particular, the absolute FinBERT accuracy has likely training-data overlap, the NL2SQL evaluation contains only a handful of demonstration queries, and several later projects still need stronger held-out evaluation. The technical sections below retain those results for provenance while the individual audits are completed.
+For that reason, each project's result should stand on its own evidence. In particular, the absolute FinBERT accuracy has likely training-data overlap, the NL2SQL evaluation contains only a handful of demonstration queries, and the depth of held-out evaluation varies between projects. The technical sections below keep those results with their qualifications.
 
-## Scientific status at a glance
-
-> **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
+## Evidence at a glance
 
 | | |
 |---|---|
-| **Current status** | **PORTFOLIO COLLECTION — individual projects have different evidence levels** |
-| **Scope** | Nine LLM, generative-AI and computer-vision demonstrations |
-| **Evidence so far** | Several projects contain working implementations, but evaluation depth ranges from recorded experiments to unexecuted/stubbed components |
-| **Important qualifications** | FinBERT absolute accuracy is optimistic because of likely training overlap; NL2SQL has only five demo queries; synthetic risk labels lack a raw-feature baseline; some later projects have no recorded evaluation run |
-| **How to read this repo** | Treat each numbered folder as a separate project; do not infer that a result or validation claim transfers across the collection |
-| **Pending update** | Audit each subproject independently with frozen held-out evaluation, executable baselines and provenance appropriate to that task |
+| **Scope** | Nine LLM, generative AI and computer vision projects |
+| **Evidence** | Evaluation depth differs by project, from recorded held-out experiments to implementation demonstrations |
+| **Important qualifications** | FinBERT absolute accuracy is optimistic because of likely training overlap; NL2SQL has only five demo queries; synthetic risk labels lack a raw-feature baseline; some projects have no recorded evaluation run |
+| **How to read this repo** | Treat each numbered folder as a separate project; a result or validation claim does not transfer across the collection |
 
 ## Projects
 
@@ -142,13 +138,23 @@ A systematic evaluation framework comparing LLM summarization quality using Lang
 
 **Folder:** `07-lora-qlora-finetuning/`
 
-Parameter-efficient fine-tuning of large language models using LoRA and QLoRA. Demonstrates how to fine-tune billion-parameter models (Llama-3.2-1B, Llama-3-8B) training fewer than 1% of total parameters, with and without 4-bit quantization to enable training on consumer hardware.
+A matched comparison of LoRA and QLoRA on the same Llama 3.2 1B Instruct checkpoint. Both methods train 11.27M adapter parameters, about 0.9% of the model, with identical data, schedule and seed on one Tesla T4.
 
 **Key concepts:**
 - **LoRA:** injects trainable low-rank matrices alongside frozen weights (`W' = W + α·AB`)
-- **QLoRA:** 4-bit NF4 quantization combined with LoRA, enabling fine-tuning of 8B models on a single 16GB GPU
+- **QLoRA:** 4-bit NF4 quantization combined with LoRA, which reduces the memory needed for the frozen weights
 
-**Tech stack:** PEFT, BitsAndBytes, Transformers, trl, Llama 3
+**Results:**
+
+| Test partition, 651 held-out prompts | Mean token NLL | Perplexity | Peak training VRAM |
+|---|---:|---:|---:|
+| Frozen base | 3.261 | 26.06 | n/a |
+| LoRA | **2.437** | **11.44** | 11.27 GB |
+| QLoRA | 2.471 | 11.84 | **4.92 GB** |
+
+These are the 600-step runs, with the checkpoint selected on validation loss at step 250. QLoRA scores 0.033 nats per token worse than LoRA (95% bootstrap interval 0.030 to 0.036) and uses less than half the training memory. Each configuration was trained with one seed. The metric measures fit to prompt text, not instruction following or response quality. The [project README](07-lora-qlora-finetuning/README.md) reports the 300-step runs, training cost and full protocol.
+
+**Tech stack:** PyTorch, PEFT, bitsandbytes, Transformers, Accelerate, Llama 3.2
 
 ---
 
